@@ -1,77 +1,73 @@
 <template>
-    <panel
-        :title="$t('Machine.EndstopPanel.Endstops')"
-        :icon="mdiArrowExpandVertical"
-        card-class="machine-endstop-panel"
-        :collapsible="true">
-        <v-card-text class="pb-0 pt-6">
-            <EndstopPanelItem v-for="item in items" :key="item.name" :item="item" />
-            <v-row v-if="items.length === 0">
-                <v-col class="pt-0">
-                    <p class="mb-0">{{ $t('Machine.EndstopPanel.EndstopInfo') }}</p>
-                </v-col>
-            </v-row>
-        </v-card-text>
-        <v-card-actions class="pt-3">
-            <v-spacer />
-            <v-btn icon :loading="loadings.includes('queryEndstops')" @click="syncEndstops">
-                <v-icon>{{ mdiSync }}</v-icon>
-            </v-btn>
-        </v-card-actions>
-    </panel>
+    <ss-panel :title="$t('Machine.EndstopPanel.Endstops')" card-class="machine-endstop-panel" :collapsible="true">
+        <template #buttons>
+            <ss-button
+                size="sm"
+                variant="ghost"
+                :icon="icons.RefreshCw"
+                :loading="loadings.includes('queryEndstops')"
+                @click="syncEndstops">
+                {{ $t('Ss.Machine.QueryEndstops') }}
+            </ss-button>
+        </template>
+        <div class="ep">
+            <endstop-panel-item v-for="item in items" :key="item.name" :item="item" />
+            <p v-if="items.length === 0" class="ep__info">{{ $t('Machine.EndstopPanel.EndstopInfo') }}</p>
+        </div>
+    </ss-panel>
 </template>
 
 <script lang="ts">
+/**
+ * Endstops (Mainsail EndstopPanel): the last queried state of every endstop,
+ * plus the probe's last query when endstops are known. Refresh sends
+ * printer.query_endstops.status and QUERY_PROBE when available.
+ */
 import { Component, Mixins } from 'vue-property-decorator'
-import BaseMixin from '../../mixins/base'
-import Panel from '@/components/ui/Panel.vue'
-import { mdiArrowExpandVertical, mdiSync } from '@mdi/js'
+import { RefreshCw } from 'lucide'
+import BaseMixin from '@/components/mixins/base'
 import type { EndstopItem } from '@/store/printer/types'
+import EndstopPanelItem from '@/components/panels/Machine/EndstopPanelItem.vue'
+import SsButton from '@/components/ss/SsButton.vue'
+import SsPanel from '@/components/ss/SsPanel.vue'
 
-@Component({
-    components: { Panel },
-})
+@Component({ components: { EndstopPanelItem, SsButton, SsPanel } })
 export default class EndstopPanel extends Mixins(BaseMixin) {
-    mdiArrowExpandVertical = mdiArrowExpandVertical
-    mdiSync = mdiSync
+    icons = { RefreshCw }
 
-    get items() {
+    get items(): EndstopItem[] {
         let output: EndstopItem[] = []
-
         const endstops = this.$store.state.printer.endstops ?? {}
+
         Object.keys(endstops).forEach((key) => {
             output.push({ type: 'endstop', name: key, value: endstops[key] })
         })
 
-        // dont show probe values if there are no endstop values
+        // Probe values only show next to endstop values
         if (output.length === 0) return []
 
         output = output.sort((a, b) => a.name.localeCompare(b.name))
 
         if ('probe' in this.$store.state.printer && 'last_query' in this.$store.state.printer.probe) {
-            const value = this.$store.state.printer.probe.last_query ? 'TRIGGERED' : 'open'
-
             output.push({
                 type: 'probe',
                 name: this.$store.state.printer.probe.name ?? 'probe',
-                value,
+                value: this.$store.state.printer.probe.last_query ? 'TRIGGERED' : 'open',
             })
         }
 
         return output
     }
 
-    get existsQueryProbe() {
+    get existsQueryProbe(): boolean {
         const commands = this.$store.state.printer.gcode?.commands ?? null
-        if (commands) {
-            return 'QUERY_PROBE' in commands
-        }
+        if (commands) return 'QUERY_PROBE' in commands
 
-        // fallback for older Klipper versions
+        // Older Klipper versions
         return 'probe' in this.$store.state.printer
     }
 
-    syncEndstops() {
+    syncEndstops(): void {
         this.$socket.emit(
             'printer.query_endstops.status',
             {},
@@ -85,3 +81,19 @@ export default class EndstopPanel extends Mixins(BaseMixin) {
     }
 }
 </script>
+
+<style scoped>
+.ep {
+    display: grid;
+    padding: 0 16px 12px;
+}
+.ep > * + * {
+    border-top: 1px solid var(--ss-line-faint);
+}
+.ep__info {
+    margin: 0;
+    padding: 6px 0 4px;
+    color: var(--ss-text-faint);
+    font: 13px/1.5 var(--ss-font);
+}
+</style>

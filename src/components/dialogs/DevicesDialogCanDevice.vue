@@ -1,32 +1,25 @@
 <template>
-    <v-card outlined class="mt-3 w-100">
-        <v-card-text>
-            <v-row>
-                <v-col>
-                    <div class="text-overline mb-2 d-flex flex-row">
-                        <span>{{ device.application }}</span>
-                    </div>
-                </v-col>
-            </v-row>
-            <v-row class="mt-0">
-                <v-col>
-                    <textfield-with-copy label="UUID" :value="device.uuid" />
-                </v-col>
-            </v-row>
-        </v-card-text>
-    </v-card>
+    <div class="dvc">
+        <div class="dvc__over">
+            <span>{{ device.application }}</span>
+        </div>
+        <machine-copy-field label="UUID" :value="device.uuid" />
+    </div>
 </template>
 
 <script lang="ts">
+/**
+ * One CAN device (Mainsail DevicesDialogCanDevice): application and UUID.
+ */
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
-import TextfieldWithCopy from '@/components/inputs/TextfieldWithCopy.vue'
+import MachineCopyField from '@/components/panels/Machine/MachineCopyField.vue'
 import type { CanDevice } from '@/types/moonraker/MachineRPC'
 
-@Component({
-    components: { TextfieldWithCopy },
-})
+@Component({ components: { MachineCopyField } })
 export default class DevicesDialogCanDevice extends Mixins(BaseMixin) {
-    @Prop({ type: Object, required: true }) device!: CanDevice
+    @Prop({ type: Object, required: true }) declare readonly device: CanDevice
 }
 </script>
+
+<style scoped src="@/components/panels/Machine/devices.css"></style>

@@ -1,64 +1,68 @@
 <template>
-    <v-card-text>
-        <v-row>
-            <v-col class="text-center">
-                <v-btn :loading="loading" color="primary" @click="refresh">{{ $t('DevicesDialog.Refresh') }}</v-btn>
-            </v-col>
-        </v-row>
-        <v-row v-if="filteredDevices.length" class="mt-0">
-            <v-col>
-                <v-expansion-panels accordion>
-                    <devices-dialog-serial-device
-                        v-for="device in filteredDevices"
-                        :key="device.path_by_hardware ?? device.device_path"
-                        :device="device" />
-                </v-expansion-panels>
-            </v-col>
-        </v-row>
-        <v-row v-else-if="loaded" class="mt-0">
-            <v-col class="col-8 mx-auto">
-                <p class="text-center text--disabled mb-0">{{ $t('DevicesDialog.NoDeviceFound') }}</p>
-            </v-col>
-        </v-row>
-        <v-row v-else class="mt-0">
-            <v-col class="col-8 mx-auto">
-                <p class="text-center text--disabled mb-0">{{ $t('DevicesDialog.ClickRefresh') }}</p>
-            </v-col>
-        </v-row>
-    </v-card-text>
+    <div class="dv">
+        <ss-button
+            variant="primary"
+            size="sm"
+            :icon="icons.RefreshCw"
+            :loading="loading"
+            class="dv__refresh"
+            @click="refresh">
+            {{ $t('DevicesDialog.Refresh') }}
+        </ss-button>
+        <template v-if="filteredDevices.length">
+            <devices-dialog-serial-device
+                v-for="device in filteredDevices"
+                :key="device.path_by_hardware ?? device.device_path"
+                :device="device" />
+        </template>
+        <p v-else class="dv__hint">
+            {{ loaded ? $t('DevicesDialog.NoDeviceFound') : $t('DevicesDialog.ClickRefresh') }}
+        </p>
+    </div>
 </template>
 
 <script lang="ts">
+/**
+ * Serial devices (Mainsail DevicesDialogSerial), via
+ * /machine/peripherals/serial; hardware UARTs count as system entries.
+ */
 import { Component, Mixins, Prop } from 'vue-property-decorator'
+import { RefreshCw } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
+import DevicesDialogSerialDevice from '@/components/dialogs/DevicesDialogSerialDevice.vue'
+import SsButton from '@/components/ss/SsButton.vue'
 import type { RPCResult } from '@/types/moonraker'
 import type { SerialDevice } from '@/types/moonraker/MachineRPC'
 
-@Component
+@Component({ components: { DevicesDialogSerialDevice, SsButton } })
 export default class DevicesDialogSerial extends Mixins(BaseMixin) {
+    @Prop({ type: Boolean, default: false }) declare readonly hideSystemEntries: boolean
+
+    icons = { RefreshCw }
+
     devices: SerialDevice[] = []
     loading = false
     loaded = false
 
-    @Prop({ type: Boolean, default: false }) hideSystemEntries!: boolean
-
-    get filteredDevices() {
+    get filteredDevices(): SerialDevice[] {
         if (!this.hideSystemEntries) return this.devices
-
         return this.devices.filter((device) => device.device_type !== 'hardware_uart')
     }
 
-    async refresh() {
+    async refresh(): Promise<void> {
         this.loading = true
-
-        this.devices = await fetch(this.apiUrl + '/machine/peripherals/serial')
-            .then((res) => res.json())
-            .then((res: { result?: RPCResult<'machine.peripherals.serial'> }) => res.result?.serial_devices ?? [])
-
-        this.loading = false
-        this.loaded = true
+        try {
+            this.devices = await fetch(this.apiUrl + '/machine/peripherals/serial')
+                .then((res) => res.json())
+                .then((res: { result?: RPCResult<'machine.peripherals.serial'> }) => res.result?.serial_devices ?? [])
+        } catch {
+            this.devices = []
+        } finally {
+            this.loading = false
+            this.loaded = true
+        }
     }
 }
 </script>
 
-<style scoped></style>
+<style scoped src="@/components/panels/Machine/devices.css"></style>

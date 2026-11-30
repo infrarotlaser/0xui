@@ -1,56 +1,48 @@
 <template>
-    <v-dialog v-model="showDialog" persistent max-width="800">
-        <panel
-            :title="$t('Machine.UpdatePanel.UpgradeableSystemPackages')"
-            :icon="mdiPackageVariantClosed"
-            :margin-bottom="false"
-            card-class="machine-update-system-packages-list-dialog">
-            <template #buttons>
-                <v-btn icon tile @click="closeDialog">
-                    <v-icon>{{ mdiCloseThick }}</v-icon>
-                </v-btn>
-            </template>
-            <v-card-text>
-                <v-row>
-                    <v-col>
-                        <p>{{ $t('Machine.UpdatePanel.ThesePackagesCanBeUpgrade') }}</p>
-                        <p class="system-packages-list">{{ packagesList.join(', ') }}</p>
-                    </v-col>
-                </v-row>
-            </v-card-text>
-            <v-card-actions>
-                <v-spacer />
-                <v-btn text color="primary" @click="closeDialog">{{ $t('Buttons.Close') }}</v-btn>
-            </v-card-actions>
-        </panel>
-    </v-dialog>
+    <ss-dialog
+        v-model="showDialog"
+        :title="$t('Machine.UpdatePanel.UpgradeableSystemPackages')"
+        :width="800"
+        card-class="machine-update-system-packages-list-dialog">
+        <p class="spl__text">{{ $t('Machine.UpdatePanel.ThesePackagesCanBeUpgrade') }}</p>
+        <p class="spl__list">{{ packagesList.join(', ') }}</p>
+        <template #actions>
+            <ss-button variant="primary" @click="showDialog = false">{{ $t('Buttons.Close') }}</ss-button>
+        </template>
+    </ss-dialog>
 </template>
 
 <script lang="ts">
+/**
+ * The OS packages that can be upgraded (Mainsail SystemPackagesList).
+ */
 import { Component, Mixins, Prop, VModel } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
-import { mdiCloseThick, mdiPackageVariantClosed } from '@mdi/js'
-import Panel from '@/components/ui/Panel.vue'
+import SsButton from '@/components/ss/SsButton.vue'
+import SsDialog from '@/components/ss/SsDialog.vue'
 
-@Component({
-    components: { Panel },
-})
+@Component({ components: { SsButton, SsDialog } })
 export default class SystemPackagesList extends Mixins(BaseMixin) {
-    mdiCloseThick = mdiCloseThick
-    mdiPackageVariantClosed = mdiPackageVariantClosed
-
     @VModel({ type: Boolean }) showDialog!: boolean
-    @Prop({ required: true }) readonly packagesList!: string[]
-
-    closeDialog() {
-        this.showDialog = false
-    }
+    @Prop({ required: true }) declare readonly packagesList: string[]
 }
 </script>
 
 <style scoped>
-.system-packages-list {
-    font-family: monospace;
-    margin-bottom: 0 !important;
+.spl__text {
+    margin: 0 0 10px;
+    color: var(--ss-text);
+    font: 13px var(--ss-font);
+}
+.spl__list {
+    max-height: 50vh;
+    margin: 0;
+    padding: 10px 12px;
+    overflow-y: auto;
+    border-radius: var(--ss-r-md);
+    background: var(--ss-well);
+    color: var(--ss-text-strong);
+    font: 12px/1.6 var(--ss-mono);
+    overflow-wrap: anywhere;
 }
 </style>

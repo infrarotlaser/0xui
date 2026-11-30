@@ -1,79 +1,68 @@
 <template>
-    <v-dialog v-model="showDialog" persistent width="400" :fullscreen="isMobile">
-        <panel
-            :title="$t('Machine.LogfilesPanel.Rollover')"
-            card-class="machine_rollover_logfiles-dialog"
-            :icon="mdiFileSyncOutline"
-            :margin-bottom="false">
-            <template #buttons>
-                <v-btn icon tile @click="closeDialog">
-                    <v-icon>{{ mdiCloseThick }}</v-icon>
-                </v-btn>
-            </template>
-            <v-card-text>
-                <v-row>
-                    <v-col>
-                        <p class="mb-0">{{ $t('Machine.LogfilesPanel.RolloverDescription') }}</p>
-                    </v-col>
-                </v-row>
-                <v-row class="mt-0">
-                    <v-col>
-                        <v-checkbox
-                            v-for="log in rolloverLogfiles"
-                            :key="log"
-                            v-model="selectedRolloverLogs"
-                            :label="capitalize(log)"
-                            :value="log"
-                            hide-details
-                            class="mt-0" />
-                    </v-col>
-                </v-row>
-            </v-card-text>
-            <v-card-actions>
-                <v-spacer />
-                <v-btn text @click="closeDialog">
-                    {{ $t('Buttons.Cancel') }}
-                </v-btn>
-                <v-btn color="primary" text @click="btnRolloverLogs">
-                    {{ $t('Machine.LogfilesPanel.Accept') }}
-                </v-btn>
-            </v-card-actions>
-        </panel>
-    </v-dialog>
+    <ss-dialog
+        v-model="showDialog"
+        :title="$t('Machine.LogfilesPanel.Rollover')"
+        :width="400"
+        persistent
+        card-class="machine_rollover_logfiles-dialog">
+        <div class="lr">
+            <p class="lr__text">{{ $t('Machine.LogfilesPanel.RolloverDescription') }}</p>
+            <ss-checkbox
+                v-for="log in rolloverLogfiles"
+                :key="log"
+                :value="selectedRolloverLogs.includes(log)"
+                @input="toggle(log, $event)">
+                {{ capitalize(log) }}
+            </ss-checkbox>
+        </div>
+        <template #actions>
+            <ss-button variant="ghost" @click="closeDialog">{{ $t('Buttons.Cancel') }}</ss-button>
+            <ss-button variant="primary" :disabled="selectedRolloverLogs.length === 0" @click="btnRolloverLogs">
+                {{ $t('Machine.LogfilesPanel.Accept') }}
+            </ss-button>
+        </template>
+    </ss-dialog>
 </template>
 
 <script lang="ts">
+/**
+ * Roll logs over (Mainsail LogfilesPanelRolloverDialog): one
+ * server.logs.rollover per chosen application; the dialog closes once the
+ * first request is under way. Accept waits for a selection (upstream let you
+ * press it with none and did nothing).
+ */
 import { Component, Mixins, VModel, Watch } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
-import Panel from '@/components/ui/Panel.vue'
-import { mdiCloseThick, mdiFileSyncOutline } from '@mdi/js'
 import { rolloverLogfiles } from '@/store/variables'
 import { capitalize } from '@/plugins/helpers'
-import LogfilesPanelGenericLog from '@/components/panels/Machine/LogfilesPanel/LogfilesPanelGenericLog.vue'
-@Component({
-    components: { LogfilesPanelGenericLog, Panel },
-})
+import SsButton from '@/components/ss/SsButton.vue'
+import SsCheckbox from '@/components/ss/SsCheckbox.vue'
+import SsDialog from '@/components/ss/SsDialog.vue'
+
+@Component({ components: { SsButton, SsCheckbox, SsDialog } })
 export default class LogfilesPanelRolloverDialog extends Mixins(BaseMixin) {
-    mdiCloseThick = mdiCloseThick
-    mdiFileSyncOutline = mdiFileSyncOutline
+    @VModel({ type: Boolean }) showDialog!: boolean
 
     rolloverLogfiles = rolloverLogfiles
     capitalize = capitalize
-
-    @VModel({ type: Boolean }) showDialog!: boolean
-
     selectedRolloverLogs: string[] = []
 
-    get loadingRolloverLogs() {
-        return this.loadings.filter((log) => log?.startsWith('rolloverLog_')).length > 0
+    get loadingRolloverLogs(): boolean {
+        return this.loadings.some((log: string) => log?.startsWith('rolloverLog_'))
     }
 
     @Watch('loadingRolloverLogs')
-    loadingRolloverLogsChanged(newVal: boolean) {
+    loadingRolloverLogsChanged(newVal: boolean): void {
         if (newVal) this.closeDialog()
     }
 
-    btnRolloverLogs() {
+    toggle(log: string, value: boolean): void {
+        this.selectedRolloverLogs = value
+            ? [...this.selectedRolloverLogs.filter((l) => l !== log), log]
+            : this.selectedRolloverLogs.filter((l) => l !== log)
+    }
+
+    btnRolloverLogs(): void {
         if (this.selectedRolloverLogs.length === 0) return
 
         this.selectedRolloverLogs.forEach((name) => {
@@ -83,12 +72,23 @@ export default class LogfilesPanelRolloverDialog extends Mixins(BaseMixin) {
                 { loading: 'rolloverLog_' + name, action: 'files/rolloverLog' }
             )
         })
-
         this.selectedRolloverLogs = []
     }
 
-    closeDialog() {
+    closeDialog(): void {
         this.showDialog = false
     }
 }
 </script>
+
+<style scoped>
+.lr {
+    display: grid;
+    gap: 10px;
+}
+.lr__text {
+    margin: 0 0 4px;
+    color: var(--ss-text);
+    font: 13px/1.5 var(--ss-font);
+}
+</style>

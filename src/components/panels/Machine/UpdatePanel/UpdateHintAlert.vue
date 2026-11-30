@@ -1,95 +1,108 @@
 <template>
-    <v-alert text dense border="left" color="orange" :icon="mdiAlertCircle">
-        <template v-if="boolTitle">
-            <strong>{{ $t('Machine.UpdatePanel.UpdateWarning', { name: formatName }) }}</strong>
-            <br />
-        </template>
+    <div class="uha">
+        <strong v-if="boolTitle" class="uha__title">
+            {{ $t('Machine.UpdatePanel.UpdateWarning', { name: formatName }) }}
+        </strong>
         <p v-if="description1">{{ description1 }}</p>
         <p v-if="description2">{{ description2 }}</p>
-        <div class="text-center">
-            <v-btn
+        <div class="uha__actions">
+            <ss-button
                 v-if="configured_type === 'git_repo' && repo.commits_behind?.length"
-                class="mx-2 mt-3 mt-sm-0"
-                @click="openCommitHistory">
-                <v-icon left small>{{ mdiEye }}</v-icon>
+                size="sm"
+                :icon="icons.GitCommitHorizontal"
+                @click="$emit('open-commit-history')">
                 {{ $t('Machine.UpdatePanel.CommitHistory') }}
-            </v-btn>
-            <v-btn v-if="externalLink" class="mx-2 mt-3 mt-sm-0" :href="externalLink" target="_blank">
-                <v-icon left small>{{ mdiOpenInNew }}</v-icon>
+            </ss-button>
+            <ss-button v-if="externalLink" size="sm" :icon="icons.ExternalLink" :href="externalLink" target="_blank">
                 {{ externalLinkText }}
-            </v-btn>
+            </ss-button>
         </div>
-    </v-alert>
+    </div>
 </template>
 
 <script lang="ts">
+/**
+ * The warning shown before an update (Mainsail UpdateHintAlert): what the
+ * update affects (Klipper firmware and config, Moonraker, web client or a
+ * generic repo), the commit history and the changelog / GitHub link.
+ */
 import { Component, Mixins, Prop } from 'vue-property-decorator'
+import { ExternalLink, GitCommitHorizontal } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
 import { ServerUpdateManagerStateGitRepo } from '@/store/server/updateManager/types'
-import { mdiCloseThick, mdiAlertCircle, mdiEye, mdiOpenInNew } from '@mdi/js'
-import Panel from '@/components/ui/Panel.vue'
-import GitCommitsListDay from '@/components/panels/Machine/UpdatePanel/GitCommitsListDay.vue'
 import { capitalize } from '@/plugins/helpers'
+import SsButton from '@/components/ss/SsButton.vue'
 
-@Component({
-    components: { GitCommitsListDay, Panel },
-})
+@Component({ components: { SsButton } })
 export default class UpdateHintAlert extends Mixins(BaseMixin) {
-    mdiCloseThick = mdiCloseThick
-    mdiAlertCircle = mdiAlertCircle
-    mdiEye = mdiEye
-    mdiOpenInNew = mdiOpenInNew
+    @Prop({ required: true }) declare readonly repo: ServerUpdateManagerStateGitRepo
+    @Prop({ required: false, default: false }) declare readonly boolTitle: boolean
 
-    @Prop({ required: true }) readonly repo!: ServerUpdateManagerStateGitRepo
-    @Prop({ required: false, default: false }) readonly boolTitle!: boolean
+    icons = { ExternalLink, GitCommitHorizontal }
 
-    get name() {
+    get name(): string {
         return this.repo?.name ?? 'UNKNOWN'
     }
 
-    get formatName() {
+    get formatName(): string {
         return capitalize(this.name)
     }
 
-    get configured_type() {
+    get configured_type(): string {
         return this.repo?.configured_type ?? 'UNKNOWN'
     }
 
-    get description1() {
-        if (this.name === 'klipper') return this.$t('Machine.UpdatePanel.KlipperUpdateQuestionFirmware')
-        if (this.name === 'moonraker') return this.$t('Machine.UpdatePanel.MoonrakerUpdateQuestion')
-        if (this.configured_type === 'web') return this.$t('Machine.UpdatePanel.WebClientUpdateQuestion')
-
-        return this.$t('Machine.UpdatePanel.GenericUpdateQuestion')
+    get description1(): string {
+        if (this.name === 'klipper') return this.$t('Machine.UpdatePanel.KlipperUpdateQuestionFirmware').toString()
+        if (this.name === 'moonraker') return this.$t('Machine.UpdatePanel.MoonrakerUpdateQuestion').toString()
+        if (this.configured_type === 'web') return this.$t('Machine.UpdatePanel.WebClientUpdateQuestion').toString()
+        return this.$t('Machine.UpdatePanel.GenericUpdateQuestion').toString()
     }
 
-    get description2() {
-        if (this.name === 'klipper') return this.$t('Machine.UpdatePanel.KlipperUpdateQuestionConfig')
-
+    get description2(): string | null {
+        if (this.name === 'klipper') return this.$t('Machine.UpdatePanel.KlipperUpdateQuestionConfig').toString()
         return null
     }
 
-    get repo_name() {
+    get repo_name(): string {
         return this.repo.repo_name ?? this.repo.name ?? ''
     }
 
-    get externalLink() {
+    get externalLink(): string {
         if (this.name === 'klipper') return '//www.klipper3d.org/Config_Changes.html'
         if (this.name === 'moonraker') return '//moonraker.readthedocs.io/en/latest/changelog/'
         if (this.repo?.configured_type === 'web')
             return `//github.com/${this.repo.owner}/${this.repo_name}/releases/tag/${this.repo.remote_version}`
-
         return `//github.com/${this.repo.owner}/${this.repo_name}`
     }
 
-    get externalLinkText() {
-        if (['klipper', 'moonraker'].includes(this.name)) return this.$t('Machine.UpdatePanel.ConfigChanges')
-
-        return this.$t('Machine.UpdatePanel.GitHubPage')
-    }
-
-    openCommitHistory() {
-        this.$emit('open-commit-history')
+    get externalLinkText(): string {
+        if (['klipper', 'moonraker'].includes(this.name)) return this.$t('Machine.UpdatePanel.ConfigChanges').toString()
+        return this.$t('Machine.UpdatePanel.GitHubPage').toString()
     }
 }
 </script>
+
+<style scoped>
+.uha {
+    display: grid;
+    gap: 8px;
+    margin-bottom: 12px;
+    padding: 12px 14px;
+    border-radius: var(--ss-r-md);
+    background: var(--ss-warning-soft);
+    color: var(--ss-warning-text);
+    font: 13px/1.5 var(--ss-font);
+}
+.uha p {
+    margin: 0;
+}
+.uha__title {
+    font-weight: 600;
+}
+.uha__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+</style>

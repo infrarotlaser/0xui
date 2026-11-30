@@ -1,49 +1,49 @@
 <template>
-    <panel
+    <ss-panel
         v-if="showPanel"
         :title="$t('Machine.SystemPanel.SystemLoad')"
-        :icon="mdiMemory"
         card-class="machine-systemload-panel"
-        :collapsible="true">
+        :collapsible="true"
+        :menu-items="menuItems">
         <template #buttons>
-            <v-btn text tile class="d-none d-md-flex" @click="dialogDevices = true">
-                <v-icon small class="mr-1">{{ mdiUsb }}</v-icon>
+            <ss-button size="sm" variant="ghost" :icon="icons.Usb" class="sp__devices" @click="dialogDevices = true">
                 {{ $t('Editor.DeviceDialog') }}
-            </v-btn>
+            </ss-button>
         </template>
-        <v-card-text class="px-0 py-2">
-            <div v-for="(mcu, index) of mcus" :key="mcu.name">
-                <v-divider v-if="index" class="my-2" />
-                <system-panel-mcu :mcu="mcu" />
-            </div>
-            <div v-if="hostStats">
-                <v-divider v-if="mcus.length" class="my-2" />
-                <system-panel-host />
-            </div>
-        </v-card-text>
+        <div class="sp">
+            <system-panel-mcu v-for="mcu of mcus" :key="mcu.name" :mcu="mcu" />
+            <system-panel-host v-if="hostStats" />
+        </div>
         <devices-dialog v-model="dialogDevices" />
-    </panel>
+    </ss-panel>
 </template>
 
 <script lang="ts">
+/**
+ * System load (Mainsail SystemPanel): one row per MCU and one for the host,
+ * each with its details dialog, and the devices dialog. Upstream hid the
+ * devices button below the md breakpoint, so phones could not open it; it is
+ * also in the panel menu now.
+ */
 import { Component, Mixins } from 'vue-property-decorator'
-import BaseMixin from '../../mixins/base'
-import Panel from '@/components/ui/Panel.vue'
+import { Usb } from 'lucide'
+import BaseMixin from '@/components/mixins/base'
 import { caseInsensitiveSort } from '@/plugins/helpers'
-import { mdiCloseThick, mdiMemory, mdiUsb } from '@mdi/js'
 import SystemPanelHost from '@/components/panels/Machine/SystemPanelHost.vue'
 import SystemPanelMcu from '@/components/panels/Machine/SystemPanelMcu.vue'
-@Component({
-    components: { SystemPanelMcu, SystemPanelHost, Panel },
-})
+import DevicesDialog from '@/components/dialogs/DevicesDialog.vue'
+import SsButton from '@/components/ss/SsButton.vue'
+import { SsMenuItem } from '@/components/ss/SsMenu.vue'
+import SsPanel from '@/components/ss/SsPanel.vue'
+import { PrinterStateMcu } from '@/store/printer/types'
+
+@Component({ components: { DevicesDialog, SsButton, SsPanel, SystemPanelHost, SystemPanelMcu } })
 export default class SystemPanel extends Mixins(BaseMixin) {
-    mdiCloseThick = mdiCloseThick
-    mdiMemory = mdiMemory
-    mdiUsb = mdiUsb
+    icons = { Usb }
 
     dialogDevices = false
 
-    get mcus() {
+    get mcus(): PrinterStateMcu[] {
         if (!this.klipperReadyForGui) return []
 
         const mcus = this.$store.getters['printer/getMcus'] ?? []
@@ -55,14 +55,33 @@ export default class SystemPanel extends Mixins(BaseMixin) {
         return this.$store.getters['server/getHostStats'] ?? null
     }
 
-    get showPanel() {
-        return this.mcus.length > 0 || this.hostStats
+    get showPanel(): boolean {
+        return this.mcus.length > 0 || !!this.hostStats
+    }
+
+    get menuItems(): SsMenuItem[] {
+        return [
+            {
+                label: this.$t('Editor.DeviceDialog').toString(),
+                icon: Usb,
+                action: () => (this.dialogDevices = true),
+            },
+        ]
     }
 }
 </script>
 
 <style scoped>
-.cursor--pointer {
-    cursor: pointer;
+.sp {
+    display: grid;
+    padding: 0 16px 8px;
+}
+.sp > * + * {
+    border-top: 1px solid var(--ss-line-faint);
+}
+@media (max-width: 599px) {
+    .sp__devices {
+        display: none;
+    }
 }
 </style>

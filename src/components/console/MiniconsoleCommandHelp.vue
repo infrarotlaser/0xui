@@ -45,10 +45,10 @@
 
 <script lang="ts">
 /**
- * The mini console's command list (Mainsail CommandHelpModal in toolbar
- * mode): every G-code command Klipper knows with its help text, filtered by
- * a search; choosing one puts it in the input (`onCommand`). The Console page
- * keeps the original CommandHelpModal.
+ * The console command list (replaces Mainsail's CommandHelpModal, used by the
+ * mini console and the Console page): every G-code command Klipper knows with
+ * its help text, filtered by a search; choosing one puts it in the input
+ * (`onCommand`).
  */
 import { Component, Mixins, Prop, Watch } from 'vue-property-decorator'
 import { CircleHelp, X } from 'lucide'

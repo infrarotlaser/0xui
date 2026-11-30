@@ -1,140 +1,80 @@
 <template>
-    <div>
-        <v-row class="py-0 pr-4">
-            <v-col class="pl-6">
-                <strong style="cursor: pointer" @click="mcuDetailsDialog = true">{{ mcu.name }}</strong>
-                <small v-if="mcu.chip" class="ml-2">({{ mcu.chip }})</small>
-                <br />
-                <div class="text-body-2">
-                    <div class="text-no-wrap">
-                        {{ $t('Machine.SystemPanel.Values.Version', { version: mcu.version }) }}
-                    </div>
-                    <div>
-                        <span class="text-no-wrap">
-                            {{ $t('Machine.SystemPanel.Values.Load', { load: mcu.load }) }},
-                        </span>
-                        <span class="text-no-wrap">
-                            {{ $t('Machine.SystemPanel.Values.Awake', { awake: mcu.awake }) }},
-                        </span>
-                        <span v-if="mcu.freq !== null" class="text-no-wrap">
-                            {{ $t('Machine.SystemPanel.Values.Frequency', { frequency: mcu.freqFormat }) }},
-                        </span>
-                        <template v-if="mcu.tempSensor">
-                            <template
-                                v-if="
-                                    mcu.tempSensor.measured_min_temp !== null &&
-                                    mcu.tempSensor.measured_max_temp !== null
-                                ">
-                                <v-tooltip top>
-                                    <template #activator="{ on, attrs }">
-                                        <span v-bind="attrs" v-on="on">
-                                            {{
-                                                $t('Machine.SystemPanel.Values.Temp', {
-                                                    temp: mcu.tempSensor.temperature,
-                                                })
-                                            }}
-                                        </span>
-                                    </template>
-                                    <span>
-                                        {{
-                                            $t('Machine.SystemPanel.Values.TempMax', {
-                                                temp: mcu.tempSensor.measured_max_temp,
-                                            })
-                                        }}
-                                        <br />
-                                        {{
-                                            $t('Machine.SystemPanel.Values.TempMin', {
-                                                temp: mcu.tempSensor.measured_min_temp,
-                                            })
-                                        }}
-                                    </span>
-                                </v-tooltip>
+    <div class="spr">
+        <div class="spr__body">
+            <button type="button" class="spr__name" @click="mcuDetailsDialog = true">
+                {{ mcu.name }}
+                <small v-if="mcu.chip">({{ mcu.chip }})</small>
+            </button>
+            <div class="spr__lines">
+                <div>{{ $t('Machine.SystemPanel.Values.Version', { version: mcu.version }) }}</div>
+                <div class="spr__inline">
+                    <span>{{ $t('Machine.SystemPanel.Values.Load', { load: mcu.load }) }}</span>
+                    <span>{{ $t('Machine.SystemPanel.Values.Awake', { awake: mcu.awake }) }}</span>
+                    <span v-if="mcu.freq !== null">
+                        {{ $t('Machine.SystemPanel.Values.Frequency', { frequency: mcu.freqFormat }) }}
+                    </span>
+                    <template v-if="mcu.tempSensor">
+                        <ss-tooltip
+                            v-if="
+                                mcu.tempSensor.measured_min_temp !== null && mcu.tempSensor.measured_max_temp !== null
+                            ">
+                            <template #activator="{ on, attrs }">
+                                <span tabindex="0" v-bind="attrs" v-on="on">
+                                    {{ $t('Machine.SystemPanel.Values.Temp', { temp: mcu.tempSensor.temperature }) }}
+                                </span>
                             </template>
-                            <span v-else class="text-no-wrap">
-                                {{
-                                    $t('Machine.SystemPanel.Values.Temp', {
-                                        temp: mcu.tempSensor.temperature,
-                                    })
-                                }}
-                            </span>
-                        </template>
-                    </div>
+                            {{ $t('Machine.SystemPanel.Values.TempMax', { temp: mcu.tempSensor.measured_max_temp }) }}
+                            <br />
+                            {{ $t('Machine.SystemPanel.Values.TempMin', { temp: mcu.tempSensor.measured_min_temp }) }}
+                        </ss-tooltip>
+                        <span v-else>
+                            {{ $t('Machine.SystemPanel.Values.Temp', { temp: mcu.tempSensor.temperature }) }}
+                        </span>
+                    </template>
                 </div>
-            </v-col>
-            <v-col class="px-2 col-auto d-flex justify-center align-center">
-                <v-progress-circular
-                    :rotate="-90"
-                    :size="55"
-                    :width="7"
-                    :value="mcu.loadPercent"
-                    :color="mcu.loadProgressColor">
-                    {{ mcu.loadPercent }}
-                </v-progress-circular>
-            </v-col>
-        </v-row>
-        <v-dialog v-model="mcuDetailsDialog" :max-width="400" :max-height="500" scrollable>
-            <panel
-                :title="mcu.name"
-                icon="mdi-text-box-search-outline"
-                card-class="machine-systemload-mcu-details-dialog"
-                :margin-bottom="false">
-                <template #buttons>
-                    <v-btn icon tile @click="mcuDetailsDialog = false">
-                        <v-icon>{{ mdiCloseThick }}</v-icon>
-                    </v-btn>
+            </div>
+        </div>
+        <machine-ring :value="mcu.loadPercent" :color="mcu.loadProgressColor" :label="$t('Machine.SystemPanel.Load')" />
+
+        <ss-dialog
+            v-model="mcuDetailsDialog"
+            :title="mcu.name"
+            :width="420"
+            card-class="machine-systemload-mcu-details-dialog">
+            <div class="spr__details">
+                <template v-if="mcu.mcu_constants">
+                    <h3 class="spr__h">{{ $t('Machine.SystemPanel.Constants') }}</h3>
+                    <machine-key-values :values="mcu.mcu_constants" />
                 </template>
-                <v-card-text class="pt-5 px-0">
-                    <overlay-scrollbars style="height: 350px" class="px-6">
-                        <template v-if="mcu.mcu_constants">
-                            <v-row>
-                                <v-col>
-                                    <span class="headline">{{ $t('Machine.SystemPanel.Constants') }}</span>
-                                </v-col>
-                            </v-row>
-                            <div v-for="(value, key, index) in mcu.mcu_constants" :key="key">
-                                <v-divider v-if="index" class="my-3"></v-divider>
-                                <v-row>
-                                    <v-col>{{ key }}</v-col>
-                                    <v-col class="text-right">{{ value }}</v-col>
-                                </v-row>
-                            </div>
-                        </template>
-                        <template v-if="mcu.last_stats">
-                            <v-row class="mt-5">
-                                <v-col>
-                                    <span class="headline">{{ $t('Machine.SystemPanel.LastStats') }}</span>
-                                </v-col>
-                            </v-row>
-                            <div v-for="(value, key, index) in mcu.last_stats" :key="key">
-                                <v-divider v-if="index" class="my-3"></v-divider>
-                                <v-row>
-                                    <v-col>{{ key }}</v-col>
-                                    <v-col class="text-right">{{ value }}</v-col>
-                                </v-row>
-                            </div>
-                        </template>
-                    </overlay-scrollbars>
-                </v-card-text>
-            </panel>
-        </v-dialog>
+                <template v-if="mcu.last_stats">
+                    <h3 class="spr__h">{{ $t('Machine.SystemPanel.LastStats') }}</h3>
+                    <machine-key-values :values="mcu.last_stats" />
+                </template>
+            </div>
+        </ss-dialog>
     </div>
 </template>
 
 <script lang="ts">
+/**
+ * One MCU row of the system panel (Mainsail SystemPanelMcu): name and chip,
+ * version, load, awake time, frequency and temperature, a load ring, and a
+ * details dialog with the MCU constants and last stats.
+ */
 import { Component, Mixins, Prop } from 'vue-property-decorator'
-import BaseMixin from '../../mixins/base'
-import { formatFilesize } from '@/plugins/helpers'
+import BaseMixin from '@/components/mixins/base'
 import { PrinterStateMcu } from '@/store/printer/types'
-import Panel from '@/components/ui/Panel.vue'
-import { mdiCloseThick } from '@mdi/js'
-@Component({
-    components: { Panel },
-})
-export default class SystemPanelMcu extends Mixins(BaseMixin) {
-    formatFilesize = formatFilesize
-    mdiCloseThick = mdiCloseThick
+import MachineKeyValues from '@/components/panels/Machine/MachineKeyValues.vue'
+import MachineRing from '@/components/panels/Machine/MachineRing.vue'
+import SsDialog from '@/components/ss/SsDialog.vue'
+import SsTooltip from '@/components/ss/SsTooltip.vue'
 
-    @Prop({ required: true }) readonly mcu!: PrinterStateMcu
-    private mcuDetailsDialog = false
+@Component({ components: { MachineKeyValues, MachineRing, SsDialog, SsTooltip } })
+export default class SystemPanelMcu extends Mixins(BaseMixin) {
+    @Prop({ required: true }) declare readonly mcu: PrinterStateMcu
+
+    mcuDetailsDialog = false
 }
 </script>
+
+<style scoped src="@/components/panels/Machine/systemRow.css"></style>

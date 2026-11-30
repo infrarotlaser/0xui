@@ -1,52 +1,56 @@
 <template>
-    <div>
-        <v-row class="pt-3">
-            <v-col class="text-center">
-                <v-btn
-                    text
-                    color="primary"
-                    small
-                    :disabled="['printing', 'paused'].includes(printer_state)"
-                    @click="clickUpdate">
-                    <v-icon left>{{ mdiProgressUpload }}</v-icon>
-                    {{ $t('Machine.UpdatePanel.UpdateAll') }}
-                </v-btn>
-            </v-col>
-        </v-row>
+    <div class="ua">
+        <ss-button
+            variant="primary"
+            size="sm"
+            :icon="icons.CircleArrowUp"
+            :disabled="['printing', 'paused'].includes(printer_state)"
+            @click="clickUpdate">
+            {{ $t('Machine.UpdatePanel.UpdateAll') }}
+        </ss-button>
         <update-hint-all v-model="boolShowDialog" @update-all="updateAll" />
     </div>
 </template>
 
 <script lang="ts">
+/**
+ * "Update all" (Mainsail UpdatePanelEntryAll): machine.update.full, asking
+ * first unless hideUpdateWarnings is set.
+ */
 import { Component, Mixins } from 'vue-property-decorator'
+import { CircleArrowUp } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
-import { mdiProgressUpload } from '@mdi/js'
 import UpdateHintAll from '@/components/panels/Machine/UpdatePanel/UpdateHintAll.vue'
-@Component({
-    components: { UpdateHintAll },
-})
+import SsButton from '@/components/ss/SsButton.vue'
+
+@Component({ components: { SsButton, UpdateHintAll } })
 export default class UpdatePanelEntryAll extends Mixins(BaseMixin) {
-    mdiProgressUpload = mdiProgressUpload
+    icons = { CircleArrowUp }
 
     boolShowDialog = false
 
-    get hideUpdateWarning() {
+    get hideUpdateWarning(): boolean {
         return this.$store.state.gui.uiSettings.hideUpdateWarnings ?? false
     }
 
-    clickUpdate() {
+    clickUpdate(): void {
         if (this.hideUpdateWarning) {
             this.updateAll()
             return
         }
-
         this.boolShowDialog = true
     }
 
-    updateAll() {
+    updateAll(): void {
         this.$socket.emit('machine.update.full', {})
     }
 }
 </script>
 
-<style scoped></style>
+<style scoped>
+.ua {
+    display: flex;
+    justify-content: center;
+    padding: 12px 0 4px;
+}
+</style>

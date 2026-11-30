@@ -1,81 +1,41 @@
-<style scoped>
-.cursor--pointer {
-    cursor: pointer;
-}
-</style>
-
-<template v-if="hostStats">
-    <div>
-        <v-row class="py-0 pr-4">
-            <v-col class="pl-6">
-                <strong style="cursor: pointer" @click="hostDetailsDialog = true">Host</strong>
-                <v-tooltip top>
-                    <template #activator="{ on, attrs }">
-                        <small v-if="hostStats.cpuName" class="ml-2" v-bind="attrs" v-on="on">({{ cpuName }})</small>
-                    </template>
-                    <span>{{ cpuDesc }}</span>
-                </v-tooltip>
-                <br />
-                <div class="text-body-2">
-                    <div v-if="hostStats.version">
-                        {{ $t('Machine.SystemPanel.Values.Version', { version: hostStats.version }) }}
-                    </div>
-                    <div v-if="hostStats.os">
-                        {{ $t('Machine.SystemPanel.Values.Os', { os: hostStats.os }) }}
-                    </div>
-                    <div v-if="releaseName" class="text-no-wrap">
-                        {{
-                            $t('Machine.SystemPanel.Values.Distro', {
-                                name: releaseName,
-                                version_id: hostStats.release_info.version_id,
-                            })
-                        }}
-                        <template v-if="hostStats.release_info.codename">
-                            ({{ hostStats.release_info.codename }})
-                        </template>
-                    </div>
-                    <div>
-                        <span class="text-no-wrap">
-                            {{ $t('Machine.SystemPanel.Values.Load', { load: hostStats.load }) }},
-                        </span>
-                        <span v-if="hostStats.memoryFormat" class="d-inline-block text-no-wrap">
-                            {{ $t('Machine.SystemPanel.Values.Memory', { memory: hostStats.memoryFormat }) }}
-                        </span>
-                        <span class="text-no-wrap">
-                            <template v-if="hostStats.tempSensor">
-                                <template
-                                    v-if="
-                                        hostStats.tempSensor.measured_min_temp !== null &&
-                                        hostStats.tempSensor.measured_max_temp !== null
-                                    ">
-                                    <v-tooltip top>
-                                        <template #activator="{ on, attrs }">
-                                            <span v-bind="attrs" v-on="on">
-                                                ,
-                                                {{
-                                                    $t('Machine.SystemPanel.Values.Temp', {
-                                                        temp: hostStats.tempSensor.temperature,
-                                                    })
-                                                }}
-                                            </span>
-                                        </template>
-                                        <span>
-                                            {{
-                                                $t('Machine.SystemPanel.Values.TempMax', {
-                                                    temp: hostStats.tempSensor.measured_max_temp,
-                                                })
-                                            }}
-                                            <br />
-                                            {{
-                                                $t('Machine.SystemPanel.Values.TempMin', {
-                                                    temp: hostStats.tempSensor.measured_min_temp,
-                                                })
-                                            }}
-                                        </span>
-                                    </v-tooltip>
-                                </template>
-                                <span v-else>
-                                    ,
+<template>
+    <div v-if="hostStats" class="spr">
+        <div class="spr__body">
+            <ss-tooltip :disabled="!hostStats.cpuName" :text="cpuDesc">
+                <template #activator="{ on, attrs }">
+                    <button type="button" class="spr__name" v-bind="attrs" @click="hostDetailsDialog = true" v-on="on">
+                        Host
+                        <small v-if="hostStats.cpuName">({{ cpuName }})</small>
+                    </button>
+                </template>
+            </ss-tooltip>
+            <div class="spr__lines">
+                <div v-if="hostStats.version">
+                    {{ $t('Machine.SystemPanel.Values.Version', { version: hostStats.version }) }}
+                </div>
+                <div v-if="hostStats.os">{{ $t('Machine.SystemPanel.Values.Os', { os: hostStats.os }) }}</div>
+                <div v-if="releaseName">
+                    {{
+                        $t('Machine.SystemPanel.Values.Distro', {
+                            name: releaseName,
+                            version_id: hostStats.release_info.version_id,
+                        })
+                    }}
+                    <template v-if="hostStats.release_info.codename">({{ hostStats.release_info.codename }})</template>
+                </div>
+                <div class="spr__inline">
+                    <span>{{ $t('Machine.SystemPanel.Values.Load', { load: hostStats.load }) }}</span>
+                    <span v-if="hostStats.memoryFormat">
+                        {{ $t('Machine.SystemPanel.Values.Memory', { memory: hostStats.memoryFormat }) }}
+                    </span>
+                    <template v-if="hostStats.tempSensor">
+                        <ss-tooltip
+                            v-if="
+                                hostStats.tempSensor.measured_min_temp !== null &&
+                                hostStats.tempSensor.measured_max_temp !== null
+                            ">
+                            <template #activator="{ on, attrs }">
+                                <span tabindex="0" v-bind="attrs" v-on="on">
                                     {{
                                         $t('Machine.SystemPanel.Values.Temp', {
                                             temp: hostStats.tempSensor.temperature,
@@ -83,135 +43,116 @@
                                     }}
                                 </span>
                             </template>
+                            {{
+                                $t('Machine.SystemPanel.Values.TempMax', {
+                                    temp: hostStats.tempSensor.measured_max_temp,
+                                })
+                            }}
+                            <br />
+                            {{
+                                $t('Machine.SystemPanel.Values.TempMin', {
+                                    temp: hostStats.tempSensor.measured_min_temp,
+                                })
+                            }}
+                        </ss-tooltip>
+                        <span v-else>
+                            {{ $t('Machine.SystemPanel.Values.Temp', { temp: hostStats.tempSensor.temperature }) }}
                         </span>
-                    </div>
-                    <template v-if="networkInterfaces">
-                        <div v-for="(interfaceStats, interfaceName) in networkInterfaces" :key="interfaceName">
-                            <span class="text-no-wrap">
-                                {{ interfaceName }}
-                                <template v-if="'details' in interfaceStats">
-                                    {{ getIpAddress(interfaceStats.details.ip_addresses) }}
-                                </template>
-                                :
-                            </span>
-                            <span class="text-no-wrap">
-                                {{
-                                    $t('Machine.SystemPanel.Values.Bandwidth', {
-                                        bandwidth: formatFilesize(interfaceStats.bandwidth),
-                                    })
-                                }}
-                            </span>
-                            ,
-                            <span class="text-no-wrap">
-                                {{
-                                    $t('Machine.SystemPanel.Values.Received', {
-                                        received: formatFilesize(interfaceStats.rx_bytes),
-                                    })
-                                }}
-                            </span>
-                            ,
-                            <span class="text-no-wrap">
-                                {{
-                                    $t('Machine.SystemPanel.Values.Transmitted', {
-                                        transmitted: formatFilesize(interfaceStats.tx_bytes),
-                                    })
-                                }}
-                            </span>
-                        </div>
                     </template>
                 </div>
-            </v-col>
-            <v-col v-if="cpuUsage !== null" class="px-2 col-auto d-flex flex-column justify-center align-center">
-                <v-progress-circular :rotate="-90" :size="55" :width="7" :value="cpuUsage" :color="cpuUsageColor">
-                    {{ cpuUsage }}
-                </v-progress-circular>
-                <span class="mt-2">{{ $t('Machine.SystemPanel.Cpu') }}</span>
-            </v-col>
-            <v-col v-else class="px-2 col-auto d-flex flex-column justify-center align-center">
-                <v-progress-circular
-                    :rotate="-90"
-                    :size="55"
-                    :width="7"
-                    :value="hostStats.loadPercent"
-                    :color="hostStats.loadProgressColor">
-                    {{ hostStats.loadPercent }}
-                </v-progress-circular>
-                <span class="mt-2">{{ $t('Machine.SystemPanel.Load') }}</span>
-            </v-col>
-            <v-col
-                v-if="hostStats.memUsage !== null"
-                class="px-2 col-auto d-flex flex-column justify-center align-center">
-                <v-progress-circular
-                    :rotate="-90"
-                    :size="55"
-                    :width="7"
-                    :value="hostStats.memUsage"
-                    :color="hostStats.memUsageColor">
-                    {{ hostStats.memUsage }}
-                </v-progress-circular>
-                <span class="mt-2">{{ $t('Machine.SystemPanel.Memory') }}</span>
-            </v-col>
-        </v-row>
-        <v-dialog v-model="hostDetailsDialog" :max-width="600" :max-height="500" scrollable>
-            <panel
-                :title="$t('Machine.SystemPanel.HostDetails')"
-                :icon="mdiTextBoxSearchOutline"
-                card-class="machine-systemload-host-details-dialog"
-                :margin-bottom="false">
-                <template #buttons>
-                    <v-btn icon tile @click="hostDetailsDialog = false">
-                        <v-icon>{{ mdiCloseThick }}</v-icon>
-                    </v-btn>
+                <template v-if="networkInterfaces">
+                    <div
+                        v-for="(interfaceStats, interfaceName) in networkInterfaces"
+                        :key="interfaceName"
+                        class="spr__inline">
+                        <span class="spr__if">
+                            {{ interfaceName }}
+                            <template v-if="'details' in interfaceStats">
+                                {{ getIpAddress(interfaceStats.details.ip_addresses) }}
+                            </template>
+                        </span>
+                        <span>
+                            {{
+                                $t('Machine.SystemPanel.Values.Bandwidth', {
+                                    bandwidth: formatFilesize(interfaceStats.bandwidth),
+                                })
+                            }}
+                        </span>
+                        <span>
+                            {{
+                                $t('Machine.SystemPanel.Values.Received', {
+                                    received: formatFilesize(interfaceStats.rx_bytes),
+                                })
+                            }}
+                        </span>
+                        <span>
+                            {{
+                                $t('Machine.SystemPanel.Values.Transmitted', {
+                                    transmitted: formatFilesize(interfaceStats.tx_bytes),
+                                })
+                            }}
+                        </span>
+                    </div>
                 </template>
-                <v-card-text class="pt-5 px-0">
-                    <overlay-scrollbars style="height: 350px" class="px-6">
-                        <template v-if="Object.keys(systemInfo).length">
-                            <div v-for="(infoGroup, key, index) of systemInfo" :key="key">
-                                <template v-if="key !== 'available_services'">
-                                    <v-row :class="index ? 'mt-5' : ''">
-                                        <v-col>
-                                            <span class="headline">{{ key }}</span>
-                                        </v-col>
-                                    </v-row>
-                                    <div v-for="(value, key2, index2) in infoGroup" :key="key2">
-                                        <v-divider v-if="index2" class="my-3"></v-divider>
-                                        <v-row>
-                                            <v-col>{{ key2 }}</v-col>
-                                            <v-col class="text-right">{{ value }}</v-col>
-                                        </v-row>
-                                    </div>
-                                </template>
-                            </div>
+            </div>
+        </div>
+        <div class="spr__rings">
+            <machine-ring
+                v-if="cpuUsage !== null"
+                :value="cpuUsage"
+                :color="cpuUsageColor"
+                :label="$t('Machine.SystemPanel.Cpu')" />
+            <machine-ring
+                v-else
+                :value="hostStats.loadPercent"
+                :color="hostStats.loadProgressColor"
+                :label="$t('Machine.SystemPanel.Load')" />
+            <machine-ring
+                v-if="hostStats.memUsage !== null"
+                :value="hostStats.memUsage"
+                :color="hostStats.memUsageColor"
+                :label="$t('Machine.SystemPanel.Memory')" />
+        </div>
+
+        <ss-dialog
+            v-model="hostDetailsDialog"
+            :title="$t('Machine.SystemPanel.HostDetails')"
+            :width="600"
+            card-class="machine-systemload-host-details-dialog">
+            <div class="spr__details">
+                <template v-if="Object.keys(systemInfo).length">
+                    <template v-for="(infoGroup, key) of systemInfo">
+                        <template v-if="key !== 'available_services'">
+                            <h3 :key="`h-${key}`" class="spr__h">{{ key }}</h3>
+                            <machine-key-values :key="`v-${key}`" :values="infoGroup" />
                         </template>
-                        <template v-else>
-                            <v-row class="mt-5">
-                                <v-col>
-                                    <p>{{ $t('Machine.SystemPanel.NoMoreInfos') }}</p>
-                                </v-col>
-                            </v-row>
-                        </template>
-                    </overlay-scrollbars>
-                </v-card-text>
-            </panel>
-        </v-dialog>
+                    </template>
+                </template>
+                <p v-else class="spr__empty">{{ $t('Machine.SystemPanel.NoMoreInfos') }}</p>
+            </div>
+        </ss-dialog>
     </div>
 </template>
 
 <script lang="ts">
+/**
+ * The host row of the system panel (Mainsail SystemPanelHost): CPU, version,
+ * OS, distribution, load, memory, temperature, network interfaces, the CPU
+ * (or load) and memory rings, and the system info dialog.
+ */
 import { Component, Mixins } from 'vue-property-decorator'
-import BaseMixin from '../../mixins/base'
-import Panel from '@/components/ui/Panel.vue'
+import BaseMixin from '@/components/mixins/base'
 import { formatFilesize } from '@/plugins/helpers'
-import { mdiTextBoxSearchOutline, mdiCloseThick } from '@mdi/js'
-@Component({
-    components: { Panel },
-})
+import MachineKeyValues from '@/components/panels/Machine/MachineKeyValues.vue'
+import MachineRing from '@/components/panels/Machine/MachineRing.vue'
+import SsDialog from '@/components/ss/SsDialog.vue'
+import SsTooltip from '@/components/ss/SsTooltip.vue'
+
+@Component({ components: { MachineKeyValues, MachineRing, SsDialog, SsTooltip } })
 export default class SystemPanelHost extends Mixins(BaseMixin) {
     formatFilesize = formatFilesize
-    mdiCloseThick = mdiCloseThick
-    mdiTextBoxSearchOutline = mdiTextBoxSearchOutline
 
-    private hostDetailsDialog = false
+    hostDetailsDialog = false
 
     get hostStats() {
         return this.$store.getters['server/getHostStats'] ?? null
@@ -221,7 +162,7 @@ export default class SystemPanelHost extends Mixins(BaseMixin) {
         return this.$store.state.server?.system_info ?? {}
     }
 
-    get releaseName() {
+    get releaseName(): string | null {
         const name = this.hostStats.release_info?.name ?? ''
 
         if (name.startsWith('#')) return this.hostStats.release_info?.id ?? null
@@ -230,31 +171,31 @@ export default class SystemPanelHost extends Mixins(BaseMixin) {
         return name
     }
 
-    get directory() {
-        return this.$store.getters['files/getDirectory']('gcodes')
-    }
-
-    get disk_usage() {
-        return this.directory?.disk_usage ?? { used: 0, free: 0, total: 0 }
-    }
-
-    get cpuUsage() {
+    get cpuUsage(): number | null {
         return this.$store.getters['server/getCpuUsage'] ?? null
     }
 
-    get cpuUsageColor() {
-        let color = 'primary'
-        if (this.cpuUsage > 95) color = 'error'
-        else if (this.cpuUsage > 80) color = 'warning'
-
-        return color
+    get cpuUsageColor(): string {
+        if ((this.cpuUsage ?? 0) > 95) return 'error'
+        if ((this.cpuUsage ?? 0) > 80) return 'warning'
+        return 'primary'
     }
 
     get networkInterfaces() {
         return this.$store.getters['server/getNetworkInterfaces'] ?? null
     }
 
-    getIpAddress(ip_addresses: { family: string; address: string }[]) {
+    get cpuDesc(): string {
+        return this.hostStats.cpuDesc ?? ''
+    }
+
+    get cpuName(): string {
+        let output = this.hostStats.cpuName
+        if (this.hostStats.bits) output += `, ${this.hostStats.bits}`
+        return output
+    }
+
+    getIpAddress(ip_addresses: { family: string; address: string }[]): string | null {
         const ipv4 = ip_addresses.find((address) => address.family === 'ipv4')
         if (ipv4) return ` (${ipv4.address})`
 
@@ -263,21 +204,12 @@ export default class SystemPanelHost extends Mixins(BaseMixin) {
 
         return null
     }
-
-    get cpuDesc() {
-        const output = this.hostStats.cpuDesc
-
-        return output
-    }
-
-    get cpuName() {
-        let output = this.hostStats.cpuName
-
-        if (this.hostStats.bits) {
-            output += `, ${this.hostStats.bits}`
-        }
-
-        return output
-    }
 }
 </script>
+
+<style scoped src="@/components/panels/Machine/systemRow.css"></style>
+<style scoped>
+.spr__if {
+    color: var(--ss-text-strong);
+}
+</style>

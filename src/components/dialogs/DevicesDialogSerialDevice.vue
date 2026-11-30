@@ -1,45 +1,33 @@
 <template>
-    <v-card outlined class="mt-3 w-100">
-        <v-list-item three-line>
-            <v-list-item-content>
-                <div class="text-overline mb-2 d-flex flex-row">
-                    <span>{{ device.device_type.toUpperCase().replaceAll('_', ' ') }}</span>
-                    <v-spacer />
-                    <span>{{ device.driver_name }}</span>
-                </div>
-                <v-list-item-title class="text-h5 mb-0">{{ device.device_name }}</v-list-item-title>
-            </v-list-item-content>
-        </v-list-item>
-        <v-card-text>
-            <v-row>
-                <v-col>
-                    <textfield-with-copy :label="$t('DevicesDialog.DevicePath')" :value="device.device_path" />
-                </v-col>
-            </v-row>
-            <v-row v-if="device.path_by_id ?? false">
-                <v-col>
-                    <textfield-with-copy :label="$t('DevicesDialog.PathById')" :value="device.path_by_id" />
-                </v-col>
-            </v-row>
-            <v-row v-if="device.path_by_hardware ?? false">
-                <v-col>
-                    <textfield-with-copy :label="$t('DevicesDialog.PathByHardware')" :value="device.path_by_hardware" />
-                </v-col>
-            </v-row>
-        </v-card-text>
-    </v-card>
+    <div class="dvc">
+        <div class="dvc__over">
+            <span>{{ device.device_type.toUpperCase().replaceAll('_', ' ') }}</span>
+            <span>{{ device.driver_name }}</span>
+        </div>
+        <h4 class="dvc__title">{{ device.device_name }}</h4>
+        <machine-copy-field :label="$t('DevicesDialog.DevicePath')" :value="device.device_path" />
+        <machine-copy-field v-if="device.path_by_id" :label="$t('DevicesDialog.PathById')" :value="device.path_by_id" />
+        <machine-copy-field
+            v-if="device.path_by_hardware"
+            :label="$t('DevicesDialog.PathByHardware')"
+            :value="device.path_by_hardware" />
+    </div>
 </template>
 
 <script lang="ts">
+/**
+ * One serial device (Mainsail DevicesDialogSerialDevice): type, driver, name
+ * and its paths to copy into printer.cfg.
+ */
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
-import TextfieldWithCopy from '@/components/inputs/TextfieldWithCopy.vue'
+import MachineCopyField from '@/components/panels/Machine/MachineCopyField.vue'
 import type { SerialDevice } from '@/types/moonraker/MachineRPC'
 
-@Component({
-    components: { TextfieldWithCopy },
-})
+@Component({ components: { MachineCopyField } })
 export default class DevicesDialogSerialDevice extends Mixins(BaseMixin) {
-    @Prop({ type: Object, required: true }) device!: SerialDevice
+    @Prop({ type: Object, required: true }) declare readonly device: SerialDevice
 }
 </script>
+
+<style scoped src="@/components/panels/Machine/devices.css"></style>

@@ -1,45 +1,44 @@
 <template>
-    <v-btn :href="href" class="primary--text logfile-btn" @click="downloadLog">
-        <v-icon class="mr-2">{{ mdiDownload }}</v-icon>
-        {{ name }}
-    </v-btn>
+    <ss-button :href="href" :icon="icons.Download" block class="lg" @click="downloadLog">{{ name }}</ss-button>
 </template>
 
 <script lang="ts">
+/**
+ * Download button for one log file (Mainsail LogfilesPanelGenericLog):
+ * klippy and moonraker from the files root, the others from logs/.
+ */
 import { Component, Mixins, Prop } from 'vue-property-decorator'
+import { Download } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
-import { mdiDownload } from '@mdi/js'
+import SsButton from '@/components/ss/SsButton.vue'
 
-@Component
-export default class LogfilesPanel extends Mixins(BaseMixin) {
-    mdiDownload = mdiDownload
+@Component({ components: { SsButton } })
+export default class LogfilesPanelGenericLog extends Mixins(BaseMixin) {
+    @Prop({ type: String, required: true }) declare readonly name: string
 
-    @Prop({ type: String, required: true }) name!: string
+    icons = { Download }
 
-    get filename() {
+    get filename(): string {
         return this.name + '.log'
     }
 
-    get href() {
+    get href(): string {
         let path = '/server/files/logs/'
         if (['klippy', 'moonraker'].includes(this.name)) path = '/server/files/'
-
         return this.apiUrl + path + this.filename
     }
 
-    downloadLog(event: MouseEvent) {
+    downloadLog(event: MouseEvent): void {
         event.preventDefault()
-
-        const target = event.target as HTMLElement | null
-        const href = target?.closest('a')?.href ?? ''
+        const href = (event.currentTarget as HTMLElement | null)?.closest('a')?.href ?? ''
         if (href) window.open(href)
     }
 }
 </script>
 
 <style scoped>
-.logfile-btn {
-    width: 100%;
-    min-width: 0 !important;
+.lg {
+    justify-content: flex-start;
+    font-family: var(--ss-mono);
 }
 </style>

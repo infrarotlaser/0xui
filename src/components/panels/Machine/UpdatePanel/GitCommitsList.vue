@@ -1,78 +1,61 @@
 <template>
-    <v-dialog v-model="showDialog" persistent :max-width="800" :fullscreen="isMobile">
-        <panel
-            :title="$t('Machine.UpdatePanel.Commits')"
-            :icon="mdiUpdate"
-            :margin-bottom="false"
-            card-class="machine-update-commits-dialog">
-            <template #buttons>
-                <v-btn icon tile @click="closeDialog">
-                    <v-icon>{{ mdiCloseThick }}</v-icon>
-                </v-btn>
-            </template>
-            <v-card-text class="py-0 px-0">
-                <overlay-scrollbars :style="overlayScrollbarsStyle" :options="{ overflowBehavior: { x: 'hidden' } }">
-                    <v-timeline :class="timelineClassName" align-top dense style="min-height: 100%">
-                        <git-commits-list-day
-                            v-for="group of groupedCommits"
-                            :key="group.date.getTime()"
-                            :repo="repo"
-                            :grouped-commits="group" />
-                        <v-timeline-item
-                            v-if="displayFullHistoryWaring"
-                            small
-                            class="git-commit-list-day git-commit-list-warning">
-                            <v-row class="pt-0">
-                                <v-col class="pr-12">
-                                    <v-alert dense text type="info">
-                                        <p>{{ $t('Machine.UpdatePanel.MoreCommitsInfo') }}</p>
-                                        <div class="text-center mb-3">
-                                            <v-btn :href="linkToGithub" target="_blank">
-                                                {{ $t('Machine.UpdatePanel.LinkToGithub') }}
-                                            </v-btn>
-                                        </div>
-                                    </v-alert>
-                                </v-col>
-                            </v-row>
-                        </v-timeline-item>
-                    </v-timeline>
-                </overlay-scrollbars>
-            </v-card-text>
-        </panel>
-    </v-dialog>
+    <ss-dialog
+        v-model="showDialog"
+        :title="$t('Machine.UpdatePanel.Commits')"
+        :width="800"
+        persistent
+        card-class="machine-update-commits-dialog">
+        <div class="gcl">
+            <git-commits-list-day
+                v-for="group of groupedCommits"
+                :key="group.date.getTime()"
+                :repo="repo"
+                :grouped-commits="group" />
+            <div v-if="displayFullHistoryWaring" class="gcl__more">
+                <p>{{ $t('Machine.UpdatePanel.MoreCommitsInfo') }}</p>
+                <ss-button size="sm" :icon="icons.ExternalLink" :href="linkToGithub" target="_blank">
+                    {{ $t('Machine.UpdatePanel.LinkToGithub') }}
+                </ss-button>
+            </div>
+        </div>
+    </ss-dialog>
 </template>
 
 <script lang="ts">
+/**
+ * The commits an update brings (Mainsail GitCommitsList), grouped by day as a
+ * timeline, with a link to GitHub for the rest when Moonraker reports 30 or
+ * more. The link falls back to the repo name when repo_name is missing
+ * (upstream wrote "undefined" into the URL).
+ */
 import { Component, Mixins, Prop, VModel } from 'vue-property-decorator'
+import { ExternalLink } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
 import {
     ServerUpdateManagerStateGitRepo,
     ServerUpdateManagerStateGitRepoCommit,
     ServerUpdateManagerStateGitRepoGroupedCommits,
 } from '@/store/server/updateManager/types'
-import { mdiUpdate, mdiCloseThick } from '@mdi/js'
-import Panel from '@/components/ui/Panel.vue'
 import GitCommitsListDay from '@/components/panels/Machine/UpdatePanel/GitCommitsListDay.vue'
+import SsButton from '@/components/ss/SsButton.vue'
+import SsDialog from '@/components/ss/SsDialog.vue'
 
-@Component({
-    components: { GitCommitsListDay, Panel },
-})
+@Component({ components: { GitCommitsListDay, SsButton, SsDialog } })
 export default class GitCommitsList extends Mixins(BaseMixin) {
-    mdiUpdate = mdiUpdate
-    mdiCloseThick = mdiCloseThick
-
     @VModel({ type: Boolean }) showDialog!: boolean
-    @Prop({ required: true }) readonly repo!: ServerUpdateManagerStateGitRepo | null
+    @Prop({ required: true }) declare readonly repo: ServerUpdateManagerStateGitRepo | null
+
+    icons = { ExternalLink }
 
     get commitsBehind(): ServerUpdateManagerStateGitRepoCommit[] {
         return this.repo?.commits_behind ?? []
     }
 
-    get groupedCommits() {
+    get groupedCommits(): ServerUpdateManagerStateGitRepoGroupedCommits[] {
         const output: ServerUpdateManagerStateGitRepoGroupedCommits[] = []
         let lastCommit: ServerUpdateManagerStateGitRepoCommit | null = null
 
-        this.commitsBehind.forEach((commit: ServerUpdateManagerStateGitRepoCommit) => {
+        this.commitsBehind.forEach((commit) => {
             const lastCommitDate = new Date((lastCommit?.date ?? 0) * 1000)
             const commitDate = new Date(commit.date * 1000)
 
@@ -81,10 +64,7 @@ export default class GitCommitsList extends Mixins(BaseMixin) {
                 commitDate.getMonth() !== lastCommitDate.getMonth() ||
                 commitDate.getDate() !== lastCommitDate.getDate()
             ) {
-                output.push({
-                    date: commitDate,
-                    commits: [],
-                })
+                output.push({ date: commitDate, commits: [] })
             }
 
             output[output.length - 1].commits.push(commit)
@@ -94,99 +74,39 @@ export default class GitCommitsList extends Mixins(BaseMixin) {
         return output
     }
 
-    get displayFullHistoryWaring() {
+    get displayFullHistoryWaring(): boolean {
         return this.commitsBehind.length >= 30
     }
 
-    get lastCommit() {
+    get lastCommit(): ServerUpdateManagerStateGitRepoCommit | undefined {
         return this.commitsBehind.slice(-1)[0]
     }
 
-    get linkToGithub() {
-        return `https://github.com/${this.repo?.owner}/${this.repo?.repo_name}/commits/${this.repo?.branch}/?after=${this.lastCommit?.sha}+0`
-    }
-
-    get overlayScrollbarsStyle() {
-        if (this.isMobile) {
-            return {
-                height: 'calc(100vh - 48px)',
-            }
-        }
-
-        return {
-            height: '400px',
-        }
-    }
-
-    get timelineClassName() {
-        if (this.isMobile) return ['groupedCommits', 'mobile']
-
-        return ['groupedCommits']
-    }
-
-    closeDialog() {
-        this.showDialog = false
+    get linkToGithub(): string {
+        const repoName = this.repo?.repo_name ?? this.repo?.name ?? ''
+        return `https://github.com/${this.repo?.owner}/${repoName}/commits/${this.repo?.branch}/?after=${this.lastCommit?.sha}+0`
     }
 }
 </script>
 
 <style scoped>
-.groupedCommits {
-    padding-top: 0;
+.gcl {
+    display: grid;
+    max-height: min(65vh, 560px);
+    overflow-y: auto;
 }
-
-::v-deep {
-    .git-commit-list-day {
-        padding-top: 24px;
-        padding-bottom: 0;
-
-        .v-timeline-item__dot--small {
-            width: 18px;
-            height: 15px;
-            margin-top: 2px;
-
-            &:before {
-                display: block;
-                content: ' ';
-                position: relative;
-                width: 18px;
-                height: 2px;
-                top: 7px;
-                background: rgba(255, 255, 255, 0.5);
-                z-index: 1;
-            }
-        }
-
-        .v-timeline-item__inner-dot {
-            background-color: #1e1e1e !important;
-            border: 2px solid rgba(255, 255, 255, 0.5) !important;
-            width: 8px;
-            height: 8px;
-            position: relative;
-            z-index: 2;
-            margin-left: 5px;
-            margin-top: 2px;
-        }
-
-        &.git-commit-list-warning {
-            .v-timeline-item__dot--small {
-                margin-top: 10px;
-            }
-        }
-    }
+.gcl__more {
+    display: grid;
+    justify-items: start;
+    gap: 8px;
+    margin: 12px 0 0 22px;
+    padding: 10px 12px;
+    border-radius: var(--ss-r-md);
+    background: var(--ss-accent-soft);
+    color: var(--ss-accent-text);
+    font: 13px/1.5 var(--ss-font);
 }
-
-::v-deep .groupedCommits.mobile {
-    &:before {
-        left: 20px;
-    }
-
-    .v-timeline-item__body {
-        max-width: calc(100% - 41px);
-    }
-
-    .v-timeline-item__divider {
-        min-width: 41px;
-    }
+.gcl__more p {
+    margin: 0;
 }
 </style>

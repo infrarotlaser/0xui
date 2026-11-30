@@ -1,111 +1,117 @@
 <template>
-    <v-dialog v-model="showDialog" width="500" persistent :fullscreen="isMobile">
-        <panel
-            id="devices-dialog"
-            :title="$t('DevicesDialog.Headline')"
-            :icon="mdiUsb"
-            card-class="devices-dialog"
-            :margin-bottom="false"
-            style="overflow: hidden"
-            :height="isMobile ? 0 : 548">
-            <template #buttons>
-                <v-menu :left="true" :offset-y="true" :close-on-content-click="false" attach="#devices-dialog">
-                    <template #activator="{ on, attrs }">
-                        <v-btn icon tile v-bind="attrs" v-on="on">
-                            <v-icon small>{{ mdiCog }}</v-icon>
-                        </v-btn>
-                    </template>
-                    <v-list>
-                        <v-list-item class="minHeight36">
-                            <v-checkbox
-                                v-model="hideSystemEntries"
-                                class="mt-0"
-                                hide-details
-                                :label="$t('DevicesDialog.HideSystemEntries')" />
-                        </v-list-item>
-                    </v-list>
-                </v-menu>
-                <v-btn icon tile @click="closePrompt">
-                    <v-icon>{{ mdiCloseThick }}</v-icon>
-                </v-btn>
-            </template>
-            <v-tabs v-model="tab" fixed-tabs>
-                <v-tab v-for="tab in tabs" :key="tab.tab">{{ tab.title }}</v-tab>
-            </v-tabs>
-            <overlay-scrollbars style="max-height: 400px; overflow-x: hidden">
-                <v-tabs-items v-model="tab">
-                    <v-tab-item v-for="canInterface in canInterfaces" :key="canInterface">
-                        <devices-dialog-can :hide-system-entries="hideSystemEntries" :name="canInterface" />
-                    </v-tab-item>
-                    <v-tab-item key="serial">
-                        <devices-dialog-serial :hide-system-entries="hideSystemEntries" />
-                    </v-tab-item>
-                    <v-tab-item key="usb">
-                        <devices-dialog-usb :hide-system-entries="hideSystemEntries" />
-                    </v-tab-item>
-                    <v-tab-item key="video">
-                        <devices-dialog-video :hide-system-entries="hideSystemEntries" />
-                    </v-tab-item>
-                </v-tabs-items>
-            </overlay-scrollbars>
-        </panel>
-    </v-dialog>
+    <ss-dialog
+        v-model="showDialog"
+        :title="$t('DevicesDialog.Headline')"
+        :width="520"
+        persistent
+        card-class="devices-dialog">
+        <template #header-actions>
+            <ss-menu :items="settingsItems" :label="$t('DevicesDialog.Headline')" :width="220">
+                <template #activator="{ on, attrs, open }">
+                    <ss-button
+                        size="sm"
+                        variant="ghost"
+                        icon-only
+                        :icon="icons.Settings"
+                        :label="$t('DevicesDialog.HideSystemEntries')"
+                        :active="open"
+                        v-bind="attrs"
+                        v-on="on" />
+                </template>
+            </ss-menu>
+        </template>
+        <div class="dd">
+            <ss-tabs v-model="tab" :tabs="tabs" :label="$t('DevicesDialog.Headline')" />
+            <div class="dd__body">
+                <template v-for="canInterface in canInterfaces">
+                    <devices-dialog-can
+                        v-show="tab === canInterface"
+                        :key="canInterface"
+                        :hide-system-entries="hideSystemEntries"
+                        :name="canInterface" />
+                </template>
+                <devices-dialog-serial v-show="tab === 'serial'" :hide-system-entries="hideSystemEntries" />
+                <devices-dialog-usb v-show="tab === 'usb'" :hide-system-entries="hideSystemEntries" />
+                <devices-dialog-video v-show="tab === 'video'" :hide-system-entries="hideSystemEntries" />
+            </div>
+        </div>
+    </ss-dialog>
 </template>
 
 <script lang="ts">
+/**
+ * Query devices (Mainsail DevicesDialog): serial, USB, video and one tab per
+ * CAN interface, each with its own refresh, and "hide system entries".
+ * Tabs and content are matched by key (upstream matched sorted tab titles
+ * against unsorted content, so a CAN interface sorting after "USB" showed
+ * the wrong list).
+ */
 import { Component, Mixins, VModel } from 'vue-property-decorator'
+import { Settings } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
-import Panel from '@/components/ui/Panel.vue'
-
-import { mdiCog, mdiCloseThick, mdiUsb } from '@mdi/js'
+import DevicesDialogCan from '@/components/dialogs/DevicesDialogCan.vue'
+import DevicesDialogSerial from '@/components/dialogs/DevicesDialogSerial.vue'
+import DevicesDialogUsb from '@/components/dialogs/DevicesDialogUsb.vue'
+import DevicesDialogVideo from '@/components/dialogs/DevicesDialogVideo.vue'
+import SsButton from '@/components/ss/SsButton.vue'
+import SsDialog from '@/components/ss/SsDialog.vue'
+import SsMenu, { SsMenuItem } from '@/components/ss/SsMenu.vue'
+import SsTabs, { SsTab } from '@/components/ss/SsTabs.vue'
 
 @Component({
-    components: { Panel },
+    components: {
+        DevicesDialogCan,
+        DevicesDialogSerial,
+        DevicesDialogUsb,
+        DevicesDialogVideo,
+        SsButton,
+        SsDialog,
+        SsMenu,
+        SsTabs,
+    },
 })
 export default class DevicesDialog extends Mixins(BaseMixin) {
-    mdiCog = mdiCog
-    mdiUsb = mdiUsb
-    mdiCloseThick = mdiCloseThick
+    @VModel({ type: Boolean }) showDialog!: boolean
+
+    icons = { Settings }
 
     tab = 'serial'
     hideSystemEntries = true
 
-    @VModel({ type: Boolean }) showDialog!: boolean
-
-    get tabs() {
-        const output: { tab: string; title: string }[] = [
-            {
-                tab: 'serial',
-                title: 'Serial',
-            },
-            {
-                tab: 'usb',
-                title: 'USB',
-            },
-            {
-                tab: 'video',
-                title: 'Video',
-            },
-        ]
-
-        this.canInterfaces.forEach((name) => {
-            output.push({
-                tab: name,
-                title: name.toUpperCase(),
-            })
-        })
-
-        return output.sort((a, b) => a.title.localeCompare(b.title))
-    }
-
-    get canInterfaces() {
+    get canInterfaces(): string[] {
         return Object.keys(this.$store.state.server.system_info?.canbus ?? {})
     }
 
-    closePrompt() {
-        this.showDialog = false
+    get tabs(): SsTab[] {
+        const output = [
+            { value: 'serial', label: 'Serial' },
+            { value: 'usb', label: 'USB' },
+            { value: 'video', label: 'Video' },
+            ...this.canInterfaces.map((name) => ({ value: name, label: name.toUpperCase() })),
+        ]
+        return output.sort((a, b) => a.label.localeCompare(b.label)) as SsTab[]
+    }
+
+    get settingsItems(): SsMenuItem[] {
+        return [
+            {
+                label: this.$t('DevicesDialog.HideSystemEntries').toString(),
+                selected: this.hideSystemEntries,
+                keepOpen: true,
+                action: () => (this.hideSystemEntries = !this.hideSystemEntries),
+            },
+        ]
     }
 }
 </script>
 
-<style scoped></style>
+<style scoped>
+.dd {
+    display: grid;
+    gap: 12px;
+}
+.dd__body {
+    max-height: min(60vh, 440px);
+    overflow-y: auto;
+}
+</style>
