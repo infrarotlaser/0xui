@@ -9,6 +9,7 @@
     },
     "scripts": {
         "serve": "vite serve",
+        "mock": "node tools/mock-moonraker/server.mjs",
         "build": "vite build && npm run build.zip",
         "build:grammars": "node scripts/build-grammars.mjs",
         "format": "npm run format:base -- --write",

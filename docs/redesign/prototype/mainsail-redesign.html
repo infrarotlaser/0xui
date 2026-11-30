@@ -1,0 +1,2429 @@
+<title>Mainsail Stageshow</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<style>
+/* Layout: sidebar on the canvas, panels as surfaces; the print card is the one raised object.
+   Tokens: stageshow dark theme, one blue accent, status colors only for status. */
+:root {
+  color-scheme: dark;
+  --canvas: #111113;
+  --surface: #1a1a1d;
+  --chrome: #1d1d20;
+  --raised: #232327;
+  --raised-2: #2a2a2f;
+  --well: #0c0c0e;
+  --ink-1: rgba(255,255,255,.05);
+  --ink-2: rgba(255,255,255,.07);
+  --ink-3: rgba(255,255,255,.1);
+  --ink-4: rgba(255,255,255,.13);
+  --ink-5: rgba(255,255,255,.2);
+  --fill: #313134;
+  --line: rgba(255,255,255,.08);
+  --line-faint: rgba(255,255,255,.05);
+  --text: #9d9da1;
+  --text-strong: #ececee;
+  --text-faint: #6c6c70;
+  --icon: #9a9aa0;
+  --icon-faint: #4a4a50;
+  --accent: #3b82f6;
+  --accent-hover: #4b8df7;
+  --accent-soft: rgba(59,130,246,.2);
+  --accent-text: color-mix(in srgb, #3b82f6 70%, #fff);
+  --success: #22c55e; --success-soft: rgba(34,197,94,.16); --success-text: #4ade80;
+  --danger: #ef4444;  --danger-soft: rgba(239,68,68,.16);  --danger-text: #f87171;
+  --warning: #f59e0b; --warning-soft: rgba(245,158,11,.18); --warning-text: #fbbf24;
+  --heat-hotend: #ff7b54;
+  --heat-bed: #50b8e7;
+  --heat-chamber: #b8b8bf;
+  --shadow-hero: 0 0 0 1px rgba(255,255,255,.08), 0 30px 60px -12px rgba(0,0,0,.6);
+  --shadow-float: 0 0 0 1px rgba(255,255,255,.1), 0 4px 16px rgba(0,0,0,.4), 0 12px 32px rgba(0,0,0,.3);
+  --shadow-satellite: 0 0 0 1px rgba(255,255,255,.1), 0 14px 32px -8px rgba(0,0,0,.7), 0 4px 10px -4px rgba(0,0,0,.5);
+  --shadow-lift: 0 0 0 1px rgba(255,255,255,.1), 0 12px 28px -6px rgba(0,0,0,.6);
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif;
+  --mono: "SF Mono", ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
+  --r-sm: 6px; --r-md: 8px; --r-lg: 10px; --r-win: 12px; --r-card: 14px; --r-pill: 999px;
+  --control: 34px;
+  --row: 28px;
+  --side-w: 232px;
+  /* Springs: replaced at boot with linear() curves solved from response/damping */
+  --e-snappy: cubic-bezier(.22,1,.36,1); --d-snappy: 380ms;
+  --e-smooth: cubic-bezier(.22,1,.36,1); --d-smooth: 520ms;
+  --e-bouncy: cubic-bezier(.34,1.4,.5,1); --d-bouncy: 560ms;
+  --e-roll: cubic-bezier(.22,1,.36,1);   --d-roll: 520ms;
+  background: var(--canvas);
+}
+@media (pointer: coarse) { :root { --control: 44px; --row: 36px; } }
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--canvas); color: var(--text-strong);
+  font: 14px/1.4 var(--font); -webkit-font-smoothing: antialiased;
+  overflow: hidden; -webkit-tap-highlight-color: transparent;
+}
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; padding: 0; }
+a { color: inherit; text-decoration: none; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-sm); }
+.ic { display: block; flex: none; }
+.num { font-variant-numeric: tabular-nums; }
+.mono { font-family: var(--mono); }
+.faint { color: var(--text-faint); }
+.muted { color: var(--text); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- App frame ---------- */
+.app {
+  height: 100%;
+  display: grid; grid-template-columns: var(--side-w) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 12px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.side { display: flex; flex-direction: column; padding-block: 18px 16px; min-height: 0; }
+.brand { display: grid; gap: 2px; padding: 0 10px 18px; }
+.brand-app { color: var(--text-faint); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.brand-name { font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
+.brand-sub { color: var(--text); font-size: 12px; }
+.nav { position: relative; display: grid; gap: 2px; }
+.nav-ind {
+  position: absolute; left: 0; right: 0; top: 0; height: 34px; border-radius: var(--r-md);
+  background: var(--ink-2); transition: transform var(--d-snappy) var(--e-snappy), height var(--d-snappy) var(--e-snappy);
+  pointer-events: none;
+}
+.nav-item {
+  position: relative; display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 10px;
+  border-radius: var(--r-md); color: var(--text); font-size: 13px; font-weight: 500;
+  transition: color .15s ease;
+}
+.nav-item .ic { color: var(--icon); transition: color .15s ease; }
+.nav-item[aria-current="page"] { color: var(--text-strong); }
+.nav-item[aria-current="page"] .ic { color: var(--accent-text); }
+@media (hover: hover) { .nav-item:not([aria-current="page"]):hover { color: var(--text-strong); } }
+.nav-count { margin-left: auto; font-size: 11px; color: var(--text-faint); }
+.side-foot { margin-top: auto; display: grid; gap: 10px; padding: 12px 10px 0; border-top: 1px solid var(--line-faint); }
+.host { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text); }
+.host-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--success); flex: none; transition: background-color .2s; }
+.host-dot[data-tone="danger"] { background: var(--danger); }
+.demo-note { font-size: 11px; color: var(--text-faint); line-height: 1.35; }
+
+.main { min-width: 0; min-height: 0; height: 100%; display: flex; flex-direction: column; }
+.hero-meta .badge { justify-self: start; }
+.top {
+  display: flex; align-items: center; gap: 12px; min-height: 64px; padding-block: 12px;
+  flex: none;
+}
+.top-title { display: grid; gap: 1px; min-width: 0; }
+.top-title h1 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -.015em; line-height: 1.2; transition: opacity .2s ease, transform var(--d-smooth) var(--e-smooth); }
+.top-title .sub { color: var(--text); font-size: 12px; }
+.top-right { margin-left: auto; display: flex; align-items: center; gap: 8px; flex: none; }
+.scroll { flex: 1; min-height: 0; overflow: auto; padding-bottom: 24px; scrollbar-gutter: stable; }
+.scroll[data-fill] { overflow: hidden; display: flex; flex-direction: column; padding-bottom: 16px; }
+.view { transition: opacity .18s ease, transform var(--d-smooth) var(--e-smooth); }
+.view[data-leave] { opacity: 0; transition: opacity .12s ease; }
+.scroll[data-fill] .view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.large-title { display: none; }
+
+.estop {
+  display: inline-flex; align-items: center; gap: 7px; height: var(--control); padding: 0 14px 0 11px;
+  border-radius: var(--r-pill); background: var(--danger-soft); color: var(--danger-text);
+  font-size: 13px; font-weight: 600; transition: transform var(--d-snappy) var(--e-snappy), background-color .15s;
+}
+.estop:active { transform: scale(.96); }
+@media (hover: hover) { .estop:hover { background: rgba(239,68,68,.24); } }
+.estop[data-open] { background: rgba(239,68,68,.28); }
+
+/* Tab bar (phone) */
+.tabbar { display: none; }
+
+/* ---------- Rail (tablet) ---------- */
+@media (max-width: 1199px) and (min-width: 760px) {
+  :root { --side-w: 76px; }
+  .brand { padding: 0 0 16px; text-align: center; }
+  .brand-app, .brand-sub { display: none; }
+  .brand-name { font-size: 12px; }
+  .nav-item { flex-direction: column; justify-content: center; gap: 4px; height: 58px; padding: 0; font-size: 10.5px; }
+  .nav-ind { height: 58px; }
+  .nav-count { display: none; }
+  .side-foot { padding: 12px 0 0; justify-items: center; }
+  .host span, .demo-note { display: none; }
+}
+
+/* ---------- Phone ---------- */
+@media (max-width: 759px) {
+  .app { grid-template-columns: minmax(0, 1fr); }
+  .side { display: none; }
+  .top { min-height: 52px; padding-block: 6px; }
+  .top-title h1 { font-size: 17px; opacity: 0; transform: translateY(4px); }
+  .app[data-scrolled] .top-title h1 { opacity: 1; transform: none; }
+  .top-title .sub { display: none; }
+  .large-title { display: block; margin: 0 0 14px; font-size: 30px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; }
+  .estop { padding: 0; width: var(--control); justify-content: center; }
+  .estop .lbl { display: none; }
+  .scroll { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+  .scroll[data-fill] { padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
+  .tabbar {
+    display: grid; grid-template-columns: repeat(5, 1fr);
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+    padding: 6px max(8px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
+    background: var(--chrome); border-top: 1px solid var(--line);
+  }
+  .tab { display: grid; justify-items: center; gap: 3px; padding: 4px 0; color: var(--text-faint); font-size: 10px; font-weight: 500; transition: color .15s ease; }
+  .tab .ic { transition: transform var(--d-bouncy) var(--e-bouncy); }
+  .tab[aria-current="page"] { color: var(--accent-text); }
+  .tab:active .ic { transform: scale(.88); }
+}
+
+/* ---------- Atoms ---------- */
+.card {
+  position: relative; min-width: 0;
+  background: var(--surface); border-radius: var(--r-card);
+  box-shadow: inset 0 0 0 1px var(--line-faint);
+  transition: opacity .32s ease, transform var(--d-smooth) var(--e-smooth);
+}
+.entering .card { opacity: 0; transform: translateY(10px); }
+.stagger .card { transition-delay: calc(var(--i, 0) * 45ms); }
+.card-h { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 8px 10px 0 16px; }
+.card-t { font-size: 13px; font-weight: 600; color: var(--text-strong); }
+.card-h .spacer { flex: 1; }
+.card-b { padding: 8px 16px 16px; }
+.sect { display: grid; gap: 10px; padding-top: 14px; margin-top: 14px; border-top: 1px solid var(--line-faint); }
+.label { font-size: 12px; color: var(--text); }
+.cap { font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--text-faint); }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none;
+  height: var(--control); padding: 0 13px; border-radius: var(--r-md);
+  background: var(--ink-2); color: var(--text-strong); font-size: 13px; font-weight: 500; white-space: nowrap;
+  transition: transform var(--d-snappy) var(--e-snappy), background-color .15s ease, color .15s ease, opacity .2s ease;
+}
+.btn .ic { color: var(--icon); }
+.btn:active:not(:disabled) { transform: scale(.96); }
+@media (hover: hover) { .btn:hover:not(:disabled) { background: var(--ink-3); } }
+.btn[data-open] { background: var(--ink-4); }
+.btn.primary { background: var(--accent); color: #fff; }
+.btn.primary .ic { color: #fff; }
+@media (hover: hover) { .btn.primary:hover:not(:disabled) { background: var(--accent-hover); } }
+.btn.danger { background: var(--danger-soft); color: var(--danger-text); }
+.btn.danger .ic { color: var(--danger-text); }
+@media (hover: hover) { .btn.danger:hover:not(:disabled) { background: rgba(239,68,68,.24); } }
+.btn.solid-danger { background: var(--danger); color: #fff; }
+.btn.ghost { background: transparent; color: var(--text); }
+@media (hover: hover) { .btn.ghost:hover:not(:disabled) { background: var(--ink-2); color: var(--text-strong); } }
+.btn.icon { width: var(--control); padding: 0; }
+.btn.sm { height: 28px; padding: 0 10px; font-size: 12px; }
+.btn.sm.icon { width: 28px; padding: 0; }
+.btn:disabled { opacity: .4; }
+.btn.wide { width: 100%; }
+
+.badge {
+  display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 8px 0 7px; flex: none;
+  border-radius: var(--r-pill); background: var(--ink-2); color: var(--text-strong);
+  font-size: 11px; font-weight: 600; white-space: nowrap;
+  transition: background-color .35s ease, color .35s ease;
+}
+.badge i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.badge[data-tone="accent"] { background: var(--accent-soft); color: var(--accent-text); }
+.badge[data-tone="success"] { background: var(--success-soft); color: var(--success-text); }
+.badge[data-tone="danger"] { background: var(--danger-soft); color: var(--danger-text); }
+.badge[data-tone="warning"] { background: var(--warning-soft); color: var(--warning-text); }
+.badge[data-pulse] i { animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .35; } }
+
+.seg {
+  position: relative; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  padding: 2px; border-radius: var(--r-md); background: var(--ink-2); flex: none;
+}
+.seg-thumb {
+  position: absolute; top: 2px; bottom: 2px; left: 2px; width: calc((100% - 4px) / var(--n));
+  border-radius: var(--r-sm); background: var(--raised-2);
+  box-shadow: 0 1px 2px rgba(0,0,0,.3), inset 0 0 0 .5px rgba(255,255,255,.08);
+  transform: translateX(calc(100% * var(--idx, 0)));
+  transition: transform var(--d-snappy) var(--e-snappy);
+}
+.seg button {
+  position: relative; height: var(--row); padding: 0 10px; border-radius: var(--r-sm);
+  font-size: 12px; font-weight: 500; color: var(--text); white-space: nowrap; transition: color .2s ease;
+}
+.seg button[aria-pressed="true"] { color: var(--text-strong); }
+.seg:has(button:disabled) { opacity: .45; }
+
+.toggle {
+  position: relative; width: 36px; height: 22px; border-radius: 11px; flex: none;
+  background: var(--ink-5); transition: background-color .2s ease;
+}
+.toggle::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.3);
+  transition: transform var(--d-snappy) var(--e-snappy);
+}
+.toggle[aria-checked="true"] { background: var(--accent); }
+.toggle[aria-checked="true"]::after { transform: translateX(14px); }
+.toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; font-size: 13px; color: var(--text-strong); }
+
+.field {
+  height: var(--control); padding: 0 10px; border-radius: var(--r-md); min-width: 0;
+  background: var(--well); border: 1px solid var(--line); color: var(--text-strong);
+  font-size: 13px; outline: none; transition: border-color .15s ease, box-shadow .15s ease;
+}
+.field:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.field::placeholder { color: var(--text-faint); }
+.field:disabled { opacity: .45; }
+
+.range { -webkit-appearance: none; appearance: none; width: 100%; height: 22px; background: transparent; cursor: pointer; --v: 50%; }
+.range::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--accent) var(--v), var(--ink-4) var(--v)); }
+.range::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--accent) var(--v), var(--ink-4) var(--v)); }
+.range::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -8px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.4), 0 0 0 .5px rgba(0,0,0,.2); transition: transform var(--d-snappy) var(--e-snappy); }
+.range::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+.range:active::-webkit-slider-thumb { transform: scale(1.12); }
+.range:disabled { opacity: .45; cursor: default; }
+
+.meter { height: 6px; border-radius: 3px; background: var(--ink-2); overflow: hidden; }
+.meter > i { display: block; height: 100%; width: 100%; border-radius: 3px; background: var(--accent); transform-origin: 0 50%; transform: scaleX(var(--p, 0)); transition: transform .9s cubic-bezier(.45,0,.2,1), background-color .3s; }
+.meter[data-tone="warning"] > i { background: var(--warning); }
+.meter[data-tone="success"] > i { background: var(--success); }
+.meter[data-tone="danger"] > i { background: var(--danger); }
+
+/* Rolling digits */
+/* Each digit is a clipped column flex box: its baseline is the first digit's,
+   so a rolling number sits on the same baseline as the words around it */
+.roll { display: inline-flex; align-items: baseline; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rd { display: inline-flex; flex-direction: column; height: 1.2em; clip-path: inset(0 -3px); }
+.rs { display: flex; flex-direction: column; flex: none; transition: transform var(--d-roll) var(--e-roll); }
+.rs > span { display: block; flex: none; height: 1.2em; line-height: 1.2em; }
+.rc { line-height: 1.2em; }
+.roll[data-now] .rs { transition: none; }
+
+/* ---------- Popovers, sheets, toasts ---------- */
+.pop {
+  position: fixed; z-index: 50; max-width: calc(100vw - 24px); max-height: calc(100vh - 24px); overflow: auto;
+  background: var(--raised); border-radius: var(--r-win); box-shadow: var(--shadow-satellite);
+  opacity: 0; transform: scale(.92);
+  transition: opacity .16s ease, transform var(--d-bouncy) var(--e-bouncy);
+}
+[data-open] > .pop { opacity: 1; transform: none; }
+.closing > .pop { transition: opacity .14s ease, transform .2s ease; }
+.pop-body { padding: 14px; display: grid; gap: 12px; }
+.pop-title { font-size: 14px; font-weight: 600; }
+.pop-text { font-size: 13px; color: var(--text); line-height: 1.45; }
+.pop-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.menu { display: grid; padding: 5px; gap: 1px; }
+.menu .pop-body { padding: 0; }
+.mi {
+  display: flex; align-items: center; gap: 10px; height: var(--row); min-height: 30px; padding: 0 10px; border-radius: var(--r-sm);
+  font-size: 13px; color: var(--text-strong); text-align: left; transition: background-color .12s ease;
+}
+.mi .ic { color: var(--icon); }
+.mi .hint { margin-left: auto; color: var(--text-faint); font-size: 12px; }
+.mi[data-tone="danger"], .mi[data-tone="danger"] .ic { color: var(--danger-text); }
+@media (hover: hover) { .mi:hover:not(:disabled) { background: var(--ink-2); } }
+.mi:disabled { opacity: .4; }
+.menu-sep { height: 1px; background: var(--line); margin: 4px 6px; }
+
+.sheet-wrap .scrim { position: fixed; inset: 0; z-index: 49; background: rgba(0,0,0,.5); opacity: 0; transition: opacity .25s ease; }
+.sheet-wrap[data-open] .scrim { opacity: 1; }
+.sheet {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; max-height: 88vh; overflow: auto;
+  background: var(--raised); border-radius: 16px 16px 0 0; box-shadow: var(--shadow-float);
+  padding: 0 max(4px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(4px, env(safe-area-inset-left, 0px));
+  transform: translateY(105%); transition: transform var(--d-smooth) var(--e-smooth);
+}
+.sheet-wrap[data-open] .sheet { transform: translateY(var(--drag, 0px)); }
+.sheet-wrap[data-dragging] .sheet { transition: none; }
+.grab { width: 36px; height: 5px; border-radius: 3px; background: var(--ink-5); margin: 8px auto 2px; touch-action: none; }
+.sheet .pop-body { padding: 12px 16px 18px; }
+
+.toasts { position: fixed; z-index: 60; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: grid; gap: 8px; justify-items: center; pointer-events: none; width: max-content; max-width: calc(100vw - 32px); }
+@media (max-width: 759px) { .toasts { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); } }
+.toast {
+  display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: var(--r-pill);
+  background: var(--raised-2); color: var(--text-strong); box-shadow: var(--shadow-satellite);
+  font-size: 13px; opacity: 0; transform: translateY(12px) scale(.96);
+  transition: opacity .25s ease, transform var(--d-bouncy) var(--e-bouncy);
+}
+.toast[data-show] { opacity: 1; transform: none; }
+.toast .ic { color: var(--icon); }
+.toast[data-tone="success"] .ic { color: var(--success-text); }
+.toast[data-tone="danger"] .ic { color: var(--danger-text); }
+
+.fly { position: fixed; z-index: 70; pointer-events: none; border-radius: 12px; overflow: hidden; transform-origin: 0 0; transition: transform var(--d-smooth) var(--e-smooth), border-radius var(--d-smooth) ease; }
+
+/* ---------- Shutdown banner ---------- */
+.banner {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; padding: 14px 16px;
+  border-radius: var(--r-card); background: var(--danger-soft); color: var(--danger-text);
+}
+.banner .ic { color: var(--danger-text); }
+.banner b { color: var(--text-strong); font-weight: 600; }
+.banner .msg { flex: 1; min-width: 200px; font-size: 13px; }
+
+/* ---------- Dashboard ---------- */
+.dash { container-type: inline-size; }
+.dash-grid { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+.dash-col { display: contents; }
+.o-hero { order: 1; } .o-temp { order: 2; } .o-tool { order: 3; } .o-misc { order: 4; } .o-extr { order: 5; } .o-mac { order: 6; }
+@container (min-width: 880px) {
+  .dash-grid { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: start; }
+  .dash-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+}
+
+/* Hero: the raised object */
+.hero { background: var(--raised); box-shadow: var(--shadow-hero); }
+.hero-in { padding: 18px; display: grid; gap: 16px; }
+.hero-top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 16px; align-items: center; }
+.thumb {
+  width: 92px; height: 92px; border-radius: 12px; background: radial-gradient(120% 90% at 50% 20%, #1d1d22, var(--well));
+  box-shadow: inset 0 0 0 1px var(--line-faint); display: grid; place-items: center; overflow: hidden; flex: none;
+}
+.thumb svg { width: 78%; height: 78%; }
+.hero-meta { display: grid; gap: 6px; min-width: 0; }
+.hero-name { font-size: 17px; font-weight: 600; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hero-sub { font-size: 12.5px; color: var(--text); display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.dot-sep { width: 3px; height: 3px; border-radius: 50%; background: var(--text-faint); }
+.hero-pct { font-size: 46px; font-weight: 600; letter-spacing: -.03em; line-height: 1; display: flex; align-items: baseline; }
+.hero-pct small { font-size: 22px; color: var(--text); margin-left: 2px; letter-spacing: 0; }
+.hero-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.stat { display: grid; gap: 3px; min-width: 0; }
+.stat .v { font-size: 15px; font-weight: 600; white-space: nowrap; }
+.hero-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.hero-actions .spacer { flex: 1; }
+.steps { display: grid; gap: 2px; }
+.step { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 30px; font-size: 13px; color: var(--text-faint); transition: color .25s ease; }
+.step-mark { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 0 0 1.5px var(--ink-4); transition: background-color .25s ease, box-shadow .25s ease, transform var(--d-bouncy) var(--e-bouncy); }
+.step-mark .ic { color: #fff; opacity: 0; transform: scale(.5); transition: opacity .2s ease, transform var(--d-bouncy) var(--e-bouncy); }
+.step[data-s="done"] { color: var(--text); }
+.step[data-s="done"] .step-mark { background: var(--accent); box-shadow: none; }
+.step[data-s="done"] .step-mark .ic { opacity: 1; transform: none; }
+.step[data-s="now"] { color: var(--text-strong); font-weight: 500; }
+.step[data-s="now"] .step-mark { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.step[data-s="now"] .step-mark::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: pulse 1.2s ease-in-out infinite; }
+.step .detail { font-size: 12px; color: var(--text); font-weight: 400; }
+
+.tune { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding-top: 16px; border-top: 1px solid var(--line-faint); }
+.stepper { display: grid; gap: 6px; min-width: 0; }
+.stepper-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; height: var(--control); border-radius: var(--r-md); background: var(--ink-2); }
+.stepper-row .btn { background: transparent; }
+.stepper-row .v { text-align: center; font-size: 14px; font-weight: 600; }
+.zoff-foot { display: flex; gap: 6px; align-items: center; justify-content: space-between; }
+
+/* Temperatures */
+.trow { display: grid; grid-template-columns: minmax(0, 1fr) 76px 92px 44px; align-items: center; gap: 10px; min-height: 44px; border-bottom: 1px solid var(--line-faint); }
+.trow:last-of-type { border-bottom: 0; }
+.trow-h { min-height: 24px; border-bottom: 0; }
+.trow-h span { font-size: 11px; color: var(--text-faint); }
+.tname { display: flex; align-items: center; gap: 9px; min-width: 0; font-size: 13px; font-weight: 500; }
+.tname .sw { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.tname small { font-size: 11px; color: var(--text-faint); font-weight: 400; }
+.tcur { text-align: right; font-size: 15px; font-weight: 600; }
+.tcur .u { color: var(--text); font-weight: 500; }
+.ttgt { position: relative; }
+.ttgt .field { width: 100%; text-align: right; padding-right: 24px; font-variant-numeric: tabular-nums; height: 30px; }
+.ttgt .u { position: absolute; right: 9px; top: 50%; transform: translateY(-50%); font-size: 12px; color: var(--text-faint); pointer-events: none; }
+.tpow { font-size: 12px; color: var(--text); text-align: right; }
+.tnone { text-align: right; font-size: 12px; color: var(--text-faint); padding-right: 9px; }
+.chart { width: 100%; height: 150px; display: block; margin-top: 10px; overflow: visible; }
+.chart text { font-size: 10px; fill: var(--text-faint); font-family: var(--font); }
+.chart .grid { stroke: var(--line-faint); stroke-width: 1; }
+@container (max-width: 420px) { .trow { grid-template-columns: minmax(0, 1fr) 68px 84px; } .tpow, .trow-h .hp { display: none; } }
+
+/* Toolhead */
+.posrow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.pos { display: flex; align-items: baseline; gap: 8px; padding: 8px 12px; border-radius: var(--r-md); background: var(--ink-1); }
+.pos b { font-size: 12px; font-weight: 700; color: var(--text-faint); transition: color .25s; }
+.pos[data-homed] b { color: var(--accent-text); }
+.pos .v { font-size: 15px; font-weight: 600; }
+/* Jog: a 3×3 grid in a circle and a Z pill of the same height, so every
+   button sits on one grid and every glyph is centered in its own box */
+.jog { --pb: 38px; display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 14px; align-items: center; margin-top: 12px; }
+@media (pointer: coarse) { .jog { --pb: 44px; } }
+.pad {
+  width: calc(var(--pb) * 3 + 26px); height: calc(var(--pb) * 3 + 26px); border-radius: 50%;
+  display: grid; grid-template: repeat(3, var(--pb)) / repeat(3, var(--pb)); gap: 4px; place-content: center;
+  background: var(--ink-1); box-shadow: inset 0 0 0 1px var(--line-faint);
+}
+.zpill {
+  width: calc(var(--pb) + 8px); height: calc(var(--pb) * 3 + 26px); border-radius: calc(var(--pb) / 2 + 4px);
+  display: grid; grid-template-rows: repeat(3, var(--pb)); gap: 4px; place-content: center;
+  background: var(--ink-1); box-shadow: inset 0 0 0 1px var(--line-faint);
+}
+.pb {
+  width: var(--pb); height: var(--pb); border-radius: 50%; display: grid; place-items: center; color: var(--icon);
+  transition: background-color .15s ease, transform var(--d-snappy) var(--e-snappy);
+}
+.pb:active:not(:disabled) { transform: scale(.88); background: var(--ink-3); }
+@media (hover: hover) { .pb:hover:not(:disabled) { background: var(--ink-2); } }
+.pb.home { background: var(--raised-2); box-shadow: 0 1px 2px rgba(0,0,0,.35), inset 0 0 0 .5px rgba(255,255,255,.08); font-size: 11.5px; font-weight: 600; color: var(--text-strong); line-height: 1; }
+.pad > i { display: block; }
+.jog-side { display: grid; gap: 10px; align-content: center; min-width: 0; }
+.jog-side .seg { width: 100%; }
+.jog-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.lock { display: flex; gap: 8px; align-items: center; padding: 10px 12px; border-radius: var(--r-md); background: var(--ink-1); font-size: 12.5px; color: var(--text); }
+.lock .ic { color: var(--icon); }
+[data-locked] .jog { opacity: .4; pointer-events: none; }
+@container (max-width: 520px) { .jog { grid-template-columns: auto auto; justify-content: center; } .jog-side { grid-column: 1 / -1; } }
+
+/* Misc */
+.frow { display: grid; grid-template-columns: 20px minmax(0, 1fr) 46px; grid-template-areas: "i n v" "i r r"; column-gap: 10px; row-gap: 2px; align-items: center; padding: 8px 0; }
+.frow .ic { grid-area: i; color: var(--icon); }
+.frow .n { grid-area: n; font-size: 13px; font-weight: 500; }
+.frow .n small { color: var(--text-faint); font-weight: 400; font-size: 11px; margin-left: 6px; }
+.frow .v { grid-area: v; text-align: right; font-size: 13px; font-weight: 600; }
+.frow .r { grid-area: r; }
+.spin { animation: spin linear infinite; animation-duration: var(--spd, 0s); animation-play-state: var(--play, paused); }
+@keyframes spin { to { transform: rotate(360deg); } }
+/* Lights: the chip sits in the fans' 20px icon column, swatches and the
+   brightness slider start on the name's edge */
+.light { display: grid; gap: 10px; padding: 12px 0; }
+.light-h { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; column-gap: 10px; font-size: 13px; font-weight: 500; }
+.light-h small { color: var(--text-faint); font-weight: 400; font-size: 11px; margin-left: 6px; }
+.light-h .v { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.light > .swatches, .light > .range { margin-left: 30px; width: calc(100% - 30px); }
+.led-chip { position: relative; width: 20px; height: 20px; border-radius: 50%; background: var(--well); box-shadow: inset 0 0 0 1px var(--line); flex: none; }
+.led-chip::after {
+  content: ""; position: absolute; inset: 4px; border-radius: 50%; background: var(--c);
+  opacity: calc(.12 + var(--b) * .88); box-shadow: 0 0 calc(2px + var(--b) * 9px) color-mix(in srgb, var(--c) 75%, transparent);
+  transition: background-color .25s ease, opacity .25s ease, box-shadow .25s ease;
+}
+.swatches { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.swatch {
+  position: relative; width: 26px; height: 26px; border-radius: 50%; flex: none; background: var(--c);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.14);
+  transition: transform var(--d-snappy) var(--e-snappy), box-shadow .18s ease;
+}
+.swatch[aria-pressed="true"] { box-shadow: inset 0 0 0 1px rgba(255,255,255,.14), 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
+.swatch:active { transform: scale(.88); }
+.swatch.off { background: var(--well); }
+.swatch.off::before { content: ""; position: absolute; left: 50%; top: 50%; width: 62%; height: 1.5px; border-radius: 1px; background: var(--text-faint); transform: translate(-50%, -50%) rotate(-45deg); }
+.swatch.custom { background: conic-gradient(from 90deg, #f33, #fd3, #3f6, #3cf, #36f, #f3c, #f33); }
+.swatch.custom::after { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: var(--surface); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
+.swatch.custom[aria-pressed="true"]::after { background: var(--cc); }
+.wheel { position: relative; width: 216px; height: 216px; margin: 2px auto 0; border-radius: 50%; touch-action: none; cursor: crosshair; }
+.wheel canvas { display: block; width: 100%; height: 100%; border-radius: 50%; }
+.wheel-knob { position: absolute; left: 0; top: 0; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: var(--c); border: 3px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.5); pointer-events: none; }
+.wheel-row { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; column-gap: 10px; font-size: 13px; }
+.wheel-row .hex { font-family: var(--mono); font-size: 12px; color: var(--text); text-transform: uppercase; }
+
+/* Extruder */
+.ex-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.ex-grid .seg { width: 100%; }
+.ex-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.kv { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; min-height: 30px; }
+.kv .v { font-weight: 600; }
+@container (max-width: 470px) { .ex-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* Macros */
+.macros { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.macros .btn { justify-content: flex-start; font-family: var(--mono); font-size: 12px; letter-spacing: -.01em; }
+.macros .btn .ic { margin-left: auto; color: var(--icon-faint); }
+.param { display: grid; grid-template-columns: minmax(0, 1fr) 110px; align-items: center; gap: 10px; font-size: 12px; }
+.param code { font-family: var(--mono); color: var(--text); }
+
+/* ---------- Files ---------- */
+.files { container-type: inline-size; display: grid; gap: 12px; }
+.toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.search { position: relative; flex: 1 1 220px; min-width: 0; }
+.search .ic { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--icon); pointer-events: none; }
+.search .field { width: 100%; padding-left: 34px; }
+.flist { display: grid; }
+.frow2 {
+  display: grid; grid-template-columns: 48px minmax(0, 1fr) 84px 72px 70px 92px 32px; gap: 14px; align-items: center;
+  padding: 8px 10px 8px 12px; margin: 0 4px; border-radius: var(--r-md); text-align: left; width: calc(100% - 8px);
+  transition: background-color .15s ease, opacity .3s ease, transform var(--d-smooth) var(--e-smooth);
+}
+@media (hover: hover) { .frow2:hover { background: var(--ink-1); } }
+.frow2[data-open] { background: var(--ink-2); }
+.frow2 .thumb { width: 48px; height: 48px; border-radius: 9px; }
+.fname { font-size: 13.5px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fsub { display: flex; gap: 6px; align-items: center; margin-top: 3px; font-size: 12px; color: var(--text); white-space: nowrap; overflow: hidden; }
+.fcell { font-size: 12.5px; color: var(--text); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fhead { padding: 0 10px 6px 12px; margin: 0 4px; font-size: 11px; color: var(--text-faint); min-height: 0; }
+.fhead:hover { background: none; }
+.f-more { display: none; }
+.collapse { display: grid; grid-template-rows: 1fr; transition: grid-template-rows var(--d-smooth) var(--e-smooth), opacity .25s ease; }
+.collapse > * { overflow: hidden; min-height: 0; }
+.collapse[data-closed] { grid-template-rows: 0fr; opacity: 0; }
+@container (max-width: 700px) {
+  .frow2 { grid-template-columns: 48px minmax(0, 1fr) auto; }
+  .frow2 .fcell, .fhead { display: none; }
+  .f-more { display: inline; }
+}
+.upload-meter { margin-top: 6px; }
+.fdetail { display: grid; gap: 14px; }
+.fdetail .big { width: 100%; height: 180px; border-radius: 12px; }
+.fdetail .big svg { width: 62%; height: 80%; }
+.dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; }
+.dl div { display: grid; gap: 2px; }
+.dl dt { font-size: 11.5px; color: var(--text); }
+.dl dd { margin: 0; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.qrow { display: grid; grid-template-columns: 22px 36px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line-faint); font-size: 13px; }
+.qrow:last-child { border-bottom: 0; }
+.qrow .thumb { width: 36px; height: 36px; border-radius: 7px; }
+.qn { color: var(--text-faint); font-size: 12px; text-align: center; }
+.empty { padding: 28px 16px; text-align: center; color: var(--text); font-size: 13px; }
+
+/* ---------- Console ---------- */
+.con { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.con .card-b { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding-top: 4px; }
+/* Console: each command opens a group, its replies sit indented under the
+   command text, the time shows once per second, errors get a soft red band */
+.log { flex: 1; min-height: 160px; overflow: auto; padding: 14px 16px; border-radius: var(--r-md); background: var(--well); font: 13px/1.65 var(--mono); box-shadow: inset 0 0 0 1px var(--line-faint); }
+.ln { display: grid; grid-template-columns: 62px minmax(0, 1fr); column-gap: 14px; align-items: baseline; padding: 1px 0; animation: lnin .35s cubic-bezier(.22,1,.36,1); }
+.ln[data-k="cmd"] { margin-top: 12px; }
+.ln:first-child { margin-top: 0; }
+@keyframes lnin { from { opacity: 0; transform: translateY(4px); } }
+.ln time { color: var(--text-faint); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.ln[data-rep] time { visibility: hidden; }
+.ln .t { white-space: pre-wrap; word-break: break-word; color: var(--text); }
+.ln:not([data-k="cmd"]) .t { padding-left: 2ch; }
+.ln .sl { color: var(--text-faint); }
+.ln[data-k="cmd"] .t { color: var(--text-strong); font-weight: 500; cursor: pointer; }
+.ln[data-k="cmd"] .t::before { content: "› "; color: var(--accent-text); }
+.ln[data-k="err"] .t { justify-self: start; margin-left: calc(2ch - 8px); padding: 1px 8px; border-radius: 5px; background: var(--danger-soft); color: var(--danger-text); }
+.ln[data-k="err"] .sl { color: inherit; opacity: .6; }
+.ln[data-k="ok"] .t { color: var(--success-text); }
+.chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.chip { flex: none; height: 28px; padding: 0 10px; border-radius: var(--r-pill); background: var(--ink-2); font: 500 11.5px var(--mono); color: var(--text-strong); transition: background-color .15s, transform var(--d-snappy) var(--e-snappy); }
+.chip:active { transform: scale(.94); }
+@media (hover: hover) { .chip:hover { background: var(--ink-3); } }
+.cin { display: flex; gap: 8px; }
+.cin .field { flex: 1; font-family: var(--mono); font-size: 13px; }
+.ac .mi { font-family: var(--mono); font-size: 12.5px; }
+.ac .mi[aria-selected="true"] { background: var(--accent-soft); }
+.ac .mi .hint { font-family: var(--font); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 200px; }
+
+/* ---------- Heightmap ---------- */
+.hm { container-type: inline-size; }
+.hm-grid { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+@container (min-width: 900px) { .hm-grid { grid-template-columns: minmax(0, 1fr) 300px; align-items: start; } }
+.viz { position: relative; height: clamp(280px, 52vh, 520px); margin: 0 16px 16px; border-radius: var(--r-lg); background: radial-gradient(90% 80% at 50% 30%, #18181c, var(--well)); box-shadow: inset 0 0 0 1px var(--line-faint); overflow: hidden; touch-action: pan-y; cursor: grab; }
+.viz:active { cursor: grabbing; }
+.viz canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.legend { position: absolute; right: 14px; top: 14px; bottom: 14px; width: 44px; display: grid; grid-template-columns: 8px auto; gap: 6px; pointer-events: none; }
+.legend .bar { border-radius: 4px; }
+.legend .ticks { display: flex; flex-direction: column; justify-content: space-between; font-size: 10px; color: var(--text); font-variant-numeric: tabular-nums; }
+.viz-hint { position: absolute; left: 14px; bottom: 12px; font-size: 11px; color: var(--text-faint); pointer-events: none; }
+.viz-tip { position: absolute; padding: 5px 8px; border-radius: var(--r-sm); background: var(--raised-2); box-shadow: var(--shadow-satellite); font-size: 11.5px; pointer-events: none; white-space: nowrap; transform: translate(-50%, calc(-100% - 10px)); }
+.hm-opts { display: flex; gap: 8px 16px; flex-wrap: wrap; align-items: center; padding: 0 16px 12px; }
+.hm-opts .toggle-row { gap: 8px; font-size: 12.5px; min-height: 28px; }
+.bigstat { display: flex; align-items: baseline; gap: 6px; }
+.bigstat .v { font-size: 34px; font-weight: 600; letter-spacing: -.03em; }
+.bigstat .u { color: var(--text); font-size: 14px; }
+.mini-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.mini-stats div { display: grid; gap: 2px; padding: 8px 10px; border-radius: var(--r-md); background: var(--ink-1); }
+.mini-stats b { font-size: 13px; font-variant-numeric: tabular-nums; }
+.prow { display: flex; align-items: center; gap: 10px; min-height: 40px; border-bottom: 1px solid var(--line-faint); font-size: 13px; }
+.prow:last-child { border-bottom: 0; }
+.prow .n { flex: 1; min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prow small { color: var(--text-faint); font-size: 11.5px; }
+
+/* ---------- History ---------- */
+.hist { container-type: inline-size; display: grid; gap: 12px; }
+.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.tile { padding: 14px 16px; display: grid; gap: 4px; }
+.tile .v { font-size: 24px; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.tile .v small { font-size: 14px; color: var(--text); font-weight: 500; letter-spacing: 0; margin-left: 2px; }
+@container (max-width: 640px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.hist-two { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+@container (min-width: 880px) { .hist-two { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); } }
+.bars { width: 100%; height: 180px; display: block; }
+.bars text { font-size: 10px; fill: var(--text-faint); font-family: var(--font); }
+.bars rect.b { fill: var(--accent); opacity: .85; transition: opacity .15s; }
+.bars rect.b[data-hot] { opacity: 1; }
+.bars rect.hit { fill: transparent; cursor: default; }
+.mrow { display: grid; gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--line-faint); }
+.mrow:last-child { border-bottom: 0; }
+.mrow-h { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.mrow-h .n { flex: 1; font-weight: 500; }
+.mrow-h small { color: var(--text); font-size: 12px; }
+.jrow { display: grid; grid-template-columns: 40px minmax(0, 1fr) 96px 80px 70px 110px; gap: 14px; align-items: center; padding: 8px 10px 8px 12px; margin: 0 4px; border-radius: var(--r-md); width: calc(100% - 8px); text-align: left; transition: background-color .15s; }
+@media (hover: hover) { .jrow:hover { background: var(--ink-1); } }
+.jrow[data-open] { background: var(--ink-2); }
+.jrow .thumb { width: 40px; height: 40px; border-radius: 8px; }
+.jsub { display: none; }
+@container (max-width: 700px) { .jrow { grid-template-columns: 40px minmax(0, 1fr); } .jrow .fcell { display: none; } .jsub { display: flex; } }
+
+/* Reduced motion: nothing travels, springs or staggers; fades and color changes stay */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important; transition-delay: 0s !important;
+    transition-property: opacity, color, background-color, border-color, box-shadow, fill, stroke !important;
+    transition-duration: .16s !important; transition-timing-function: ease !important;
+  }
+}
+/* Touch: every control reaches about 36 to 44px */
+@media (pointer: coarse) {
+  .btn.sm { height: 36px; }
+  .btn.sm.icon { width: 36px; }
+  .swatch { width: 34px; height: 34px; }
+  .chip { height: 36px; padding: 0 12px; }
+  .ttgt .field { height: 38px; }
+  .zstep { height: 30px !important; }
+  .range { height: 36px; }
+  .toggle-row { min-height: 40px; }
+  .mi { min-height: 44px; }
+}
+</style>
+
+<div class="app" id="app">
+  <aside class="side" aria-label="Main">
+    <div class="brand">
+      <div class="brand-app">Mainsail</div>
+      <div class="brand-name">Voron 2.4</div>
+      <div class="brand-sub">350 mm · voron.local</div>
+    </div>
+    <nav class="nav" id="nav"><div class="nav-ind" id="navInd"></div></nav>
+    <div class="side-foot">
+      <div class="host"><i class="host-dot" id="hostDot"></i><span id="hostTxt">Klipper ready</span></div>
+      <div class="demo-note">Simulated printer. Nothing here talks to real hardware.</div>
+    </div>
+  </aside>
+  <main class="main">
+    <header class="top">
+      <div class="top-title"><h1 id="title">Dashboard</h1><div class="sub" id="subtitle"></div></div>
+      <div class="top-right">
+        <button class="btn sm ghost" id="saveCfg" hidden data-tip="Save config">Save config</button>
+        <button class="btn sm" id="simBtn" aria-label="Simulation speed"><span data-icon="Gauge" data-size="14"></span><span id="simLbl">×20</span></button>
+        <button class="estop" id="estop" aria-label="Emergency stop"><span data-icon="OctagonX" data-size="17"></span><span class="lbl">Stop</span></button>
+      </div>
+    </header>
+    <div class="scroll" id="scroll"><div class="view" id="view"></div></div>
+  </main>
+  <nav class="tabbar" id="tabbar" aria-label="Main"></nav>
+</div>
+<div id="layer"></div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   Springs: SwiftUI-style response/damping solved into CSS linear()
+   ===================================================================== */
+function solveSpring(response, damping) {
+  const w = 2 * Math.PI / response, dt = 1 / 240;
+  let x = 0, v = 0, t = 0, calm = 0; const pts = [0];
+  while (t < 2.5) {
+    const a = -w * w * (x - 1) - 2 * damping * w * v;
+    v += a * dt; x += v * dt; t += dt; pts.push(x);
+    if (Math.abs(x - 1) < 0.0015 && Math.abs(v) < 0.02) { if (++calm > 10) break; } else calm = 0;
+  }
+  const N = 40, out = [];
+  for (let i = 0; i <= N; i++) out.push(+pts[Math.round(i / N * (pts.length - 1))].toFixed(4));
+  out[0] = 0; out[N] = 1;
+  return { e: `linear(${out.join(', ')})`, d: Math.round(t * 1000) + 'ms' };
+}
+(function installSprings() {
+  if (!CSS.supports('transition-timing-function', 'linear(0, 1)')) return;
+  const set = { snappy: [0.32, 0.86], smooth: [0.5, 1], bouncy: [0.42, 0.72], roll: [0.42, 0.9] };
+  for (const [k, [r, z]] of Object.entries(set)) {
+    const s = solveSpring(r, z);
+    document.documentElement.style.setProperty('--e-' + k, s.e);
+    document.documentElement.style.setProperty('--d-' + k, s.d);
+  }
+})();
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* =====================================================================
+   Helpers
+   ===================================================================== */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function icon(name, size = 16, cls = '') {
+  const node = window.lucide && lucide.icons && lucide.icons[name];
+  if (!node) return `<span class="ic ${cls}" style="width:${size}px;height:${size}px"></span>`;
+  const kids = node[2].map(([t, a]) => '<' + t + ' ' + Object.entries(a).map(([k, v]) => `${k}="${v}"`).join(' ') + '/>').join('');
+  return `<svg class="ic ${cls}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${kids}</svg>`;
+}
+function hydrateIcons(root = document) {
+  $$('[data-icon]', root).forEach(el => { el.outerHTML = icon(el.dataset.icon, +el.dataset.size || 16, el.className || ''); });
+}
+function fmtDur(sec, short) {
+  sec = Math.max(0, Math.round(sec));
+  const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+  if (short) return h ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}m`;
+  return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+const clock = d => d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+function ago(ts) {
+  const s = (Date.now() - ts) / 1000;
+  if (s < 60) return 'Just now';
+  if (s < 3600) return Math.round(s / 60) + ' min ago';
+  if (s < 86400) return Math.round(s / 3600) + ' h ago';
+  const d = Math.round(s / 86400); return d === 1 ? 'Yesterday' : d + ' days ago';
+}
+const fmtSize = b => b > 1e6 ? (b / 1e6).toFixed(1) + ' MB' : Math.round(b / 1e3) + ' kB';
+
+/* Rolling numbers: digits move on a strip instead of swapping */
+function roll(el, str) {
+  str = String(str);
+  if (el._s === str) return;
+  const shape = str.replace(/\d/g, '0');
+  if (el._shape !== shape) {
+    el.innerHTML = [...str].map(c => /\d/.test(c)
+      ? `<span class="rd" aria-hidden="true"><span class="rs">${[...'0123456789'].map(d => `<span>${d}</span>`).join('')}</span></span>`
+      : `<span class="rc" aria-hidden="true">${esc(c)}</span>`).join('');
+    el._shape = shape;
+  }
+  // A value that changes faster than a roll can finish (a holding temperature, a
+  // running clock) snaps; a deliberate change (speed +5, the next percent) rolls
+  const t = performance.now();
+  if (!el._s || (el._t && t - el._t < 700)) el.dataset.now = ''; else delete el.dataset.now;
+  el._t = t;
+  const strips = el.querySelectorAll('.rs'); let k = 0;
+  for (const c of str) if (/\d/.test(c)) strips[k++].style.transform = `translateY(${-c * 1.2}em)`;
+  el._s = str; el.setAttribute('aria-label', str);
+}
+const rollHTML = (key, cls = '') => `<span class="roll ${cls}" data-roll="${key}"></span>`;
+
+/* Segmented control */
+function seg(id, options, value, attrs = '') {
+  const idx = Math.max(0, options.findIndex(o => String(o.v) === String(value)));
+  return `<div class="seg" data-seg="${id}" style="--n:${options.length};--idx:${idx}" role="group" ${attrs}><span class="seg-thumb"></span>${options.map(o =>
+    `<button type="button" data-v="${esc(o.v)}" aria-pressed="${String(o.v) === String(value)}">${esc(o.l)}</button>`).join('')}</div>`;
+}
+function setSeg(el, v) {
+  const btns = $$('button', el); const i = btns.findIndex(b => b.dataset.v === String(v));
+  btns.forEach((b, j) => b.setAttribute('aria-pressed', j === i)); el.style.setProperty('--idx', Math.max(0, i));
+}
+const toggle = (id, on, label = '') => `<button type="button" class="toggle" role="switch" id="${id}" aria-checked="${!!on}" ${label ? `aria-label="${esc(label)}"` : ''}></button>`;
+const setRange = el => { const p = (el.value - el.min) / (el.max - el.min) * 100; el.style.setProperty('--v', p + '%'); };
+
+/* =====================================================================
+   Popovers (emerge from their trigger) and sheets (phone)
+   ===================================================================== */
+let curPop = null;
+const isPhone = () => matchMedia('(max-width: 759px)').matches;
+function openPop(anchor, build, opts = {}) {
+  const reopen = curPop && curPop.anchor === anchor;
+  closePop();
+  if (reopen && !opts.force) return;
+  const sheet = isPhone() && opts.sheet !== false;
+  const wrap = document.createElement('div');
+  wrap.className = sheet ? 'sheet-wrap' : 'pop-wrap';
+  wrap.innerHTML = sheet
+    ? `<div class="scrim"></div><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div class="pop-body"></div></div>`
+    : `<div class="pop ${opts.menu ? 'menu' : ''}" role="dialog"><div class="pop-body"></div></div>`;
+  $('#layer').append(wrap);
+  const body = $('.pop-body', wrap);
+  const close = () => closePop();
+  build(body, close);
+  hydrateIcons(body);
+  if (!sheet) {
+    const pop = $('.pop', wrap);
+    pop.style.width = (opts.width || 280) + 'px';
+    const r = anchor.getBoundingClientRect(), pr = pop.getBoundingClientRect();
+    let top = r.bottom + 8, below = true;
+    if (opts.above || top + pr.height > innerHeight - 12) { top = r.top - 8 - pr.height; below = false; }
+    if (top < 12) { top = 12; }
+    let left = opts.align === 'start' ? r.left : opts.align === 'end' ? r.right - pr.width : r.left + r.width / 2 - pr.width / 2;
+    left = clamp(left, 12, innerWidth - pr.width - 12);
+    pop.style.top = top + 'px'; pop.style.left = left + 'px';
+    pop.style.transformOrigin = `${clamp(r.left + r.width / 2 - left, 0, pr.width)}px ${below ? -8 : pr.height + 8}px`;
+  } else {
+    $('.scrim', wrap).addEventListener('click', close);
+    sheetDrag(wrap, close);
+  }
+  anchor.dataset.open = '';
+  curPop = { wrap, anchor, onClose: opts.onClose };
+  void wrap.offsetWidth; wrap.dataset.open = '';
+  const f = $('input, button.primary', body); if (f && !sheet && opts.focus !== false) setTimeout(() => f.focus({ preventScroll: true }), 30);
+  return body;
+}
+function closePop() {
+  if (!curPop) return;
+  const { wrap, anchor, onClose } = curPop; curPop = null;
+  delete wrap.dataset.open; delete anchor.dataset.open; wrap.classList.add('closing');
+  onClose && onClose();
+  setTimeout(() => wrap.remove(), 420);
+}
+function sheetDrag(wrap, close) {
+  const sheet = $('.sheet', wrap), grab = $('.grab', wrap);
+  let y0 = 0, t0 = 0, dy = 0;
+  grab.addEventListener('pointerdown', e => {
+    y0 = e.clientY; t0 = performance.now(); dy = 0; wrap.dataset.dragging = ''; grab.setPointerCapture(e.pointerId);
+  });
+  grab.addEventListener('pointermove', e => {
+    if (!('dragging' in wrap.dataset)) return;
+    dy = Math.max(0, e.clientY - y0); sheet.style.setProperty('--drag', dy + 'px');
+  });
+  grab.addEventListener('pointerup', () => {
+    delete wrap.dataset.dragging;
+    const vel = dy / Math.max(1, performance.now() - t0);
+    sheet.style.setProperty('--drag', '0px');
+    if (dy > sheet.offsetHeight * 0.3 || vel > 0.6) close();
+  });
+}
+document.addEventListener('pointerdown', e => {
+  if (!curPop) return;
+  if (curPop.wrap.contains(e.target) || curPop.anchor.contains(e.target)) return;
+  if (curPop.wrap.classList.contains('sheet-wrap')) return;
+  closePop();
+}, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closePop(); });
+addEventListener('resize', () => { if (curPop && !curPop.wrap.classList.contains('sheet-wrap')) closePop(); });
+
+function menu(anchor, items, opts = {}) {
+  openPop(anchor, (b, close) => {
+    b.innerHTML = items.map((it, i) => it === '-' ? '<div class="menu-sep"></div>' :
+      `<button type="button" class="mi" data-i="${i}" ${it.tone ? `data-tone="${it.tone}"` : ''} ${it.disabled ? 'disabled' : ''}>${it.icon ? `<span data-icon="${it.icon}"></span>` : ''}<span>${esc(it.label)}</span>${it.hint ? `<span class="hint">${esc(it.hint)}</span>` : ''}</button>`).join('');
+    b.addEventListener('click', e => {
+      const m = e.target.closest('.mi'); if (!m) return;
+      const it = items[+m.dataset.i]; close(); it.run && it.run(anchor);
+    });
+  }, { menu: true, width: opts.width || 240, align: opts.align || 'end', focus: false });
+}
+
+function toast(msg, tone = '', ic = 'Check') {
+  const t = document.createElement('div');
+  t.className = 'toast'; if (tone) t.dataset.tone = tone;
+  t.innerHTML = icon(tone === 'danger' ? 'TriangleAlert' : ic, 16) + `<span>${esc(msg)}</span>`;
+  $('#toasts').append(t);
+  void t.offsetWidth; t.dataset.show = '';
+  setTimeout(() => { delete t.dataset.show; setTimeout(() => t.remove(), 400); }, 2600);
+}
+
+/* =====================================================================
+   Thumbnails: small isometric renders, like slicer thumbnails
+   ===================================================================== */
+const SHAPES = {
+  sb:    [[0,0,0,30,24,10],[3,2,10,24,20,22],[7,4,32,16,14,8]],
+  cube:  [[0,0,0,20,20,13],[0,0,13,20,9,7],[0,11,13,20,9,7]],
+  duct:  [[0,0,0,44,14,5],[0,0,5,9,14,15],[35,0,5,9,14,15],[17,0,5,10,14,8]],
+  chain: [[0,0,0,10,8,6],[12,0,0,10,8,6],[24,0,0,10,8,6],[36,0,0,10,8,6],[0,12,0,10,8,6],[12,12,0,10,8,6],[24,12,0,10,8,6],[36,12,0,10,8,6]],
+  tower: [[0,0,0,20,20,8],[2,2,8,16,16,8],[4,4,16,12,12,8],[6,6,24,8,8,8],[7,7,32,6,6,8]],
+  bin:   [[0,0,0,30,20,3],[0,0,3,30,2,14],[0,2,3,2,16,14],[28,2,3,2,16,14],[0,18,3,30,2,14]],
+  lid:   [[0,0,0,36,36,3],[6,6,3,24,24,4],[14,14,7,8,8,6]],
+  clip:  [[0,0,0,26,8,4],[0,0,4,4,8,14],[22,0,4,4,8,14],[0,0,18,26,8,4]],
+  file:  [[0,0,0,24,24,4],[4,4,4,16,16,10]],
+};
+function shade(hex, f) {
+  const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = n >> 8 & 255, b = n & 255;
+  const m = c => Math.round(clamp(f > 1 ? c + (255 - c) * (f - 1) : c * f, 0, 255));
+  return `rgb(${m(r)},${m(g)},${m(b)})`;
+}
+function iso(shape, color) {
+  const boxes = [...(SHAPES[shape] || SHAPES.file)].sort((a, b) => (a[0] + a[1] + a[2]) - (b[0] + b[1] + b[2]));
+  const c = Math.cos(Math.PI / 6);
+  const P = (x, y, z) => [(x - y) * c, (x + y) * 0.5 - z];
+  let minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9; let polys = '';
+  for (const [x, y, z, w, d, h] of boxes) {
+    const faces = [
+      [[x, y, z + h], [x + w, y, z + h], [x + w, y + d, z + h], [x, y + d, z + h], 1.28],
+      [[x + w, y, z], [x + w, y + d, z], [x + w, y + d, z + h], [x + w, y, z + h], 0.92],
+      [[x, y + d, z], [x + w, y + d, z], [x + w, y + d, z + h], [x, y + d, z + h], 0.62],
+    ];
+    for (const f of faces) {
+      const pts = f.slice(0, 4).map(p => P(...p));
+      pts.forEach(([a, b]) => { minX = Math.min(minX, a); maxX = Math.max(maxX, a); minY = Math.min(minY, b); maxY = Math.max(maxY, b); });
+      polys += `<polygon points="${pts.map(p => p.map(v => v.toFixed(1)).join(',')).join(' ')}" fill="${shade(color, f[4])}" stroke="rgba(0,0,0,.28)" stroke-width=".5" stroke-linejoin="round"/>`;
+    }
+  }
+  const pad = 3, w = maxX - minX + pad * 2, h = maxY - minY + pad * 2;
+  return `<svg viewBox="${(minX - pad).toFixed(1)} ${(minY - pad).toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}" aria-hidden="true">${polys}</svg>`;
+}
+
+/* =====================================================================
+   Simulated printer
+   ===================================================================== */
+const now = Date.now(), H = 3600e3, D = 86400e3;
+const FILES = [
+  { name: 'SB_main_body_ASA.gcode', mat: 'ASA', color: '#e5484d', shape: 'sb', time: 2 * 3600 + 31 * 60, fil: 18.24, g: 54.4, size: 8.4e6, lh: 0.2, height: 46.4, temps: [260, 105], slicer: 'OrcaSlicer 2.2.0', mod: now - 3 * H, layers: 232 },
+  { name: 'Voron_Design_Cube_v7.gcode', mat: 'ASA', color: '#e5484d', shape: 'cube', time: 41 * 60, fil: 4.1, g: 12.2, size: 2.1e6, lh: 0.2, height: 30, temps: [260, 105], slicer: 'OrcaSlicer 2.2.0', mod: now - 1.2 * D, layers: 150 },
+  { name: 'bed_fan_duct_x4_ASA.gcode', mat: 'ASA', color: '#8b8d98', shape: 'duct', time: 3 * 3600 + 12 * 60, fil: 22.6, g: 67.3, size: 11.2e6, lh: 0.2, height: 20, temps: [260, 105], slicer: 'OrcaSlicer 2.2.0', mod: now - 2.5 * D, layers: 100 },
+  { name: 'cable_chain_mounts_PETG.gcode', mat: 'PETG', color: '#3d8bfd', shape: 'chain', time: 58 * 60, fil: 6.9, g: 20.6, size: 3.3e6, lh: 0.2, height: 6, temps: [245, 80], slicer: 'PrusaSlicer 2.8.1', mod: now - 4 * D, layers: 30 },
+  { name: 'temp_tower_PETG_230-260.gcode', mat: 'PETG', color: '#f5a524', shape: 'tower', time: 1 * 3600 + 7 * 60, fil: 7.8, g: 23.3, size: 4.0e6, lh: 0.2, height: 40, temps: [245, 80], slicer: 'OrcaSlicer 2.2.0', mod: now - 6 * D, layers: 200 },
+  { name: 'gridfinity_bin_2x3_PLA.gcode', mat: 'PLA', color: '#46a758', shape: 'bin', time: 2 * 3600 + 4 * 60, fil: 15.3, g: 45.5, size: 6.7e6, lh: 0.24, height: 17, temps: [215, 60], slicer: 'OrcaSlicer 2.2.0', mod: now - 9 * D, layers: 71 },
+  { name: 'dryer_box_lid_PETG.gcode', mat: 'PETG', color: '#c9c9ce', shape: 'lid', time: 4 * 3600 + 46 * 60, fil: 31.0, g: 92.5, size: 14.9e6, lh: 0.24, height: 13, temps: [245, 80], slicer: 'PrusaSlicer 2.8.1', mod: now - 13 * D, layers: 54 },
+  { name: 'ws2812_strip_clips_x10.gcode', mat: 'PETG', color: '#3d8bfd', shape: 'clip', time: 36 * 60, fil: 3.2, g: 9.5, size: 1.6e6, lh: 0.2, height: 8, temps: [245, 80], slicer: 'OrcaSlicer 2.2.0', mod: now - 15 * D, layers: 40 },
+];
+const short = n => n.replace(/\.gcode$/i, '');
+
+function meshGen(dome, twist, seed) {
+  const N = 25, m = [];
+  for (let j = 0; j < N; j++) {
+    const row = [];
+    for (let i = 0; i < N; i++) {
+      const u = i / (N - 1) * 2 - 1, v = j / (N - 1) * 2 - 1;
+      row.push(dome * (0.5 - (u * u + v * v) / 2.2) + twist * u * v + 0.014 * u - 0.01 * v +
+        0.007 * Math.sin(3.1 * u + seed) * Math.cos(2.4 * v - seed) + (Math.sin(i * 12.9898 + j * 78.233 + seed) * 43758.5 % 1) * 0.002);
+    }
+    m.push(row);
+  }
+  return m;
+}
+
+const S = {
+  ts: 20,
+  state: 'printing', // idle | preparing | printing | paused | complete | cancelled
+  shutdown: false,
+  h: {
+    extruder: { label: 'Hotend', temp: 259.9, target: 260, power: 0.41, max: 300, rate: 3.2, cool: 0.03, color: 'var(--heat-hotend)', key: 'extruder' },
+    heater_bed: { label: 'Bed', temp: 105.0, target: 105, power: 0.36, max: 120, rate: 0.9, cool: 0.008, color: 'var(--heat-bed)', key: 'heater_bed' },
+    chamber: { label: 'Chamber', temp: 47.6, target: null, power: 0, color: 'var(--heat-chamber)', key: 'chamber' },
+  },
+  pos: { x: 151.2, y: 182.6, z: 19.6 },
+  homed: 'xyz', qgl: true,
+  speed: 100, flow: 98, zoff: -0.015, zstep: 0.01, pa: 0.032, pst: 0.04,
+  jogStep: 10, exLen: 25, exSpd: 5,
+  fans: { fan: 0.6, bed_fans: 0.8, hotend_fan: 1 },
+  leds: { sb_leds: { color: '#ffffff', b: 0.85 }, led_strip: { color: '#ffd8a8', b: 0.6 } },
+  job: null,
+  phase: 0, phaseT: 0,
+  busy: null,
+  queue: [FILES[1], FILES[7]].map(f => ({ ...f, qid: Math.random() })),
+  mesh: { active: 'default', unsaved: false, profiles: { default: meshGen(0.09, 0.035, 1.3), 'ASA-110C': meshGen(0.13, 0.03, 2.1) } },
+  scan: null,
+  console: [],
+  chart: [],
+  maint: [
+    { name: 'Lubricate linear rails', every: 200, used: 181 },
+    { name: 'Check belt tension', every: 300, used: 236 },
+    { name: 'Clean nozzle wiper / replace PEI sheet', every: 500, used: 112 },
+  ],
+  history: [],
+  lastPrint: null,
+};
+S.job = { file: FILES[0], progress: 0.42, elapsed: 0.42 * FILES[0].time * 1.04, started: now - 0.42 * FILES[0].time * 1000 * 1.04 / 1 };
+
+/* History seed: example jobs over the past month */
+(function seedHistory() {
+  const pick = [0, 1, 2, 3, 4, 5, 6, 7, 1, 3, 2, 0, 5, 4, 7, 6, 1, 0, 3, 2, 5, 1];
+  const status = ['completed', 'completed', 'completed', 'cancelled', 'completed', 'completed', 'completed', 'completed', 'completed', 'error', 'completed', 'completed', 'completed', 'cancelled', 'completed', 'completed', 'completed', 'completed', 'completed', 'completed', 'completed', 'completed'];
+  let t = now - 4 * H;
+  pick.forEach((fi, i) => {
+    const f = FILES[fi], st = status[i];
+    const dur = st === 'completed' ? f.time * (1.02 + (i % 5) * 0.01) : f.time * (0.15 + (i % 4) * 0.12);
+    S.history.push({ file: f, status: st, dur, fil: f.fil * (dur / f.time / 1.03), end: t, id: i });
+    t -= (8 + (i * 7) % 30) * H;
+  });
+  S.lastPrint = S.history[0];
+})();
+
+/* Seed chart history: 5 minutes, holding at print temps */
+for (let i = 300; i > 0; i--) {
+  S.chart.push({ t: Date.now() - i * 1000, e: 260 + (Math.random() - .5) * .5, b: 105 + (Math.random() - .5) * .2, c: 47.6 - i * 0.002, et: 260, bt: 105 });
+}
+/* Seed console */
+function tsAgo(min) { return new Date(Date.now() - min * 60e3); }
+S.console = [
+  { k: 'cmd', t: 'PRINT_START BED=105 HOTEND=260 CHAMBER=45', at: tsAgo(64) },
+  { k: 'info', t: '// Heat soak: chamber 45.1 °C reached', at: tsAgo(58) },
+  { k: 'cmd', t: 'QUAD_GANTRY_LEVEL', at: tsAgo(57) },
+  { k: 'info', t: '// Retries: 1/10 Probed points range: 0.003125 tolerance: 0.007500', at: tsAgo(56) },
+  { k: 'ok', t: '// Gantry leveled', at: tsAgo(56) },
+  { k: 'cmd', t: 'BED_MESH_CALIBRATE', at: tsAgo(55) },
+  { k: 'info', t: '// Beacon rapid scan complete, mesh "default" loaded', at: tsAgo(54) },
+  { k: 'cmd', t: 'SET_GCODE_OFFSET Z_ADJUST=-0.005 MOVE=1', at: tsAgo(40) },
+  { k: 'info', t: '// Z offset: -0.015', at: tsAgo(40) },
+];
+
+/* ---- Commands (for console + autocomplete) ---- */
+const COMMANDS = [
+  ['G28', 'Home axes'], ['G1', 'Linear move'], ['G90', 'Absolute positioning'], ['G91', 'Relative positioning'],
+  ['M104', 'Set hotend temperature'], ['M109', 'Set hotend temperature and wait'], ['M140', 'Set bed temperature'], ['M190', 'Set bed temperature and wait'],
+  ['M105', 'Report temperatures'], ['M106', 'Set part cooling fan'], ['M107', 'Turn off part cooling fan'], ['M114', 'Report position'],
+  ['M84', 'Disable steppers'], ['M112', 'Emergency stop'], ['M220', 'Set speed factor'], ['M221', 'Set extrusion factor'],
+  ['G32', 'Home, level gantry, home Z'], ['QUAD_GANTRY_LEVEL', 'Level the gantry using the probe'],
+  ['BED_MESH_CALIBRATE', 'Scan the bed and build a mesh'], ['BED_MESH_PROFILE', 'Load, save or remove a mesh profile'], ['BED_MESH_CLEAR', 'Clear the active mesh'],
+  ['BEACON_AUTO_CALIBRATE', 'Calibrate Beacon by touching the bed'], ['BEACON_CALIBRATE', 'Manual Beacon calibration'], ['BEACON_QUERY', 'Read the Beacon sensor'],
+  ['BEACON_ESTIMATE_BACKLASH', 'Estimate Z backlash'], ['QUERY_PROBE', 'Report probe state'],
+  ['SET_HEATER_TEMPERATURE', 'Set a heater target'], ['SET_FAN_SPEED', 'Set a generic fan speed'], ['SET_LED', 'Set LED color'],
+  ['SET_GCODE_OFFSET', 'Adjust the G-code offset'], ['Z_OFFSET_APPLY_PROBE', 'Store the Z offset in the probe config'],
+  ['SET_PRESSURE_ADVANCE', 'Set pressure advance'], ['SAVE_CONFIG', 'Save calibration results and restart'],
+  ['PAUSE', 'Pause the print'], ['RESUME', 'Resume the print'], ['CANCEL_PRINT', 'Cancel the print'],
+  ['HEAT_SOAK', 'Macro: heat the chamber'], ['LOAD_FILAMENT', 'Macro: load filament'], ['UNLOAD_FILAMENT', 'Macro: unload filament'], ['PARK', 'Macro: park the toolhead'],
+  ['STATUS', 'Report Klipper state'], ['FIRMWARE_RESTART', 'Restart firmware and Klipper'], ['RESTART', 'Reload config'], ['HELP', 'List commands'],
+];
+
+function log(k, t) {
+  S.console.push({ k, t, at: new Date() });
+  if (S.console.length > 400) S.console.shift();
+  if (route === 'console') appendLog(S.console[S.console.length - 1]);
+}
+
+/* ---- Phases of PRINT_START ---- */
+const PHASES = [
+  { id: 'home', label: 'Homing', dur: 3 },
+  { id: 'heat', label: 'Heating bed', until: () => Math.abs(S.h.heater_bed.temp - S.h.heater_bed.target) < 1.5 },
+  { id: 'soak', label: 'Heat soak', dur: 6, detail: () => `Chamber ${S.h.chamber.temp.toFixed(1)} °C` },
+  { id: 'qgl', label: 'Leveling gantry', dur: 5 },
+  { id: 'mesh', label: 'Scanning mesh', dur: 4, detail: () => 'Beacon rapid scan' },
+  { id: 'nozzle', label: 'Heating hotend', until: () => Math.abs(S.h.extruder.temp - S.h.extruder.target) < 1.5, detail: () => `${S.h.extruder.temp.toFixed(0)} / ${S.h.extruder.target} °C` },
+  { id: 'purge', label: 'Purging', dur: 3 },
+];
+
+function startPrint(file) {
+  if (S.shutdown) return toast('Restart the firmware first', 'danger');
+  if (['printing', 'paused', 'preparing'].includes(S.state)) return toast('The printer is busy. Add it to the queue instead.', 'danger');
+  S.job = { file, progress: 0, elapsed: 0, started: Date.now() };
+  S.state = 'preparing'; S.phase = 0; S.phaseT = 0;
+  S.h.heater_bed.target = file.temps[1]; S.h.extruder.target = 150;
+  S.homed = ''; S.qgl = false;
+  log('cmd', `SDCARD_PRINT_FILE FILENAME="${file.name}"`);
+  log('cmd', `PRINT_START BED=${file.temps[1]} HOTEND=${file.temps[0]}`);
+  setLeds('sb_leds', '#ffffff', 1);
+  render();
+}
+function finishJob(status) {
+  const j = S.job; if (!j) return;
+  S.history.unshift({ file: j.file, status, dur: j.elapsed, fil: j.file.fil * j.progress, end: Date.now(), id: Math.random() });
+  S.lastPrint = S.history[0];
+  S.maint.forEach(m => m.used += j.elapsed / 3600);
+}
+function setState(st) { S.state = st; render(); }
+
+function pausePrint() { if (S.state !== 'printing') return; log('cmd', 'PAUSE'); S.state = 'paused'; S.parkFrom = { ...S.pos }; toast('Paused. Toolhead parked.', '', 'Pause'); render(); }
+function resumePrint() { if (S.state !== 'paused') return; log('cmd', 'RESUME'); S.state = 'printing'; toast('Resumed', '', 'Play'); render(); }
+function cancelPrint() {
+  if (!['printing', 'paused', 'preparing'].includes(S.state)) return;
+  log('cmd', 'CANCEL_PRINT'); finishJob('cancelled');
+  S.state = 'cancelled'; S.h.extruder.target = 0; S.h.heater_bed.target = 0; S.fans.fan = 0;
+  toast('Print cancelled', '', 'Square'); render();
+}
+function clearJob() { S.state = 'idle'; S.job = null; render(); }
+
+function setLeds(name, color, b) { const l = S.leds[name]; if (color) l.color = color; if (b != null) l.b = b; }
+
+function emergencyStop() {
+  log('cmd', 'M112'); log('err', '!! Shutdown due to M112 command');
+  if (S.job && ['printing', 'paused', 'preparing'].includes(S.state)) { finishJob('error'); S.state = 'idle'; S.job = null; }
+  S.shutdown = true; S.homed = ''; S.qgl = false; S.scan = null; S.busy = null;
+  for (const h of [S.h.extruder, S.h.heater_bed]) h.target = 0;
+  S.fans.fan = 0;
+  render();
+}
+function firmwareRestart() {
+  log('cmd', 'FIRMWARE_RESTART'); S.busy = 'restart'; render();
+  setTimeout(() => { S.shutdown = false; S.busy = null; log('ok', '// Klipper state: Ready'); toast('Klipper is ready', 'success'); render(); }, 1800);
+}
+
+/* ---- Motion helpers for the toolhead ---- */
+let moveAnim = null;
+function moveTo(target, dur = 0.6) {
+  const from = { ...S.pos }; const t0 = performance.now();
+  moveAnim = { from, target: { ...from, ...target }, t0, dur: dur * 1000 };
+}
+function homeAxes(axes = 'xyz', cb) {
+  if (S.shutdown) return;
+  S.busy = 'homing'; render();
+  log('cmd', axes === 'xyz' ? 'G28' : 'G28 ' + axes.toUpperCase().split('').join(' '));
+  const tgt = {}; if (axes.includes('x')) tgt.x = 175; if (axes.includes('y')) tgt.y = 175; if (axes.includes('z')) tgt.z = 10;
+  moveTo(tgt, 1.6);
+  setTimeout(() => {
+    for (const a of axes) if (!S.homed.includes(a)) S.homed += a;
+    S.busy = null; render(); cb && cb();
+  }, 1700);
+}
+function runQGL() {
+  if (S.homed.length < 3) { log('err', '!! Must home axis first'); return toast('Home all axes first', 'danger'); }
+  S.busy = 'qgl'; log('cmd', 'QUAD_GANTRY_LEVEL'); render();
+  const pts = [[50, 25], [50, 275], [300, 275], [300, 25]]; let i = 0;
+  const step = () => {
+    if (i < pts.length * 2) { const p = pts[i % 4]; moveTo({ x: p[0], y: p[1], z: 10 }, 0.45); i++; setTimeout(step, 520); return; }
+    log('info', '// Retries: 1/10 Probed points range: 0.004375 tolerance: 0.007500');
+    log('ok', '// Gantry leveled'); S.qgl = true; S.busy = null; moveTo({ x: 175, y: 175 }, 0.6); render(); toast('Gantry leveled', 'success');
+  };
+  step();
+}
+function startScan(profile = 'default') {
+  if (S.homed.length < 3) { toast('Home all axes first', 'danger'); log('err', '!! Must home axis first'); return; }
+  if (S.scan) return;
+  S.busy = 'scan'; S.scan = { t: 0, profile }; log('cmd', profile === 'default' ? 'BED_MESH_CALIBRATE' : `BED_MESH_CALIBRATE PROFILE=${profile}`); render();
+}
+function jog(axis, dir) {
+  if (S.shutdown || ['printing', 'preparing'].includes(S.state) || S.busy) return;
+  if (!S.homed.includes(axis)) { log('err', `!! Must home axis first: ${S.pos.x.toFixed(3)} ${S.pos.y.toFixed(3)} ${S.pos.z.toFixed(3)} [0.000]`); return toast(`Home ${axis.toUpperCase()} first`, 'danger'); }
+  const lim = { x: [0, 350], y: [0, 350], z: [0, 340] };
+  const step = axis === 'z' ? Math.min(S.jogStep, 25) : S.jogStep;
+  const nv = clamp(+(S.pos[axis] + dir * step).toFixed(3), ...lim[axis]);
+  log('cmd', `_CLIENT_LINEAR_MOVE ${axis.toUpperCase()}=${(dir * step).toFixed(2)} F=${axis === 'z' ? 1500 : 6000}`);
+  moveTo({ [axis]: nv }, axis === 'z' ? 0.5 : 0.35);
+}
+
+/* ---- Main sim step ---- */
+let simLast = performance.now();
+function simStep() {
+  const t = performance.now(), dt = Math.min(0.25, (t - simLast) / 1000); simLast = t;
+  const hdt = dt * Math.min(S.ts, 4);
+  const ch = S.h.chamber;
+  for (const h of [S.h.extruder, S.h.heater_bed]) {
+    const amb = ch.temp;
+    if (h.target > 0) {
+      const diff = h.target - h.temp;
+      if (diff > 0.6) { h.temp += Math.min(diff, h.rate * hdt); h.power = 0.92 + Math.random() * 0.08; }
+      else { h.temp += diff * 0.25 + (Math.random() - 0.5) * (h.key === 'extruder' ? 0.25 : 0.08); h.power = clamp((h.temp - amb) / (h.max - amb) * 0.62 + (Math.random() - .5) * 0.05, 0, 1); }
+    } else { h.temp += (amb - h.temp) * h.cool * hdt; h.power = 0; }
+  }
+  const eq = 23 + Math.max(0, S.h.heater_bed.temp - 23) * 0.28 + S.fans.bed_fans * 4 * (S.h.heater_bed.temp > 60);
+  ch.temp += (eq - ch.temp) * 0.006 * hdt + (Math.random() - 0.5) * 0.02;
+  S.fans.hotend_fan = S.h.extruder.temp > 50 ? 1 : 0;
+
+  // toolhead tween
+  if (moveAnim) {
+    const k = clamp((t - moveAnim.t0) / moveAnim.dur, 0, 1), e = 1 - Math.pow(1 - k, 3);
+    for (const a of ['x', 'y', 'z']) S.pos[a] = moveAnim.from[a] + (moveAnim.target[a] - moveAnim.from[a]) * e;
+    if (k >= 1) moveAnim = null;
+  }
+
+  if (S.state === 'preparing' && !S.shutdown) {
+    const ph = PHASES[S.phase]; S.phaseT += dt;
+    if (S.phaseT < dt * 1.5) {
+      if (ph.id === 'home') { moveTo({ x: 175, y: 175, z: 10 }, 2); }
+      if (ph.id === 'qgl') { S.homed = 'xyz'; }
+      if (ph.id === 'nozzle') { S.h.extruder.target = S.job.file.temps[0]; }
+      if (ph.id === 'purge') { moveTo({ x: 5, y: 5, z: 0.6 }, 1); }
+    }
+    if (ph.id === 'qgl' || ph.id === 'mesh') {
+      const k = S.phaseT * 2.2; S.pos.x = 175 + Math.sin(k) * 130; S.pos.y = 175 + Math.cos(k * (ph.id === 'mesh' ? 3 : 1)) * 130;
+    }
+    const done = ph.until ? ph.until() && S.phaseT > 1 : S.phaseT >= ph.dur;
+    if (done) {
+      if (ph.id === 'home') { S.homed = 'xyz'; log('info', '// Homed X Y Z'); }
+      if (ph.id === 'soak') log('info', `// Heat soak: chamber ${ch.temp.toFixed(1)} °C`);
+      if (ph.id === 'qgl') { S.qgl = true; log('info', '// Retries: 1/10 Probed points range: 0.003750 tolerance: 0.007500'); }
+      if (ph.id === 'mesh') { log('info', '// Beacon rapid scan complete, mesh "default" loaded'); S.mesh.active = 'default'; }
+      S.phase++; S.phaseT = 0;
+      if (S.phase >= PHASES.length) { S.state = 'printing'; S.fans.fan = 0.6; log('ok', '// Printing'); render(); }
+      else updateHeroSteps();
+    }
+  }
+  if (S.state === 'printing' && !S.shutdown && S.job) {
+    const j = S.job, pdt = dt * S.ts;
+    j.elapsed += pdt; j.progress = Math.min(1, j.progress + pdt / (j.file.time * 1.04) * (S.speed / 100));
+    const k = j.elapsed * 0.9;
+    if (!moveAnim) {
+      S.pos.x = 175 + Math.sin(k) * 22 + Math.sin(k * 3.1) * 6;
+      S.pos.y = 175 + Math.cos(k * 1.3) * 16;
+      S.pos.z = Math.max(0.2, Math.ceil(j.progress * j.file.layers) * j.file.lh) + S.zoff;
+    }
+    if (j.progress >= 1) {
+      finishJob('completed'); S.state = 'complete'; S.h.extruder.target = 0; S.h.heater_bed.target = 0; S.fans.fan = 0;
+      log('ok', `// Done printing file ${j.file.name}`);
+      moveTo({ x: 175, y: 340, z: S.pos.z + 20 }, 1.4);
+      toast('Print finished', 'success', 'CircleCheck'); render();
+    }
+  }
+  if (S.state === 'paused' && S.parkFrom) { moveTo({ x: 175, y: 340, z: Math.min(340, S.parkFrom.z + 10) }, 1); S.parkFrom = null; }
+
+  if (S.scan) {
+    S.scan.t += dt / 3.2;
+    const N = 25, row = Math.floor(clamp(S.scan.t, 0, 1) * N), fr = clamp(S.scan.t, 0, 1) * N - row;
+    const xi = row % 2 ? 1 - fr : fr;
+    S.pos.x = 25 + xi * 300; S.pos.y = 25 + (row / (N - 1)) * 300; S.pos.z = 2;
+    if (S.scan.t >= 1) {
+      const p = S.scan.profile; const base = S.mesh.profiles[p] || S.mesh.profiles.default;
+      S.mesh.profiles[p] = meshGen(p === 'default' ? 0.088 : 0.12, 0.034, 1.3 + Math.random() * 0.2);
+      S.mesh.active = p; S.mesh.unsaved = true; S.scan = null; S.busy = null;
+      log('info', `// Beacon rapid scan complete, mesh "${p}" loaded`);
+      log('info', '// The SAVE_CONFIG command will update the printer config file and restart the printer.');
+      toast(`Mesh "${p}" scanned`, 'success'); moveTo({ x: 175, y: 175, z: 10 }, 0.8); render();
+    }
+  }
+}
+
+/* =====================================================================
+   Router + shell
+   ===================================================================== */
+const ROUTES = [
+  { id: 'dashboard', label: 'Dashboard', icon: 'LayoutDashboard' },
+  { id: 'files', label: 'Files', icon: 'Folder' },
+  { id: 'console', label: 'Console', icon: 'SquareTerminal' },
+  { id: 'heightmap', label: 'Heightmap', icon: 'Grid3x3' },
+  { id: 'history', label: 'History', icon: 'History' },
+];
+let route = 'dashboard';
+const VIEWS = {};
+
+function buildNav() {
+  $('#nav').insertAdjacentHTML('beforeend', ROUTES.map(r =>
+    `<a class="nav-item" href="#${r.id}" data-r="${r.id}">${icon(r.icon, 18)}<span>${r.label}</span>${r.id === 'files' ? '<span class="nav-count" id="navCount"></span>' : ''}</a>`).join(''));
+  $('#tabbar').innerHTML = ROUTES.map(r => `<a class="tab" href="#${r.id}" data-r="${r.id}">${icon(r.icon, 22)}<span>${r.label}</span></a>`).join('');
+}
+function placeNavInd(instant) {
+  const a = $(`.nav-item[data-r="${route}"]`), ind = $('#navInd'); if (!a || !ind) return;
+  if (instant) ind.style.transition = 'none';
+  ind.style.height = a.offsetHeight + 'px';
+  ind.style.transform = `translateY(${a.offsetTop}px)`;
+  if (instant) requestAnimationFrame(() => ind.style.transition = '');
+}
+function go(r, first) {
+  if (!VIEWS[r]) r = 'dashboard';
+  const changed = r !== route || first;
+  route = r; closePop();
+  $$('[data-r]').forEach(a => a.dataset.r === r ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  placeNavInd(first);
+  const meta = ROUTES.find(x => x.id === r);
+  $('#title').textContent = meta.label;
+  if (!changed) return;
+  const old = $('#view');
+  const mount = () => {
+    if (route !== r) return; // a later navigation won the race
+    const sc = $('#scroll');
+    sc.scrollTop = 0; $('#app').removeAttribute('data-scrolled');
+    if (VIEWS[r].fill) sc.dataset.fill = ''; else delete sc.dataset.fill;
+    const view = freshView(true);
+    $$('.card', view).forEach((c, i) => c.style.setProperty('--i', i));
+    VIEWS[r].mount && VIEWS[r].mount(view);
+    update();
+    // Commit the hidden state with a reflow, then release it: works even when
+    // the tab is in the background and animation frames are paused
+    void view.offsetWidth;
+    view.classList.remove('entering');
+    setTimeout(() => view.classList.remove('stagger'), 700);
+  };
+  if (first || reduceMotion) mount(); else { old.dataset.leave = ''; setTimeout(mount, 110); }
+}
+/* A new element per mount, so delegated listeners never pile up */
+function freshView(entering) {
+  const old = $('#view'), v = document.createElement('div');
+  v.className = 'view' + (entering ? ' entering stagger' : ''); v.id = 'view';
+  v.innerHTML = `<h2 class="large-title">${ROUTES.find(x => x.id === route).label}</h2>` + VIEWS[route].html();
+  hydrateIcons(v);
+  old.replaceWith(v);
+  return v;
+}
+addEventListener('hashchange', () => go(location.hash.slice(1)));
+$('#scroll').addEventListener('scroll', e => {
+  if (!isPhone()) return;
+  $('#app').toggleAttribute('data-scrolled', e.target.scrollTop > 36);
+}, { passive: true });
+
+/* Re-render the current view when structure changes (state transitions) */
+function render() {
+  const v = VIEWS[route];
+  if ($('#view').dataset.leave === undefined) v.rerender();
+  shell(); update();
+}
+function shell() {
+  const st = S.shutdown ? 'Shutdown' : S.busy === 'restart' ? 'Restarting' : '';
+  $('#hostDot').dataset.tone = S.shutdown ? 'danger' : '';
+  $('#hostTxt').textContent = S.shutdown ? 'Klipper shut down' : 'Klipper ready';
+  $('#saveCfg').hidden = !S.mesh.unsaved;
+  $('#navCount').textContent = FILES.length;
+  const sub = S.shutdown ? 'Emergency stop' : st || ({ printing: 'Printing', paused: 'Paused', preparing: 'Preparing print', complete: 'Print finished', cancelled: 'Print cancelled', idle: 'Ready' })[S.state];
+  $('#subtitle').textContent = 'Voron 2.4 · ' + sub;
+}
+
+/* Live values: every [data-roll] / [data-bind] is filled from here */
+const G = {
+  'pct': () => S.job ? Math.floor(S.job.progress * 100) : 0,
+  'layer': () => S.job ? Math.max(1, Math.ceil(S.job.progress * S.job.file.layers)) : 0,
+  'elapsed': () => S.job ? fmtDur(S.job.elapsed) : '0:00:00',
+  'left': () => S.job ? fmtDur(Math.max(0, (1 - S.job.progress) * S.job.file.time * 1.04 / (S.speed / 100))) : '0:00:00',
+  'eta': () => S.job ? clock(new Date(Date.now() + Math.max(0, (1 - S.job.progress) * S.job.file.time * 1.04 / (S.speed / 100)) * 1000)) : '--:--',
+  'fil': () => S.job ? (S.job.file.fil * S.job.progress).toFixed(1) + ' m' : '0.0 m',
+  'speed': () => S.speed + '%', 'flow': () => S.flow + '%', 'zoff': () => (S.zoff >= 0 ? '+' : '−') + Math.abs(S.zoff).toFixed(3),
+  'x': () => S.pos.x.toFixed(2), 'y': () => S.pos.y.toFixed(2), 'z': () => S.pos.z.toFixed(2),
+  'pa': () => S.pa.toFixed(3), 'pst': () => S.pst.toFixed(3),
+};
+for (const k of ['extruder', 'heater_bed', 'chamber']) {
+  G['t.' + k] = () => S.h[k].temp.toFixed(1);
+  G['p.' + k] = () => Math.round(S.h[k].power * 100) + '%';
+}
+for (const k of ['fan', 'bed_fans', 'hotend_fan']) G['f.' + k] = () => Math.round(S.fans[k] * 100) + '%';
+
+function update() {
+  const view = $('#view');
+  $$('[data-roll]', view).forEach(el => { const g = G[el.dataset.roll]; if (g) roll(el, g()); });
+  $$('[data-bind]', view).forEach(el => { const g = G[el.dataset.bind]; if (g) { const v = g(); if (el.textContent !== v) el.textContent = v; } });
+  const v = VIEWS[route]; v && v.update && v.update(view);
+}
+
+/* =====================================================================
+   DASHBOARD
+   ===================================================================== */
+function heroKey() { return [S.state, S.job && S.job.file.name, S.shutdown].join('|'); }
+function heroHTML() {
+  if (S.shutdown) return `<div class="hero-in"><div class="hero-top" style="grid-template-columns:minmax(0,1fr)">
+    <div class="hero-meta"><span class="badge" data-tone="danger"><i></i>Shut down</span>
+    <div class="hero-name">Klipper stopped after an emergency stop</div>
+    <div class="hero-sub">Motors and heaters are off. Restart the firmware to continue.</div></div></div>
+    <div class="hero-actions"><button class="btn primary" data-act="fwrestart" ${S.busy === 'restart' ? 'disabled' : ''}>${icon('RefreshCw', 16)}${S.busy === 'restart' ? 'Restarting…' : 'Firmware restart'}</button></div></div>`;
+  const j = S.job;
+  if (!j || S.state === 'idle') {
+    const lp = S.lastPrint;
+    return `<div class="hero-in"><div class="hero-top">
+      <div class="thumb" data-thumb>${lp ? iso(lp.file.shape, lp.file.color) : ''}</div>
+      <div class="hero-meta"><span class="badge" data-tone="success"><i></i>Ready</span>
+        <div class="hero-name">Nothing printing</div>
+        <div class="hero-sub">${lp ? `Last: ${esc(short(lp.file.name))}<span class="dot-sep"></span>${ago(lp.end)}` : 'No recent prints'}</div></div><div></div></div>
+      <div class="hero-actions"><a class="btn primary" href="#files">${icon('Folder', 16)}Choose a file</a>
+      ${lp ? `<button class="btn" data-act="reprint">${icon('RotateCcw', 16)}Print ${esc(short(lp.file.name))} again</button>` : ''}
+      ${S.queue.length ? `<button class="btn ghost" data-act="queue">${icon('ListOrdered', 16)}Start queue (${S.queue.length})</button>` : ''}</div></div>`;
+  }
+  const f = j.file;
+  const tone = { printing: 'accent', preparing: 'accent', paused: 'warning', complete: 'success', cancelled: 'danger' }[S.state];
+  const label = { printing: 'Printing', preparing: 'Preparing', paused: 'Paused', complete: 'Finished', cancelled: 'Cancelled' }[S.state];
+  const live = ['printing', 'paused'].includes(S.state);
+  let body = '';
+  if (S.state === 'preparing') {
+    body = `<div class="steps" id="steps">${PHASES.map((p, i) => `<div class="step" data-i="${i}"><span class="step-mark">${icon('Check', 12)}</span><span>${p.label}</span><span class="detail"></span></div>`).join('')}</div>`;
+  } else {
+    body = `<div class="meter" id="heroMeter" ${S.state === 'paused' ? 'data-tone="warning"' : S.state === 'complete' ? 'data-tone="success"' : S.state === 'cancelled' ? 'data-tone="danger"' : ''}><i></i></div>
+    <div class="hero-stats">
+      <div class="stat"><span class="label">Elapsed</span><span class="v">${rollHTML('elapsed')}</span></div>
+      <div class="stat"><span class="label">${live ? 'Remaining' : 'Total'}</span><span class="v">${live ? rollHTML('left') : fmtDur(j.elapsed)}</span></div>
+      <div class="stat"><span class="label">${live ? 'Finishes at' : 'Ended'}</span><span class="v">${live ? `<span data-bind="eta"></span>` : clock(new Date())}</span></div>
+      <div class="stat"><span class="label">Filament</span><span class="v">${rollHTML('fil')}</span></div>
+    </div>`;
+  }
+  const actions = S.state === 'printing' ? `<button class="btn" data-act="pause">${icon('Pause', 16)}Pause</button><button class="btn danger" data-act="cancel">${icon('X', 16)}Cancel</button><span class="spacer"></span><button class="btn icon ghost" data-act="jobmenu" aria-label="More print actions">${icon('Ellipsis', 18)}</button>`
+    : S.state === 'paused' ? `<button class="btn primary" data-act="resume">${icon('Play', 16)}Resume</button><button class="btn danger" data-act="cancel">${icon('X', 16)}Cancel</button><span class="spacer"></span><button class="btn icon ghost" data-act="jobmenu" aria-label="More print actions">${icon('Ellipsis', 18)}</button>`
+    : S.state === 'preparing' ? `<button class="btn danger" data-act="cancel">${icon('X', 16)}Cancel</button>`
+    : `<button class="btn primary" data-act="reprint">${icon('RotateCcw', 16)}Print again</button><button class="btn" data-act="clear">${icon('Check', 16)}Done</button>`;
+  return `<div class="hero-in">
+    <div class="hero-top">
+      <div class="thumb" data-thumb>${iso(f.shape, f.color)}</div>
+      <div class="hero-meta"><span class="badge" data-tone="${tone}" ${S.state === 'printing' || S.state === 'preparing' ? 'data-pulse' : ''}><i></i>${label}</span>
+        <div class="hero-name" title="${esc(f.name)}">${esc(short(f.name))}</div>
+        <div class="hero-sub">${f.mat}<span class="dot-sep"></span>${f.lh.toFixed(2)} mm<span class="dot-sep"></span>${S.state === 'preparing' ? 'Starting' : `Layer ${rollHTML('layer')} of ${f.layers}`}</div>
+      </div>
+      <div class="hero-pct">${S.state === 'preparing' ? '' : rollHTML('pct') + '<small>%</small>'}</div>
+    </div>
+    ${body}
+    <div class="hero-actions">${actions}</div>
+    <div class="collapse" ${live ? '' : 'data-closed'}><div><div class="tune">
+      <div class="stepper"><span class="label">Speed</span><div class="stepper-row"><button class="btn icon" data-act="speed-" aria-label="Slower">${icon('Minus', 16)}</button><span class="v">${rollHTML('speed')}</span><button class="btn icon" data-act="speed+" aria-label="Faster">${icon('Plus', 16)}</button></div></div>
+      <div class="stepper"><span class="label">Flow</span><div class="stepper-row"><button class="btn icon" data-act="flow-" aria-label="Less flow">${icon('Minus', 16)}</button><span class="v">${rollHTML('flow')}</span><button class="btn icon" data-act="flow+" aria-label="More flow">${icon('Plus', 16)}</button></div></div>
+      <div class="stepper"><div class="zoff-foot"><span class="label">Z offset</span><button class="btn sm ghost zstep" data-act="zstep" aria-label="Z offset step size" style="height:22px;padding:0 8px;font-size:11px">±${S.zstep}</button></div><div class="stepper-row"><button class="btn icon" data-act="z-" aria-label="Lower nozzle">${icon('ArrowDown', 16)}</button><span class="v">${rollHTML('zoff')}</span><button class="btn icon" data-act="z+" aria-label="Raise nozzle">${icon('ArrowUp', 16)}</button></div></div>
+    </div></div></div>
+  </div>`;
+}
+function updateHeroSteps() {
+  const el = $('#steps'); if (!el) return;
+  $$('.step', el).forEach((s, i) => {
+    const st = i < S.phase ? 'done' : i === S.phase ? 'now' : '';
+    if (s.dataset.s !== st) s.dataset.s = st;
+    const d = $('.detail', s), p = PHASES[i];
+    const txt = i === S.phase && p.detail ? p.detail() : '';
+    if (d.textContent !== txt) d.textContent = txt;
+  });
+}
+
+function tempRow(k) {
+  const h = S.h[k];
+  return `<div class="trow" data-h="${k}">
+    <div class="tname"><span class="sw" style="background:${h.color}"></span><span>${h.label}</span></div>
+    <div class="tcur">${rollHTML('t.' + k)}<span class="u">°</span></div>
+    ${h.target === null ? `<div class="tnone">Sensor</div><div class="tpow"></div>` :
+    `<label class="ttgt"><span class="sr">${h.label} target</span><input class="field" id="tgt-${k}" inputmode="numeric" value="${h.target}" ${S.shutdown ? 'disabled' : ''}><span class="u">°</span></label>
+     <div class="tpow">${rollHTML('p.' + k)}</div>`}
+  </div>`;
+}
+const PRESETS = [
+  { n: 'PLA', e: 215, b: 60 }, { n: 'PETG', e: 245, b: 80 }, { n: 'ABS', e: 255, b: 110 }, { n: 'ASA', e: 260, b: 105 },
+];
+function setTarget(k, v, quiet) {
+  if (S.shutdown) return;
+  const h = S.h[k]; v = clamp(Math.round(+v || 0), 0, h.max); h.target = v;
+  if (!quiet) log('cmd', `SET_HEATER_TEMPERATURE HEATER=${k} TARGET=${v}`);
+  const inp = $('#tgt-' + k); if (inp && document.activeElement !== inp) inp.value = v;
+}
+
+function fanRow(k, label, sub, ctl) {
+  return `<div class="frow"><span class="spin" data-fan="${k}">${icon('Fan', 18)}</span><span class="n">${label}${sub ? `<small>${sub}</small>` : ''}</span><span class="v">${rollHTML('f.' + k)}</span>
+  <div class="r">${ctl ? `<input type="range" class="range" id="fan-${k}" min="0" max="100" value="${Math.round(S.fans[k] * 100)}" aria-label="${label} speed" ${S.shutdown ? 'disabled' : ''}>` : `<div class="meter" style="margin:8px 0"><i style="--p:${S.fans[k]}" data-fanmeter="${k}"></i></div>`}</div></div>`;
+}
+const LIGHT_SW = ['#ffffff', '#ffd8a8', '#ff4d3d', '#3b82f6', '#22c55e'];
+const LIGHT_NAMES = { '#ffffff': 'White', '#ffd8a8': 'Warm white', '#ff4d3d': 'Red', '#3b82f6': 'Blue', '#22c55e': 'Green' };
+const LIGHT_LABEL = { sb_leds: 'Stealthburner', led_strip: 'LED strip' };
+function lightRow(k, label, sub) {
+  const l = S.leds[k], custom = l.b > 0 && !LIGHT_SW.includes(l.color);
+  return `<div class="light" data-led="${k}">
+    <div class="light-h"><span class="led-chip" style="--c:${l.color};--b:${l.b}"></span><span>${label}<small>${sub}</small></span><span class="v" data-bv>${l.b ? Math.round(l.b * 100) + '%' : 'Off'}</span></div>
+    <div class="swatches" role="group" aria-label="${label} color">${LIGHT_SW.map(c => `<button class="swatch" style="--c:${c}" data-c="${c}" aria-label="${LIGHT_NAMES[c]}" aria-pressed="${l.b > 0 && l.color === c}"></button>`).join('')}
+      <button class="swatch off" data-c="off" aria-label="Off" aria-pressed="${l.b === 0}"></button>
+      <button class="swatch custom" data-wheel aria-label="Custom color" aria-pressed="${custom}" style="--cc:${l.color}"></button></div>
+    <input type="range" class="range" min="0" max="100" value="${Math.round(l.b * 100)}" data-bri aria-label="${label} brightness">
+  </div>`;
+}
+function hsv2hex(h, s, v) {
+  const f = n => { const k = (n + h / 60) % 6; return v - v * s * Math.max(Math.min(k, 4 - k, 1), 0); };
+  return '#' + [f(5), f(3), f(1)].map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join('');
+}
+function hex2hsv(hex) {
+  const n = parseInt(hex.slice(1), 16), r = (n >> 16) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
+  const mx = Math.max(r, g, b), d = mx - Math.min(r, g, b); let h = 0;
+  if (d) { h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; if (h < 0) h += 360; }
+  return { h, s: mx ? d / mx : 0, v: mx };
+}
+/* Custom color: a hue/saturation wheel, opened from the custom swatch */
+function colorWheel(anchor, k) {
+  const l = S.leds[k];
+  openPop(anchor, (b) => {
+    b.innerHTML = `<div class="pop-title">${LIGHT_LABEL[k]} color</div>
+      <div class="wheel" id="wheel"><canvas></canvas><span class="wheel-knob"></span></div>
+      <div class="wheel-row"><span class="led-chip" id="wChip"></span><span>Brightness</span><span class="hex" id="wHex"></span></div>
+      <input type="range" class="range" min="0" max="100" value="${Math.round((l.b || 0.8) * 100)}" id="wBri" aria-label="Brightness">`;
+    const wheel = $('#wheel', b), cv = $('canvas', wheel), knob = $('.wheel-knob', wheel);
+    const size = 216, d = devicePixelRatio || 1; cv.width = cv.height = size * d;
+    const ctx = cv.getContext('2d'), img = ctx.createImageData(cv.width, cv.height), R = cv.width / 2;
+    for (let y = 0; y < cv.height; y++) for (let x = 0; x < cv.width; x++) {
+      const dx = x - R, dy = y - R, r = Math.hypot(dx, dy) / R, i = (y * cv.width + x) * 4;
+      if (r > 1) continue;
+      const hex = hsv2hex((Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360, r, 1), n = parseInt(hex.slice(1), 16);
+      img.data[i] = n >> 16; img.data[i + 1] = n >> 8 & 255; img.data[i + 2] = n & 255; img.data[i + 3] = r > 0.985 ? Math.round((1 - r) / 0.015 * 255) : 255;
+    }
+    ctx.putImageData(img, 0, 0);
+    if (!l.b) l.b = 0.8;
+    const paint = () => {
+      const { h, s } = hex2hsv(l.color), a = h * Math.PI / 180, rr = s * size / 2;
+      knob.style.transform = `translate(${size / 2 + Math.cos(a) * rr}px, ${size / 2 + Math.sin(a) * rr}px)`;
+      knob.style.setProperty('--c', l.color);
+      const chip = $('#wChip', b); chip.style.setProperty('--c', l.color); chip.style.setProperty('--b', l.b);
+      $('#wHex', b).textContent = l.color; const br = $('#wBri', b); setRange(br);
+      syncLights();
+    };
+    const pick = e => {
+      const r = wheel.getBoundingClientRect(), dx = e.clientX - r.left - size / 2, dy = e.clientY - r.top - size / 2;
+      const s = Math.min(1, Math.hypot(dx, dy) / (size / 2)), h = (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360;
+      l.color = hsv2hex(h, s, 1); paint();
+    };
+    let down = false;
+    wheel.addEventListener('pointerdown', e => { down = true; wheel.setPointerCapture(e.pointerId); pick(e); });
+    wheel.addEventListener('pointermove', e => down && pick(e));
+    wheel.addEventListener('pointerup', () => down = false);
+    $('#wBri', b).addEventListener('input', e => { l.b = e.target.value / 100; paint(); });
+    paint();
+  }, { width: 248, align: 'start', focus: false, onClose: () => ledLog(k) });
+}
+const MACROS = [
+  { n: 'G32', d: 'Home, level gantry, home Z' },
+  { n: 'HEAT_SOAK', d: 'Heat the chamber', params: [['TEMP', 45], ['MINUTES', 15]] },
+  { n: 'LOAD_FILAMENT', d: 'Heat and load', params: [['TEMP', 250]] },
+  { n: 'UNLOAD_FILAMENT', d: 'Heat and unload', params: [['TEMP', 250]] },
+  { n: 'PARK', d: 'Park at rear center' },
+  { n: 'BED_MESH_CALIBRATE', d: 'Beacon rapid scan' },
+];
+
+VIEWS.dashboard = {
+  html() {
+    const locked = ['printing', 'preparing'].includes(S.state) || S.shutdown;
+    return `${S.shutdown ? '' : ''}<div class="dash"><div class="dash-grid">
+    <div class="dash-col">
+      <section class="card hero o-hero" id="hero" data-k="${esc(heroKey())}">${heroHTML()}</section>
+      <section class="card o-tool" id="toolCard">
+        <header class="card-h"><span class="card-t">Toolhead</span>${!S.homed ? '<span class="badge" data-tone="warning"><i></i>Not homed</span>' : ''}${S.qgl ? '<span class="badge"><span data-icon="Check" data-size="12"></span>Gantry level</span>' : ''}<span class="spacer"></span>
+          <button class="btn sm" data-act="homeall" ${locked || S.busy ? 'disabled' : ''}>${icon('House', 14)}Home all</button>
+          <button class="btn sm icon ghost" data-act="toolmenu" aria-label="More toolhead actions">${icon('Ellipsis', 16)}</button></header>
+        <div class="card-b" ${locked ? 'data-locked' : ''}>
+          <div class="posrow">${['x', 'y', 'z'].map(a => `<div class="pos" ${S.homed.includes(a) ? 'data-homed' : ''}><b>${a.toUpperCase()}</b><span class="v">${rollHTML(a)}</span></div>`).join('')}</div>
+          ${locked ? `<div class="lock" style="margin-top:12px">${icon(S.shutdown ? 'OctagonX' : 'Info', 16)}<span>${S.shutdown ? 'Restart the firmware to move the toolhead.' : 'Moves are locked while printing. Pause to jog the toolhead.'}</span></div>` : ''}
+          <div class="jog">
+            <div class="pad" role="group" aria-label="Move X and Y">
+              <i></i><button class="pb" data-jog="y,1" aria-label="Y plus">${icon('ChevronUp', 20)}</button><i></i>
+              <button class="pb" data-jog="x,-1" aria-label="X minus">${icon('ChevronLeft', 20)}</button>
+              <button class="pb home" data-act="homexy" aria-label="Home X and Y">XY</button>
+              <button class="pb" data-jog="x,1" aria-label="X plus">${icon('ChevronRight', 20)}</button>
+              <i></i><button class="pb" data-jog="y,-1" aria-label="Y minus">${icon('ChevronDown', 20)}</button><i></i>
+            </div>
+            <div class="zpill" role="group" aria-label="Move Z">
+              <button class="pb" data-jog="z,1" aria-label="Z up">${icon('ChevronUp', 20)}</button>
+              <button class="pb home" data-act="homez" aria-label="Home Z">Z</button>
+              <button class="pb" data-jog="z,-1" aria-label="Z down">${icon('ChevronDown', 20)}</button>
+            </div>
+            <div class="jog-side">
+              <span class="label">Step (mm)</span>
+              ${seg('jogStep', [0.1, 1, 10, 25, 50].map(v => ({ v, l: String(v) })), S.jogStep)}
+              <div class="jog-actions">
+                <button class="btn" data-act="qgl" ${S.busy ? 'disabled' : ''}>${icon('Layers', 16)}${S.busy === 'qgl' ? 'Leveling…' : 'Level gantry'}</button>
+                <button class="btn" data-act="motoroff">${icon('Power', 16)}Motors off</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="card o-extr">
+        <header class="card-h"><span class="card-t">Extruder</span><span class="spacer"></span></header>
+        <div class="card-b" style="display:grid;gap:12px">
+          <div id="exNote"></div>
+          <div class="ex-grid">
+            <div style="display:grid;gap:6px"><span class="label">Length</span>${seg('exLen', [1, 5, 10, 25, 50].map(v => ({ v, l: v + '' })), S.exLen)}</div>
+            <div style="display:grid;gap:6px"><span class="label">Speed (mm/s)</span>${seg('exSpd', [1, 2, 5, 10].map(v => ({ v, l: v + '' })), S.exSpd)}</div>
+          </div>
+          <div class="ex-actions"><button class="btn" data-act="retract">${icon('ArrowUp', 16)}Retract</button><button class="btn" data-act="extrude">${icon('ArrowDown', 16)}Extrude</button></div>
+          <div class="sect">
+            <div class="kv"><span class="muted">Pressure advance</span><span class="v num">${rollHTML('pa')}</span></div>
+            <div class="kv"><span class="muted">Smooth time</span><span class="v num">${rollHTML('pst')} s</span></div>
+          </div>
+        </div>
+      </section>
+    </div>
+    <div class="dash-col">
+      <section class="card o-temp">
+        <header class="card-h"><span class="card-t">Temperatures</span><span class="spacer"></span>
+          <button class="btn sm" data-act="presets">${icon('Flame', 14)}Presets</button>
+          <button class="btn sm icon ghost" data-act="cooldown" aria-label="Cool down">${icon('Power', 15)}</button></header>
+        <div class="card-b">
+          <div class="trow trow-h"><span>Heater</span><span style="text-align:right">Now</span><span style="text-align:right;padding-right:9px">Target</span><span class="hp" style="text-align:right">Power</span></div>
+          ${tempRow('extruder')}${tempRow('heater_bed')}${tempRow('chamber')}
+          <svg class="chart" id="tchart" role="img" aria-label="Temperature history, last 5 minutes"></svg>
+        </div>
+      </section>
+      <section class="card o-misc">
+        <header class="card-h"><span class="card-t">Fans and lights</span></header>
+        <div class="card-b" style="padding-top:0">
+          ${fanRow('fan', 'Part cooling', 'M106', true)}
+          ${fanRow('bed_fans', 'Bed fans', 'fan_generic', true)}
+          ${fanRow('hotend_fan', 'Hotend fan', 'automatic', false)}
+          <div class="sect" style="gap:0;padding-top:4px">
+            ${lightRow('sb_leds', 'Stealthburner', 'logo + nozzle')}
+            ${lightRow('led_strip', 'LED strip', 'WS2812B')}
+          </div>
+        </div>
+      </section>
+      <section class="card o-mac">
+        <header class="card-h"><span class="card-t">Macros</span></header>
+        <div class="card-b"><div class="macros">${MACROS.map((m, i) => `<button class="btn" data-macro="${i}" title="${esc(m.d)}">${m.n}${m.params ? icon('ChevronDown', 14) : ''}</button>`).join('')}</div></div>
+      </section>
+    </div></div></div>`;
+  },
+  rerender() {
+    const view = $('#view');
+    const hero = $('#hero');
+    if (!hero) return;
+    // Rebuild everything but keep the hero's identity: content crossfades inside it
+    const scroll = $('#scroll').scrollTop;
+    const k = heroKey();
+    if (hero.dataset.k !== k) {
+      hero.dataset.k = k;
+      const inner = hero.firstElementChild;
+      inner.style.transition = 'opacity .12s ease'; inner.style.opacity = '0';
+      setTimeout(() => { hero.innerHTML = heroHTML(); hydrateIcons(hero); const n = hero.firstElementChild; n.style.opacity = '0'; n.style.transition = 'opacity .28s ease'; update(); void n.offsetWidth; n.style.opacity = '1'; updateHeroSteps(); }, 120);
+    }
+    // Rebuild the other cards in place
+    const tmp = document.createElement('div'); tmp.innerHTML = this.html(); hydrateIcons(tmp);
+    for (const id of ['toolCard']) { const a = $('#' + id), b = $('#' + id, tmp); if (a && b) { a.innerHTML = b.innerHTML; } }
+    $$('.o-extr, .o-temp .card-h, .o-misc', view).forEach(() => {});
+    const misc = $('.o-misc', view), misc2 = $('.o-misc', tmp);
+    if (misc && misc2 && S.shutdown !== (misc._sd ?? false)) { misc.innerHTML = misc2.innerHTML; misc._sd = S.shutdown; $$('.range', misc).forEach(setRange); }
+    $$('.ttgt .field', view).forEach(f => f.disabled = S.shutdown);
+    this.bannerSync(view);
+    $('#scroll').scrollTop = scroll;
+  },
+  bannerSync(view) {
+    /* The hero card carries the shutdown message; no second banner */
+  },
+  mount(view) {
+    this.bannerSync(view);
+    updateHeroSteps();
+    view.addEventListener('click', e => {
+      const a = e.target.closest('[data-act]');
+      const jogb = e.target.closest('[data-jog]');
+      if (jogb) { const [ax, d] = jogb.dataset.jog.split(','); return jog(ax, +d); }
+      const mac = e.target.closest('[data-macro]');
+      if (mac) return runMacro(MACROS[+mac.dataset.macro], mac);
+      const wh = e.target.closest('[data-wheel]');
+      if (wh) return colorWheel(wh, wh.closest('[data-led]').dataset.led);
+      const sw = e.target.closest('.swatch:not(.custom)');
+      if (sw) {
+        const k = sw.closest('[data-led]').dataset.led, c = sw.dataset.c;
+        if (c === 'off') setLeds(k, null, 0); else setLeds(k, c, S.leds[k].b || 0.8);
+        ledLog(k); syncLights(); return;
+      }
+      if (!a) return;
+      const act = a.dataset.act;
+      const A = {
+        pause: pausePrint, resume: resumePrint, clear: clearJob,
+        cancel: () => openPop(a, (b, close) => {
+          b.innerHTML = `<div class="pop-title">Cancel this print?</div><div class="pop-text">${esc(short(S.job.file.name))} stops at ${Math.floor(S.job.progress * 100)}%. Heaters turn off. You can't resume it.</div>
+          <div class="pop-actions"><button class="btn ghost" data-x>Keep printing</button><button class="btn solid-danger" data-y>Cancel print</button></div>`;
+          $('[data-x]', b).onclick = close; $('[data-y]', b).onclick = () => { close(); cancelPrint(); };
+        }, { width: 300, align: 'start' }),
+        reprint: () => { const f = (S.job && S.job.file) || (S.lastPrint && S.lastPrint.file); if (S.state !== 'idle') S.state = 'idle'; startPrint(f); },
+        queue: () => { const q = S.queue.shift(); if (q) startPrint(q); },
+        jobmenu: () => menu(a, [
+          { label: 'Exclude object…', icon: 'CircleX', run: () => toast('Exclude object needs [exclude_object] in the slicer output', '', 'Info') },
+          { label: 'Pause at layer…', icon: 'Layers', run: () => toast('Pause queued for layer ' + (G.layer() + 10), '', 'Pause') },
+          '-',
+          { label: 'Open console', icon: 'SquareTerminal', run: () => location.hash = 'console' },
+        ]),
+        'speed-': () => { S.speed = clamp(S.speed - 5, 10, 200); log('cmd', `M220 S${S.speed}`); update(); },
+        'speed+': () => { S.speed = clamp(S.speed + 5, 10, 200); log('cmd', `M220 S${S.speed}`); update(); },
+        'flow-': () => { S.flow = clamp(S.flow - 1, 50, 150); log('cmd', `M221 S${S.flow}`); update(); },
+        'flow+': () => { S.flow = clamp(S.flow + 1, 50, 150); log('cmd', `M221 S${S.flow}`); update(); },
+        'z-': () => zAdjust(-1), 'z+': () => zAdjust(1),
+        zstep: () => menu(a, [0.005, 0.01, 0.025, 0.05].map(v => ({ label: `±${v} mm`, hint: v === S.zstep ? 'Current' : '', run: () => { S.zstep = v; a.textContent = '±' + v; } })).concat(['-',
+          { label: 'Save to probe', icon: 'Target', run: () => { log('cmd', 'Z_OFFSET_APPLY_PROBE'); log('info', `// probe: z_offset adjusted by ${S.zoff.toFixed(3)}. Run SAVE_CONFIG to keep it.`); S.mesh.unsaved = true; shell(); toast('Z offset stored. Save config to keep it.'); } },
+          { label: 'Reset offset', icon: 'RotateCcw', run: () => { S.zoff = 0; log('cmd', 'SET_GCODE_OFFSET Z=0 MOVE=1'); update(); } }]), { width: 220 }),
+        homeall: () => homeAxes('xyz'), homexy: () => homeAxes('xy'), homez: () => homeAxes('z'),
+        qgl: runQGL,
+        motoroff: () => { log('cmd', 'M84'); S.homed = ''; S.qgl = false; render(); toast('Motors off', '', 'Power'); },
+        toolmenu: () => menu(a, [
+          { label: 'Beacon auto calibrate', icon: 'Target', hint: 'BEACON_AUTO_CALIBRATE', run: beaconCal, disabled: ['printing', 'preparing'].includes(S.state) },
+          { label: 'Estimate backlash', icon: 'Activity', run: () => { if (S.homed.length < 3) return toast('Home all axes first', 'danger'); log('cmd', 'BEACON_ESTIMATE_BACKLASH'); setTimeout(() => log('info', '// Median distance moving up 2.01224, down 2.00986, delta 0.00238 over 20 samples'), 1400); toast('Measuring backlash…', '', 'Activity'); } },
+          { label: 'Query probe', icon: 'Crosshair', run: () => { log('cmd', 'QUERY_PROBE'); log('info', '// probe: open'); toast('Probe: open', '', 'Crosshair'); } },
+        ], { width: 280 }),
+        presets: () => menu(a, PRESETS.map(p => ({ label: p.n, hint: `${p.e}° / ${p.b}°`, icon: 'Flame', run: () => { setTarget('extruder', p.e); setTarget('heater_bed', p.b); toast(`Heating for ${p.n}`, '', 'Flame'); } }))
+          .concat(['-', { label: 'Cool down', icon: 'Power', run: () => { setTarget('extruder', 0); setTarget('heater_bed', 0); toast('Heaters off', '', 'Power'); } }]), { width: 230 }),
+        cooldown: () => { setTarget('extruder', 0); setTarget('heater_bed', 0); toast('Heaters off', '', 'Power'); },
+        retract: () => extrude(-1), extrude: () => extrude(1),
+        fwrestart: firmwareRestart,
+      };
+      A[act] && A[act]();
+    });
+    view.addEventListener('change', e => {
+      const t = e.target;
+      if (t.id && t.id.startsWith('tgt-')) setTarget(t.id.slice(4), t.value);
+      if (t.id && t.id.startsWith('fan-')) { const k = t.id.slice(4); log('cmd', k === 'fan' ? `M106 S${Math.round(S.fans[k] * 255)}` : `SET_FAN_SPEED FAN=${k} SPEED=${S.fans[k].toFixed(2)}`); }
+      if (t.dataset.bri !== undefined) ledLog(t.closest('[data-led]').dataset.led);
+    });
+    view.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id && e.target.id.startsWith('tgt-')) { setTarget(e.target.id.slice(4), e.target.value); e.target.blur(); } });
+    view.addEventListener('input', e => {
+      const t = e.target;
+      if (t.classList.contains('range')) setRange(t);
+      if (t.id && t.id.startsWith('fan-')) { S.fans[t.id.slice(4)] = t.value / 100; update(); }
+      if (t.dataset.bri !== undefined) { const k = t.closest('[data-led]').dataset.led; S.leds[k].b = t.value / 100; syncLights(); }
+    });
+    bindSegs(view, { jogStep: v => S.jogStep = +v, exLen: v => S.exLen = +v, exSpd: v => S.exSpd = +v });
+    $$('.range', view).forEach(setRange);
+    this.chartResize && this.chartResize.disconnect();
+    this.chartResize = new ResizeObserver(() => drawTempChart()); const c = $('#tchart'); c && this.chartResize.observe(c);
+    drawTempChart();
+  },
+  update(view) {
+    const m = $('#heroMeter > i', view); if (m && S.job) m.style.setProperty('--p', S.job.progress);
+    updateHeroSteps();
+    for (const k of ['fan', 'bed_fans', 'hotend_fan']) {
+      const s = $(`[data-fan="${k}"]`, view); if (!s) continue;
+      const v = S.fans[k]; s.style.setProperty('--spd', v > 0 ? (0.25 / v).toFixed(2) + 's' : '0s'); s.style.setProperty('--play', v > 0 ? 'running' : 'paused');
+      const fm = $(`[data-fanmeter="${k}"]`, view); fm && fm.style.setProperty('--p', v);
+      const r = $('#fan-' + k); if (r && document.activeElement !== r && +r.value !== Math.round(v * 100)) { r.value = Math.round(v * 100); setRange(r); }
+    }
+    for (const k of ['extruder', 'heater_bed']) { const inp = $('#tgt-' + k); if (inp && document.activeElement !== inp && +inp.value !== S.h[k].target) inp.value = S.h[k].target; }
+    const note = $('#exNote', view);
+    if (note) {
+      const cold = S.h.extruder.temp < 170, busyEx = ['printing', 'preparing'].includes(S.state) || S.shutdown;
+      const txt = busyEx ? 'Extruding is locked while the printer is busy.' : cold ? `Heat the hotend above 170 °C to extrude. It's at ${S.h.extruder.temp.toFixed(0)} °C.` : '';
+      if (note._t !== txt) { note._t = txt; note.innerHTML = txt ? `<div class="lock">${icon(cold && !busyEx ? 'Thermometer' : 'Info', 16)}<span>${txt}</span></div>` : ''; }
+      $$('[data-act="retract"],[data-act="extrude"]', view).forEach(b => b.disabled = !!txt);
+    }
+  },
+};
+function zAdjust(dir) {
+  S.zoff = +(S.zoff + dir * S.zstep).toFixed(3);
+  log('cmd', `SET_GCODE_OFFSET Z_ADJUST=${(dir * S.zstep).toFixed(3)} MOVE=1`); update();
+}
+function extrude(dir) {
+  log('cmd', `M83`); log('cmd', `G1 E${dir * S.exLen} F${S.exSpd * 60}`);
+  toast(`${dir > 0 ? 'Extruding' : 'Retracting'} ${S.exLen} mm`, '', dir > 0 ? 'ArrowDown' : 'ArrowUp');
+}
+function beaconCal() {
+  if (S.homed.length < 2) return toast('Home X and Y first', 'danger');
+  S.busy = 'beacon'; log('cmd', 'BEACON_AUTO_CALIBRATE'); toast('Calibrating Beacon…', '', 'Target'); render();
+  moveTo({ x: 175, y: 175, z: 5 }, 0.8);
+  setTimeout(() => { moveTo({ z: 0.02 }, 1.2); }, 900);
+  setTimeout(() => { S.homed = 'xyz'; moveTo({ z: 10 }, 0.8); log('info', '// Beacon calibrated at 175.000, 175.000 from 5.000 to -0.250, speed 5.00 mm/s, temp 41.86C'); log('info', '// Auto-calibration complete. Run SAVE_CONFIG to keep the model.'); S.mesh.unsaved = true; S.busy = null; render(); toast('Beacon calibrated', 'success'); }, 3200);
+}
+function ledLog(k) {
+  const l = S.leds[k], n = parseInt(l.color.slice(1), 16);
+  const ch = v => (v / 255 * l.b).toFixed(2);
+  log('cmd', `SET_LED LED=${k} RED=${ch(n >> 16)} GREEN=${ch(n >> 8 & 255)} BLUE=${ch(n & 255)}`);
+}
+function syncLights() {
+  for (const k of Object.keys(S.leds)) {
+    const el = $(`[data-led="${k}"]`); if (!el) continue; const l = S.leds[k];
+    const g = $('.led-chip', el); g.style.setProperty('--c', l.color); g.style.setProperty('--b', l.b);
+    $$('.swatch[data-c]', el).forEach(s => s.setAttribute('aria-pressed', s.dataset.c === 'off' ? l.b === 0 : (l.b > 0 && s.dataset.c === l.color)));
+    const cu = $('.swatch.custom', el); cu.setAttribute('aria-pressed', l.b > 0 && !LIGHT_SW.includes(l.color)); cu.style.setProperty('--cc', l.color);
+    $('[data-bv]', el).textContent = l.b ? Math.round(l.b * 100) + '%' : 'Off';
+    const r = $('[data-bri]', el); if (document.activeElement !== r) { r.value = Math.round(l.b * 100); setRange(r); }
+  }
+}
+function runMacro(m, btn) {
+  if (S.shutdown) return toast('Restart the firmware first', 'danger');
+  if (m.n === 'BED_MESH_CALIBRATE') return startScan();
+  if (m.n === 'G32') { log('cmd', 'G32'); return homeAxes('xyz', () => runQGL()); }
+  if (!m.params) { log('cmd', m.n); if (m.n === 'PARK') { if (S.homed.length < 3) return toast('Home all axes first', 'danger'); moveTo({ x: 175, y: 340, z: Math.max(S.pos.z, 30) }, 1); } toast(m.n + ' sent', '', 'Command'); return; }
+  openPop(btn, (b, close) => {
+    b.innerHTML = `<div class="pop-title mono" style="font-size:13px">${m.n}</div><div class="pop-text">${esc(m.d)}</div>
+      ${m.params.map(([p, v]) => `<label class="param"><code>${p}</code><input class="field" id="mp-${p}" value="${v}" inputmode="numeric"></label>`).join('')}
+      <div class="pop-actions"><button class="btn primary" data-send>${icon('CornerDownLeft', 15)}Send</button></div>`;
+    $('[data-send]', b).onclick = () => {
+      const args = m.params.map(([p]) => `${p}=${$('#mp-' + p, b).value}`).join(' ');
+      log('cmd', `${m.n} ${args}`); close();
+      if (m.n === 'HEAT_SOAK') setTarget('heater_bed', Math.max(S.h.heater_bed.target, 105), true);
+      if (m.n.endsWith('_FILAMENT')) setTarget('extruder', +$('#mp-TEMP', b)?.value || 250, true);
+      toast(m.n + ' sent', '', 'Command');
+    };
+  }, { width: 260 });
+}
+function bindSegs(view, handlers) {
+  view.addEventListener('click', e => {
+    const b = e.target.closest('.seg button'); if (!b) return;
+    const s = b.closest('.seg'); const h = handlers[s.dataset.seg]; if (!h) return;
+    setSeg(s, b.dataset.v); h(b.dataset.v);
+  });
+}
+
+/* Temperature chart */
+function drawTempChart() {
+  const svg = $('#tchart'); if (!svg) return;
+  const W = svg.clientWidth || 400, Hh = svg.clientHeight || 150;
+  const L = 28, R = 8, T = 8, B = 18, w = W - L - R, h = Hh - T - B;
+  const data = S.chart, t1 = Date.now(), t0 = t1 - 300e3;
+  const yMax = 300, X = t => L + (t - t0) / 300e3 * w, Y = v => T + h - v / yMax * h;
+  const line = k => data.map((d, i) => (i ? 'L' : 'M') + X(d.t).toFixed(1) + ' ' + Y(d[k]).toFixed(1)).join(' ');
+  const area = k => line(k) + ` L${X(data[data.length - 1].t).toFixed(1)} ${Y(0)} L${X(data[0].t).toFixed(1)} ${Y(0)} Z`;
+  const last = data[data.length - 1];
+  let g = '';
+  for (const v of [0, 100, 200, 300]) g += `<line class="grid" x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L - 6}" y="${Y(v) + 3}" text-anchor="end">${v}</text>`;
+  for (const m of [5, 4, 3, 2, 1, 0]) g += `<text x="${X(t1 - m * 60e3)}" y="${Hh - 4}" text-anchor="${m === 5 ? 'start' : m === 0 ? 'end' : 'middle'}">${m ? '−' + m + ' min' : 'now'}</text>`;
+  const tgt = (k, c) => last[k] > 0 ? `<line x1="${L}" x2="${W - R}" y1="${Y(last[k])}" y2="${Y(last[k])}" stroke="${c}" stroke-width="1" stroke-dasharray="2 4" opacity=".55"/>` : '';
+  svg.setAttribute('viewBox', `0 0 ${W} ${Hh}`);
+  svg.innerHTML = `<defs>
+    <linearGradient id="gE" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ff7b54" stop-opacity=".14"/><stop offset=".6" stop-color="#ff7b54" stop-opacity="0"/></linearGradient>
+    <linearGradient id="gB" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#50b8e7" stop-opacity=".16"/><stop offset="1" stop-color="#50b8e7" stop-opacity="0"/></linearGradient></defs>
+    ${g}${tgt('et', 'var(--heat-hotend)')}${tgt('bt', 'var(--heat-bed)')}
+    <path d="${area('e')}" fill="url(#gE)"/><path d="${area('b')}" fill="url(#gB)"/>
+    <path d="${line('c')}" fill="none" stroke="var(--heat-chamber)" stroke-width="1.3" opacity=".7"/>
+    <path d="${line('b')}" fill="none" stroke="var(--heat-bed)" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="${line('e')}" fill="none" stroke="var(--heat-hotend)" stroke-width="1.8" stroke-linejoin="round"/>
+    <circle cx="${X(last.t)}" cy="${Y(last.e)}" r="3.5" fill="var(--heat-hotend)" stroke="var(--surface)" stroke-width="2"/>
+    <circle cx="${X(last.t)}" cy="${Y(last.b)}" r="3.5" fill="var(--heat-bed)" stroke="var(--surface)" stroke-width="2"/>`;
+}
+
+/* =====================================================================
+   FILES
+   ===================================================================== */
+const F = { q: '', sort: 'recent', uploads: [] };
+function sortedFiles() {
+  let l = FILES.filter(f => f.name.toLowerCase().includes(F.q.toLowerCase()));
+  if (F.sort === 'name') l.sort((a, b) => a.name.localeCompare(b.name));
+  else if (F.sort === 'time') l.sort((a, b) => b.time - a.time);
+  else l.sort((a, b) => b.mod - a.mod);
+  return l;
+}
+function lastStatus(f) { const h = S.history.find(x => x.file === f); return h; }
+function fileRow(f) {
+  const h = lastStatus(f);
+  const st = h ? `<span class="dot-sep"></span>${h.status === 'completed' ? 'Printed' : h.status === 'cancelled' ? 'Cancelled' : 'Failed'} ${ago(h.end).toLowerCase()}` : '';
+  return `<button type="button" class="frow2" data-file="${esc(f.name)}">
+    <span class="thumb">${iso(f.shape, f.color)}</span>
+    <span style="min-width:0"><div class="fname">${esc(short(f.name))}</div><div class="fsub">${f.mat}<span class="dot-sep"></span>${f.lh.toFixed(2)} mm<span class="f-more"> · ${fmtDur(f.time, true)} · ${f.fil.toFixed(1)} m</span>${st}</div></span>
+    <span class="fcell">${fmtDur(f.time, true)}</span><span class="fcell">${f.fil.toFixed(1)} m</span><span class="fcell">${fmtSize(f.size)}</span><span class="fcell">${ago(f.mod)}</span>
+    <span class="btn sm icon ghost" data-fmenu aria-hidden="true">${icon('Ellipsis', 16)}</span></button>`;
+}
+function queueCard() {
+  if (!S.queue.length) return '';
+  const tot = S.queue.reduce((a, f) => a + f.time, 0);
+  return `<section class="card" id="queueCard"><header class="card-h"><span class="card-t">Up next</span><span class="badge">${S.queue.length}</span><span class="label" style="margin-left:4px">${fmtDur(tot, true)} total</span><span class="spacer"></span>
+    <button class="btn sm primary" data-q="start" ${['printing', 'paused', 'preparing'].includes(S.state) || S.shutdown ? 'disabled' : ''}>${icon('Play', 14)}Start queue</button></header>
+    <div class="card-b" style="padding-top:0">${S.queue.map((f, i) => `<div class="qrow"><span class="qn">${i + 1}</span><span class="thumb">${iso(f.shape, f.color)}</span><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(short(f.name))}</span><span class="fcell">${fmtDur(f.time, true)}</span><button class="btn sm icon ghost" data-q="rm" data-i="${i}" aria-label="Remove from queue">${icon('X', 15)}</button></div>`).join('')}</div></section>`;
+}
+VIEWS.files = {
+  html() {
+    return `<div class="files">
+      <div class="toolbar">
+        <label class="search"><span data-icon="Search"></span><span class="sr">Search files</span><input class="field" id="fq" placeholder="Search G-code files" value="${esc(F.q)}"></label>
+        ${seg('fsort', [{ v: 'recent', l: 'Recent' }, { v: 'name', l: 'Name' }, { v: 'time', l: 'Print time' }], F.sort)}
+        <label class="btn" style="cursor:pointer">${icon('Upload', 16)}Upload<input type="file" accept=".gcode,.gco,.g" id="fup" hidden></label>
+      </div>
+      <div id="qwrap">${queueCard()}</div>
+      <section class="card"><header class="card-h"><span class="card-t">G-code files</span><span class="label" id="fcount"></span></header>
+        <div class="card-b" style="padding:0 0 8px">
+          <div class="frow2 fhead" aria-hidden="true"><span></span><span>Name</span><span>Print time</span><span>Filament</span><span>Size</span><span>Modified</span><span></span></div>
+          <div class="flist" id="flist"></div></div></section></div>`;
+  },
+  rerender() { const q = $('#qwrap'); if (q) { q.innerHTML = queueCard(); hydrateIcons(q); } this.list(); },
+  list() {
+    const l = sortedFiles(), el = $('#flist'); if (!el) return;
+    el.innerHTML = F.uploads.map(u => `<div class="frow2" style="cursor:default"><span class="thumb">${iso('file', '#6c6c70')}</span><span style="min-width:0"><div class="fname">${esc(short(u.name))}</div><div class="meter upload-meter"><i style="--p:${u.p}"></i></div></span><span class="fcell">Uploading</span><span class="fcell"></span><span class="fcell">${fmtSize(u.size)}</span><span class="fcell"></span><span></span></div>`).join('')
+      + (l.length ? l.map(fileRow).join('') : `<div class="empty">No files match “${esc(F.q)}”.</div>`);
+    $('#fcount').textContent = `${l.length} of ${FILES.length}`;
+  },
+  mount(view) {
+    this.list();
+    $('#fq').addEventListener('input', e => { F.q = e.target.value; this.list(); });
+    bindSegs(view, { fsort: v => { F.sort = v; this.list(); } });
+    $('#fup').addEventListener('change', e => {
+      const file = e.target.files[0]; if (!file) return;
+      const u = { name: file.name.endsWith('.gcode') ? file.name : file.name + '.gcode', size: file.size || 3e6, p: 0 };
+      F.uploads.push(u); this.list();
+      const tick = () => {
+        u.p = Math.min(1, u.p + 0.18); const m = $$('#flist .upload-meter > i')[F.uploads.indexOf(u)]; m && m.style.setProperty('--p', u.p);
+        if (u.p < 1) return setTimeout(tick, 220);
+        setTimeout(() => {
+          F.uploads.splice(F.uploads.indexOf(u), 1);
+          FILES.unshift({ name: u.name, mat: 'PETG', color: '#9d9da1', shape: 'file', time: 3600, fil: 8, g: 24, size: u.size, lh: 0.2, height: 10, temps: [245, 80], slicer: 'Unknown', mod: Date.now(), layers: 50 });
+          this.list(); shell(); toast(`Uploaded ${short(u.name)}`, 'success', 'Upload');
+        }, 350);
+      };
+      setTimeout(tick, 150); e.target.value = '';
+    });
+    view.addEventListener('click', e => {
+      const q = e.target.closest('[data-q]');
+      if (q) { if (q.dataset.q === 'start') { const f = S.queue.shift(); startPrint(f); location.hash = 'dashboard'; } else { S.queue.splice(+q.dataset.i, 1); this.rerender(); } return; }
+      const row = e.target.closest('[data-file]'); if (!row) return;
+      const f = FILES.find(x => x.name === row.dataset.file);
+      if (e.target.closest('[data-fmenu]')) return fileMenu(row, f);
+      fileSheet(row, f);
+    });
+    view.addEventListener('contextmenu', e => { const row = e.target.closest('[data-file]'); if (!row) return; e.preventDefault(); fileMenu(row, FILES.find(x => x.name === row.dataset.file)); });
+  },
+};
+const busyPrinter = () => ['printing', 'paused', 'preparing'].includes(S.state) || S.shutdown;
+function fileMenu(row, f) {
+  menu($('[data-fmenu]', row) || row, [
+    { label: 'Print', icon: 'Play', disabled: busyPrinter(), run: () => printWithFly(row, f) },
+    { label: 'Add to queue', icon: 'ListPlus', run: () => { S.queue.push({ ...f, qid: Math.random() }); VIEWS.files.rerender(); toast('Added to queue', '', 'ListPlus'); } },
+    { label: 'Preheat', icon: 'Flame', hint: `${f.temps[0]}° / ${f.temps[1]}°`, disabled: S.shutdown, run: () => { setTarget('extruder', f.temps[0]); setTarget('heater_bed', f.temps[1]); toast('Preheating', '', 'Flame'); } },
+    '-',
+    { label: 'Rename', icon: 'Pencil', run: () => fileSheet(row, f, 'rename') },
+    { label: 'Delete', icon: 'Trash2', tone: 'danger', run: () => fileSheet(row, f, 'delete') },
+  ], { width: 240 });
+}
+function fileSheet(row, f, mode) {
+  openPop(row, (b, close) => {
+    const draw = () => {
+      if (mode === 'delete') {
+        b.innerHTML = `<div class="pop-title">Delete ${esc(short(f.name))}?</div><div class="pop-text">The file is removed from the printer. This can't be undone.</div>
+          <div class="pop-actions"><button class="btn ghost" data-x>Keep file</button><button class="btn solid-danger" data-y>Delete</button></div>`;
+        $('[data-x]', b).onclick = () => { mode = null; draw(); };
+        $('[data-y]', b).onclick = () => {
+          close(); row.style.opacity = '0'; row.style.transform = 'scale(.98)';
+          setTimeout(() => { FILES.splice(FILES.indexOf(f), 1); VIEWS.files.list(); shell(); toast('File deleted', '', 'Trash2'); }, 260);
+        };
+        return;
+      }
+      if (mode === 'rename') {
+        b.innerHTML = `<div class="pop-title">Rename file</div><input class="field" id="fren" value="${esc(f.name)}">
+          <div class="pop-actions"><button class="btn ghost" data-x>Cancel</button><button class="btn primary" data-y>Rename</button></div>`;
+        const inp = $('#fren', b); setTimeout(() => { inp.focus(); inp.setSelectionRange(0, f.name.length - 6); }, 40);
+        const ok = () => { const v = inp.value.trim(); if (v) { f.name = /\.gcode$/i.test(v) ? v : v + '.gcode'; f.mod = Date.now(); } close(); VIEWS.files.list(); toast('Renamed', '', 'Pencil'); };
+        $('[data-x]', b).onclick = () => { mode = null; draw(); }; $('[data-y]', b).onclick = ok;
+        inp.addEventListener('keydown', e => e.key === 'Enter' && ok());
+        return;
+      }
+      const busy = busyPrinter();
+      b.innerHTML = `<div class="fdetail">
+        <div class="thumb big" data-thumb>${iso(f.shape, f.color)}</div>
+        <div style="display:grid;gap:4px"><div class="pop-title" style="font-size:15px;word-break:break-word">${esc(short(f.name))}</div>
+          <div class="hero-sub">${f.mat}<span class="dot-sep"></span>${f.lh.toFixed(2)} mm layers<span class="dot-sep"></span>${esc(f.slicer)}</div></div>
+        <dl class="dl">
+          <div><dt>Print time</dt><dd>${fmtDur(f.time, true)}</dd></div>
+          <div><dt>Filament</dt><dd>${f.fil.toFixed(2)} m · ${f.g.toFixed(1)} g</dd></div>
+          <div><dt>First layer</dt><dd>${f.temps[0]} ° / ${f.temps[1]} °</dd></div>
+          <div><dt>Object height</dt><dd>${f.height.toFixed(1)} mm</dd></div>
+          <div><dt>Size</dt><dd>${fmtSize(f.size)}</dd></div>
+          <div><dt>Modified</dt><dd>${ago(f.mod)}</dd></div>
+        </dl>
+        ${busy ? `<div class="lock">${icon('Info', 16)}<span>${S.shutdown ? 'Restart the firmware to print.' : 'The printer is busy. Add this file to the queue.'}</span></div>` : ''}
+        <div class="pop-actions" style="justify-content:stretch">
+          <button class="btn primary" data-p style="flex:1" ${busy ? 'disabled' : ''}>${icon('Play', 16)}Print</button>
+          <button class="btn" data-qa>${icon('ListPlus', 16)}Queue</button>
+          <button class="btn" data-pre ${S.shutdown ? 'disabled' : ''}>${icon('Flame', 16)}Preheat</button>
+          <button class="btn icon ghost" data-more aria-label="More file actions">${icon('Ellipsis', 18)}</button>
+        </div></div>`;
+      $('[data-p]', b).onclick = () => { const th = $('[data-thumb]', b); printWithFly(th, f); };
+      $('[data-qa]', b).onclick = () => { S.queue.push({ ...f, qid: Math.random() }); close(); VIEWS.files.rerender(); toast('Added to queue', '', 'ListPlus'); };
+      $('[data-pre]', b).onclick = () => { setTarget('extruder', f.temps[0]); setTarget('heater_bed', f.temps[1]); close(); toast('Preheating', '', 'Flame'); };
+      $('[data-more]', b).onclick = () => {
+        const pa = $('.pop-actions', b);
+        pa.innerHTML = `<button class="btn" data-ren>${icon('Pencil', 16)}Rename</button><button class="btn" data-dl>${icon('Download', 16)}Download</button><button class="btn danger" data-del>${icon('Trash2', 16)}Delete</button><button class="btn ghost" data-back>Back</button>`;
+        $('[data-ren]', b).onclick = () => { mode = 'rename'; draw(); };
+        $('[data-del]', b).onclick = () => { mode = 'delete'; draw(); };
+        $('[data-dl]', b).onclick = () => toast('Downloads are off in this demo', '', 'Info');
+        $('[data-back]', b).onclick = () => draw();
+      };
+    };
+    draw();
+  }, { width: 360, align: 'start', focus: false, force: true });
+}
+/* The thumbnail flies from the file to the print card */
+function printWithFly(fromEl, f) {
+  const src = (fromEl.matches('[data-thumb], .thumb') ? fromEl : $('.thumb', fromEl)) || fromEl;
+  const r0 = src.getBoundingClientRect();
+  closePop();
+  startPrint(f);
+  if (S.state !== 'preparing') return;
+  if (reduceMotion) { location.hash = 'dashboard'; return; }
+  const ghost = document.createElement('div');
+  ghost.className = 'fly thumb';
+  ghost.innerHTML = iso(f.shape, f.color);
+  Object.assign(ghost.style, { left: r0.left + 'px', top: r0.top + 'px', width: r0.width + 'px', height: r0.height + 'px' });
+  document.body.append(ghost);
+  location.hash = 'dashboard';
+  setTimeout(() => {
+    const hero = $('#hero'), dst = $('#hero [data-thumb]');
+    if (!hero || !dst) { ghost.remove(); return; }
+    // The print card skips its entrance so the thumbnail lands where it will rest
+    hero.style.transition = 'none'; hero.style.transform = 'none'; hero.style.opacity = '1';
+    dst.style.opacity = '0';
+    const r1 = dst.getBoundingClientRect();
+    ghost.style.transform = `translate(${r1.left - r0.left}px, ${r1.top - r0.top}px) scale(${r1.width / r0.width}, ${r1.height / r0.height})`;
+    setTimeout(() => {
+      dst.style.transition = 'opacity .15s ease'; dst.style.opacity = '1';
+      ghost.style.transition = 'transform var(--d-smooth) var(--e-smooth), opacity .2s ease'; ghost.style.opacity = '0';
+      hero.style.transition = ''; hero.style.transform = ''; hero.style.opacity = '';
+      setTimeout(() => ghost.remove(), 240);
+    }, 620);
+  }, 170);
+}
+
+/* =====================================================================
+   CONSOLE
+   ===================================================================== */
+const C = { hideTemps: true, hist: [], hi: -1, acIdx: 0, lastT: null };
+function lnHTML(l) {
+  const ts = l.at.toLocaleTimeString([], { hour12: false });
+  const rep = l.k !== 'cmd' && ts === C.lastT; C.lastT = ts;
+  const m = /^(\/\/|!!) ?/.exec(l.t);
+  const body = m ? `<span class="sl">${m[1]}</span> ${esc(l.t.slice(m[0].length))}` : esc(l.t);
+  return `<div class="ln" data-k="${l.k}" ${rep ? 'data-rep' : ''}><time>${ts}</time><span class="t">${body}</span></div>`;
+}
+const isTempLine = l => /^(ok )?T0?:|^B:/.test(l.t);
+function appendLog(l) {
+  const el = $('#log'); if (!el || (C.hideTemps && isTempLine(l))) return;
+  const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+  el.insertAdjacentHTML('beforeend', lnHTML(l));
+  if (atBottom) el.scrollTop = el.scrollHeight;
+}
+VIEWS.console = {
+  fill: true,
+  html() {
+    return `<section class="card con"><header class="card-h"><span class="card-t">Console</span><span class="spacer"></span>
+      <label class="toggle-row" style="font-size:12.5px;color:var(--text);gap:8px">Hide temperatures ${toggle('hideTemps', C.hideTemps)}</label>
+      <button class="btn sm ghost" data-c="clear">${icon('Trash2', 14)}Clear</button></header>
+      <div class="card-b">
+        <div class="log" id="log" role="log" aria-live="polite"></div>
+        <div class="chips">${['G28', 'M114', 'M105', 'QUERY_PROBE', 'BEACON_QUERY', 'QUAD_GANTRY_LEVEL', 'BED_MESH_CALIBRATE', 'STATUS', 'HELP'].map(c => `<button class="chip" data-chip="${c}">${c}</button>`).join('')}</div>
+        <form class="cin" id="cform" autocomplete="off"><label class="sr" for="cinput">G-code command</label>
+          <input class="field" id="cinput" placeholder="Send G-code   ·   Tab to complete   ·   ↑ for history" spellcheck="false" autocapitalize="characters">
+          <button class="btn primary icon" aria-label="Send">${icon('CornerDownLeft', 17)}</button></form>
+      </div></section>`;
+  },
+  rerender() { },
+  fillLog() {
+    const el = $('#log'); C.lastT = null;
+    el.innerHTML = S.console.filter(l => !(C.hideTemps && isTempLine(l))).map(lnHTML).join('');
+    el.scrollTop = el.scrollHeight;
+  },
+  mount(view) {
+    const el = $('#log');
+    this.fillLog();
+    const inp = $('#cinput');
+    $('#cform').addEventListener('submit', e => { e.preventDefault(); closePop(); const v = inp.value.trim(); if (!v) return; C.hist.unshift(v); C.hi = -1; inp.value = ''; execCmd(v); });
+    view.addEventListener('click', e => {
+      const chip = e.target.closest('[data-chip]'); if (chip) { execCmd(chip.dataset.chip); return; }
+      const t = e.target.closest('[data-c="clear"]'); if (t) { el.innerHTML = ''; return; }
+      const tg = e.target.closest('#hideTemps'); if (tg) { C.hideTemps = !C.hideTemps; tg.setAttribute('aria-checked', C.hideTemps); this.fillLog(); return; }
+      const cmd = e.target.closest('.ln[data-k="cmd"] .t'); if (cmd) { inp.value = cmd.textContent.trim(); inp.focus(); }
+    });
+    inp.addEventListener('input', () => acOpen(inp));
+    inp.addEventListener('keydown', e => {
+      const ac = curPop && curPop.ac;
+      if (ac && ['ArrowDown', 'ArrowUp'].includes(e.key)) { e.preventDefault(); C.acIdx = clamp(C.acIdx + (e.key === 'ArrowDown' ? 1 : -1), 0, ac.length - 1); acPaint(); return; }
+      if (ac && (e.key === 'Tab' || (e.key === 'Enter' && inp.value.trim().split(/\s/).length === 1 && ac[C.acIdx] && ac[C.acIdx][0] !== inp.value.trim().toUpperCase()))) { e.preventDefault(); inp.value = ac[C.acIdx][0] + ' '; closePop(); return; }
+      if (e.key === 'Tab') { e.preventDefault(); return; }
+      if (!ac && e.key === 'ArrowUp') { e.preventDefault(); C.hi = Math.min(C.hi + 1, C.hist.length - 1); if (C.hist[C.hi]) inp.value = C.hist[C.hi]; }
+      if (!ac && e.key === 'ArrowDown') { e.preventDefault(); C.hi = Math.max(C.hi - 1, -1); inp.value = C.hi >= 0 ? C.hist[C.hi] : ''; }
+    });
+  },
+};
+function acOpen(inp) {
+  const v = inp.value.trim().toUpperCase();
+  if (!v || v.includes(' ')) { if (curPop && curPop.ac) closePop(); return; }
+  const list = COMMANDS.filter(c => c[0].startsWith(v)).slice(0, 7);
+  if (!list.length) { if (curPop && curPop.ac) closePop(); return; }
+  C.acIdx = 0;
+  if (!(curPop && curPop.ac)) {
+    openPop(inp, (b) => { b.classList.add('ac'); }, { menu: true, width: Math.min(420, inp.offsetWidth), align: 'start', above: true, sheet: false, focus: false, force: true });
+  }
+  curPop.ac = list; acPaint();
+}
+function acPaint() {
+  if (!curPop || !curPop.ac) return;
+  const b = $('.pop-body', curPop.wrap);
+  b.innerHTML = curPop.ac.map((c, i) => `<button type="button" class="mi" role="option" aria-selected="${i === C.acIdx}" data-ac="${c[0]}"><span>${c[0]}</span><span class="hint">${esc(c[1])}</span></button>`).join('');
+  b.onclick = e => { const m = e.target.closest('[data-ac]'); if (!m) return; const inp = $('#cinput'); inp.value = m.dataset.ac + ' '; closePop(); inp.focus(); };
+}
+function param(args, key) { const m = args.find(a => a.startsWith(key + '=')); return m ? m.slice(key.length + 1) : null; }
+function execCmd(raw) {
+  const line = raw.trim(); const up = line.toUpperCase(); const [c, ...args] = up.split(/\s+/);
+  // Immediate replies land right under their command; slow ones (a probe run) arrive later
+  const respond = (t, k = 'info', d = 0) => d ? setTimeout(() => log(k, t), d) : log(k, t);
+  if (c !== 'G28' && c !== 'G32' && c !== 'QUAD_GANTRY_LEVEL' && c !== 'BED_MESH_CALIBRATE' && c !== 'M112' && c !== 'BEACON_AUTO_CALIBRATE') log('cmd', line);
+  if (S.shutdown && !['FIRMWARE_RESTART', 'RESTART', 'STATUS', 'HELP'].includes(c)) { respond('!! Printer is shutdown', 'err'); return; }
+  const num = (k) => { const a = args.find(x => x.startsWith(k)); return a ? parseFloat(a.slice(k.length)) : null; };
+  switch (c) {
+    case 'G28': homeAxes(args.length ? args.join('').toLowerCase().replace(/[^xyz]/g, '') || 'xyz' : 'xyz'); break;
+    case 'G32': log('cmd', 'G32'); homeAxes('xyz', runQGL); break;
+    case 'M114': respond(`X:${S.pos.x.toFixed(6)} Y:${S.pos.y.toFixed(6)} Z:${S.pos.z.toFixed(6)} E:0.000000`); break;
+    case 'M105': respond(`ok T0:${S.h.extruder.temp.toFixed(1)} /${S.h.extruder.target.toFixed(1)} B:${S.h.heater_bed.temp.toFixed(1)} /${S.h.heater_bed.target.toFixed(1)}`, 'info'); if (C.hideTemps) respond('// Temperature report hidden by the filter', 'info', 90); break;
+    case 'M104': case 'M109': setTarget('extruder', num('S') || 0, true); break;
+    case 'M140': case 'M190': setTarget('heater_bed', num('S') || 0, true); break;
+    case 'M106': S.fans.fan = clamp((num('S') ?? 255) / 255, 0, 1); break;
+    case 'M107': S.fans.fan = 0; break;
+    case 'M220': S.speed = clamp(num('S') || 100, 10, 200); break;
+    case 'M221': S.flow = clamp(num('S') || 100, 50, 150); break;
+    case 'M84': case 'M18': S.homed = ''; S.qgl = false; render(); break;
+    case 'M112': emergencyStop(); break;
+    case 'G90': case 'G91': case 'M83': case 'M82': break;
+    case 'G0': case 'G1': {
+      const m = {}; for (const a of ['X', 'Y', 'Z']) { const v = num(a); if (v != null) m[a.toLowerCase()] = v; }
+      const need = Object.keys(m).filter(a => !S.homed.includes(a));
+      if (need.length) respond(`!! Must home axis first: ${S.pos.x.toFixed(3)} ${S.pos.y.toFixed(3)} ${S.pos.z.toFixed(3)} [0.000]`, 'err');
+      else moveTo(m, 0.6);
+      break;
+    }
+    case 'QUAD_GANTRY_LEVEL': runQGL(); break;
+    case 'BED_MESH_CALIBRATE': startScan(param(args, 'PROFILE') ? line.split(/PROFILE=/i)[1].split(/\s/)[0] : 'default'); break;
+    case 'BED_MESH_CLEAR': S.mesh.active = null; respond('// Mesh cleared'); break;
+    case 'BED_MESH_PROFILE': {
+      const ld = line.match(/LOAD=(\S+)/i), rm = line.match(/REMOVE=(\S+)/i), sv = line.match(/SAVE=(\S+)/i);
+      if (ld) { if (S.mesh.profiles[ld[1]]) { S.mesh.active = ld[1]; respond(`// Mesh profile "${ld[1]}" loaded`); } else respond(`!! bed_mesh: Unknown profile [${ld[1]}]`, 'err'); }
+      else if (rm) { delete S.mesh.profiles[rm[1]]; if (S.mesh.active === rm[1]) S.mesh.active = null; S.mesh.unsaved = true; respond(`// Profile [${rm[1]}] removed. Run SAVE_CONFIG to keep this change.`); }
+      else if (sv && S.mesh.active) { S.mesh.profiles[sv[1]] = S.mesh.profiles[S.mesh.active].map(r => r.slice()); S.mesh.active = sv[1]; S.mesh.unsaved = true; respond(`// Profile [${sv[1]}] saved. Run SAVE_CONFIG to keep it.`); }
+      else respond('!! BED_MESH_PROFILE needs LOAD, SAVE or REMOVE', 'err');
+      shell(); break;
+    }
+    case 'BEACON_AUTO_CALIBRATE': beaconCal(); break;
+    case 'BEACON_QUERY': respond(`// Last reading: ${(S.pos.z + 1.9 + Math.random() * 0.004).toFixed(5)} mm, coil temp 41.9 °C`); break;
+    case 'BEACON_CALIBRATE': respond('// Manual calibration opens the paper test. Use BEACON_AUTO_CALIBRATE for contact calibration.'); break;
+    case 'BEACON_ESTIMATE_BACKLASH': respond('// Median distance moving up 2.01224, down 2.00986, delta 0.00238 over 20 samples', 'info', 1200); break;
+    case 'QUERY_PROBE': respond('// probe: open'); break;
+    case 'SET_HEATER_TEMPERATURE': {
+      const h = (param(args, 'HEATER') || '').toLowerCase(); const t = +param(args, 'TARGET') || 0;
+      if (S.h[h] && S.h[h].target !== null) setTarget(h, t, true); else respond(`!! Unknown heater "${h}"`, 'err'); break;
+    }
+    case 'SET_FAN_SPEED': { const f = (param(args, 'FAN') || '').toLowerCase(); if (f in S.fans && f !== 'hotend_fan') S.fans[f] = clamp(+param(args, 'SPEED') || 0, 0, 1); else respond(`!! Unknown fan "${f}"`, 'err'); break; }
+    case 'SET_LED': { const l = (param(args, 'LED') || '').toLowerCase(); if (!S.leds[l]) { respond(`!! Unknown LED "${l}"`, 'err'); break; } const r = +param(args, 'RED') || 0, g = +param(args, 'GREEN') || 0, bl = +param(args, 'BLUE') || 0; const mx = Math.max(r, g, bl); const hx = v => Math.round(mx ? v / mx * 255 : 0).toString(16).padStart(2, '0'); setLeds(l, mx ? '#' + hx(r) + hx(g) + hx(bl) : null, mx); break; }
+    case 'SET_GCODE_OFFSET': { const za = param(args, 'Z_ADJUST'), z = param(args, 'Z'); if (za != null) S.zoff = +(S.zoff + +za).toFixed(3); else if (z != null) S.zoff = +z; respond(`// Z offset: ${S.zoff.toFixed(3)}`); break; }
+    case 'Z_OFFSET_APPLY_PROBE': respond(`// probe: z_offset adjusted by ${S.zoff.toFixed(3)}. The SAVE_CONFIG command will update the printer config file and restart the printer.`); S.mesh.unsaved = true; shell(); break;
+    case 'SET_PRESSURE_ADVANCE': { const a = param(args, 'ADVANCE'), st = param(args, 'SMOOTH_TIME'); if (a != null) S.pa = +a; if (st != null) S.pst = +st; respond(`// pressure_advance: ${S.pa.toFixed(6)} pressure_advance_smooth_time: ${S.pst.toFixed(6)}`); break; }
+    case 'SAVE_CONFIG': S.mesh.unsaved = false; respond('// Saving config and restarting Klipper'); S.busy = 'restart'; render(); setTimeout(() => { S.busy = null; log('ok', '// Klipper state: Ready'); render(); }, 1600); break;
+    case 'PAUSE': pausePrint(); break;
+    case 'RESUME': resumePrint(); break;
+    case 'CANCEL_PRINT': cancelPrint(); break;
+    case 'STATUS': respond(S.shutdown ? '// Klipper state: Shutdown' : '// Klipper state: Ready'); break;
+    case 'FIRMWARE_RESTART': case 'RESTART': if (S.shutdown) firmwareRestart(); else respond('// Klipper state: Ready', 'ok', 900); break;
+    case 'HELP': respond(COMMANDS.map(c => `${c[0].padEnd(26)}${c[1]}`).join('\n')); break;
+    case 'HEAT_SOAK': case 'LOAD_FILAMENT': case 'UNLOAD_FILAMENT': case 'PARK': respond(`// ${c} running`); break;
+    default: respond(`!! Unknown command:"${c}"`, 'err');
+  }
+  update();
+}
+
+/* =====================================================================
+   HEIGHTMAP
+   ===================================================================== */
+const HM = { yaw: -0.65, pitch: 0.95, mode: '3d', probed: false, scaleZ: true, flat: false, tip: null };
+const SCALE = [[-1, [63, 125, 240]], [-0.5, [121, 166, 245]], [0, [217, 217, 222]], [0.5, [245, 167, 111]], [1, [239, 90, 60]]];
+function colorAt(t) {
+  t = clamp(t, -1, 1);
+  for (let i = 1; i < SCALE.length; i++) if (t <= SCALE[i][0]) {
+    const [a, ca] = SCALE[i - 1], [b, cb] = SCALE[i], k = (t - a) / (b - a);
+    return ca.map((v, j) => v + (cb[j] - v) * k);
+  }
+  return SCALE[SCALE.length - 1][1];
+}
+function meshStats(m) {
+  let mn = 1e9, mx = -1e9; m.forEach(r => r.forEach(v => { mn = Math.min(mn, v); mx = Math.max(mx, v); }));
+  return { min: mn, max: mx, range: mx - mn };
+}
+const activeMesh = () => S.mesh.active ? S.mesh.profiles[S.mesh.active] : null;
+const fmtZ = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(3);
+VIEWS.heightmap = {
+  html() {
+    const m = activeMesh(), st = m ? meshStats(m) : null;
+    const lim = st ? Math.max(Math.abs(st.min), Math.abs(st.max)) : 0.1;
+    const notHomed = S.homed.length < 3;
+    return `<div class="hm"><div class="hm-grid">
+      <section class="card">
+        <header class="card-h"><span class="card-t">Bed mesh</span>${m ? `<span class="badge">${esc(S.mesh.active)}</span>` : '<span class="badge" data-tone="warning"><i></i>No mesh loaded</span>'}${S.mesh.unsaved ? '<span class="badge" data-tone="warning"><i></i>Unsaved</span>' : ''}<span class="spacer"></span>
+          ${seg('hmMode', [{ v: '3d', l: '3D' }, { v: 'top', l: 'Top' }], HM.mode)}</header>
+        <div class="hm-opts">
+          <label class="toggle-row">Probed points ${toggle('hmProbed', HM.probed)}</label>
+          <label class="toggle-row">Scale to range ${toggle('hmScale', HM.scaleZ)}</label>
+          <label class="toggle-row">Flat reference ${toggle('hmFlat', HM.flat)}</label>
+        </div>
+        <div class="viz" id="viz"><canvas id="hmc"></canvas>
+          <div class="legend"><div class="bar" style="background:linear-gradient(to bottom, rgb(239,90,60), rgb(245,167,111), rgb(217,217,222), rgb(121,166,245), rgb(63,125,240))"></div>
+            <div class="ticks"><span>${fmtZ(lim)}</span><span>0</span><span>${fmtZ(-lim)}</span></div></div>
+          <div class="viz-hint" id="vizHint">${HM.mode === '3d' ? 'Drag sideways to rotate' : 'Point at a cell for its height'}</div>
+        </div>
+      </section>
+      <div style="display:grid;gap:12px">
+        <section class="card"><header class="card-h"><span class="card-t">Range</span></header>
+          <div class="card-b" style="display:grid;gap:12px">
+            <div class="bigstat"><span class="v num">${st ? st.range.toFixed(3) : '—'}</span><span class="u">mm</span></div>
+            <div class="mini-stats"><div><span class="label">Max</span><b>${st ? fmtZ(st.max) : '—'}</b></div><div><span class="label">Min</span><b>${st ? fmtZ(st.min) : '—'}</b></div><div><span class="label">Points</span><b>25 × 25</b></div></div>
+            ${S.scan ? `<div style="display:grid;gap:6px"><span class="label">Scanning with Beacon…</span><div class="meter"><i id="scanMeter" style="--p:0"></i></div></div>` : ''}
+            ${notHomed && !S.scan ? `<div class="lock">${icon('Info', 16)}<span>Home all axes before scanning.</span></div>` : ''}
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              ${notHomed ? `<button class="btn" data-hm="home" ${S.busy || S.shutdown ? 'disabled' : ''}>${icon('House', 16)}Home all</button>` : ''}
+              <button class="btn primary" data-hm="scan" style="flex:1" ${notHomed || S.busy || S.shutdown || busyPrinter() ? 'disabled' : ''}>${icon('ScanLine', 16)}${S.scan ? 'Scanning…' : 'Scan mesh'}</button>
+              <button class="btn" data-hm="clear" ${!m || S.scan ? 'disabled' : ''}>Clear</button>
+            </div>
+            ${S.mesh.unsaved ? `<button class="btn" data-hm="save">${icon('Download', 16)}Save config and restart</button>` : ''}
+          </div></section>
+        <section class="card"><header class="card-h"><span class="card-t">Profiles</span><span class="spacer"></span><button class="btn sm ghost" data-hm="saveas" ${!m ? 'disabled' : ''}>${icon('Plus', 14)}Save as</button></header>
+          <div class="card-b" style="padding-top:0">${Object.keys(S.mesh.profiles).map(p => { const s = meshStats(S.mesh.profiles[p]); return `<div class="prow"><span class="n">${esc(p)}</span><small class="num">${s.range.toFixed(3)} mm</small>${S.mesh.active === p ? '<span class="badge" data-tone="accent">Loaded</span>' : `<button class="btn sm" data-hm="load" data-p="${esc(p)}">Load</button>`}<button class="btn sm icon ghost" data-hm="pmenu" data-p="${esc(p)}" aria-label="Profile actions">${icon('Ellipsis', 16)}</button></div>`; }).join('') || '<div class="empty">No saved profiles</div>'}</div></section>
+      </div></div></div>`;
+  },
+  rerender() { const st = $('#scroll').scrollTop; this.mount(freshView()); $('#scroll').scrollTop = st; },
+  mount(view) {
+    const cv = $('#hmc'), viz = $('#viz');
+    const resize = () => { const r = viz.getBoundingClientRect(), d = devicePixelRatio || 1; cv.width = r.width * d; cv.height = r.height * d; drawMesh(); };
+    this.ro && this.ro.disconnect(); this.ro = new ResizeObserver(resize); this.ro.observe(viz);
+    let drag = null;
+    viz.addEventListener('pointerdown', e => {
+      if (HM.mode !== '3d') { const r = viz.getBoundingClientRect(); HM.tip = [e.clientX - r.left, e.clientY - r.top]; drawMesh(); return; } drag = { x: e.clientX, y: e.clientY, yaw: HM.yaw, pitch: HM.pitch, vx: 0, t: performance.now() }; viz.setPointerCapture(e.pointerId); HM.inertia = 0; });
+    viz.addEventListener('pointermove', e => {
+      if (drag) {
+        const nt = performance.now(); const ny = drag.yaw + (e.clientX - drag.x) * 0.008;
+        drag.vx = (ny - HM.yaw) / Math.max(1, nt - drag.t) * 16; drag.t = nt;
+        HM.yaw = ny; HM.pitch = clamp(drag.pitch - (e.clientY - drag.y) * 0.006, 0.35, 1.45); drawMesh(); return;
+      }
+      if (HM.mode === 'top') { const r = viz.getBoundingClientRect(); HM.tip = [e.clientX - r.left, e.clientY - r.top]; drawMesh(); }
+    });
+    viz.addEventListener('pointerup', () => { if (drag) { HM.inertia = drag.vx; drag = null; requestAnimationFrame(inertia); } });
+    viz.addEventListener('pointerleave', e => { if (e.pointerType === 'touch') return; if (HM.tip) { HM.tip = null; drawMesh(); } });
+    const inertia = () => { if (Math.abs(HM.inertia) < 0.0008 || reduceMotion) return; HM.yaw += HM.inertia; HM.inertia *= 0.93; drawMesh(); requestAnimationFrame(inertia); };
+    bindSegs(view, { hmMode: v => { HM.mode = v; HM.tip = null; $('#vizHint').textContent = v === '3d' ? 'Drag sideways to rotate' : 'Point at a cell for its height'; drawMesh(); } });
+    view.addEventListener('click', e => {
+      const tg = e.target.closest('.toggle');
+      if (tg) { const k = { hmProbed: 'probed', hmScale: 'scaleZ', hmFlat: 'flat' }[tg.id]; HM[k] = !HM[k]; tg.setAttribute('aria-checked', HM[k]); drawMesh(); return; }
+      const b = e.target.closest('[data-hm]'); if (!b) return;
+      const p = b.dataset.p;
+      ({
+        scan: () => startScan(S.mesh.active && S.mesh.active !== 'default' ? S.mesh.active : 'default'),
+        home: () => homeAxes('xyz', () => route === 'heightmap' && this.rerender()),
+        clear: () => { log('cmd', 'BED_MESH_CLEAR'); S.mesh.active = null; this.rerender(); },
+        load: () => { log('cmd', `BED_MESH_PROFILE LOAD=${p}`); S.mesh.active = p; this.rerender(); toast(`Loaded "${p}"`, '', 'Grid3x3'); },
+        save: () => execCmd('SAVE_CONFIG'),
+        saveas: () => openPop(b, (body, close) => {
+          body.innerHTML = `<div class="pop-title">Save mesh as profile</div><input class="field" id="pname" placeholder="ASA-105C" value="">
+            <div class="pop-actions"><button class="btn ghost" data-x>Cancel</button><button class="btn primary" data-y>Save</button></div>`;
+          const ok = () => { const v = $('#pname', body).value.trim().replace(/\s+/g, '_'); if (!v) return; close(); execCmd(`BED_MESH_PROFILE SAVE=${v}`); this.rerender(); };
+          $('[data-x]', body).onclick = close; $('[data-y]', body).onclick = ok; $('#pname', body).addEventListener('keydown', e => e.key === 'Enter' && ok());
+        }, { width: 280, align: 'end' }),
+        pmenu: () => menu(b, [
+          { label: 'Load', icon: 'Grid3x3', disabled: S.mesh.active === p, run: () => { log('cmd', `BED_MESH_PROFILE LOAD=${p}`); S.mesh.active = p; this.rerender(); } },
+          { label: 'Remove', icon: 'Trash2', tone: 'danger', run: () => { execCmd(`BED_MESH_PROFILE REMOVE=${p}`); this.rerender(); toast(`Removed "${p}". Save config to keep it.`, '', 'Trash2'); } },
+        ], { width: 200 }),
+      })[b.dataset.hm]?.();
+    });
+    resize();
+  },
+  update() {
+    if (S.scan) { const m = $('#scanMeter'); m && m.style.setProperty('--p', S.scan.t); }
+    if (S.scan && !this.raf) {
+      const loop = () => { if (!S.scan || route !== 'heightmap') { this.raf = 0; return; } drawMesh(); this.raf = requestAnimationFrame(loop); };
+      this.raf = requestAnimationFrame(loop);
+    }
+  },
+};
+function drawMesh() {
+  const cv = $('#hmc'); if (!cv) return;
+  const ctx = cv.getContext('2d'), d = devicePixelRatio || 1, W = cv.width / d, Hh = cv.height / d;
+  ctx.setTransform(d, 0, 0, d, 0, 0); ctx.clearRect(0, 0, W, Hh);
+  let m = activeMesh();
+  const N = 25;
+  const scanRows = S.scan ? Math.floor(clamp(S.scan.t, 0, 1) * N) : N;
+  const st = m ? meshStats(m) : { min: -0.05, max: 0.05 };
+  const lim = Math.max(Math.abs(st.min), Math.abs(st.max), 0.02);
+  const val = (i, j) => (!m || j >= scanRows) ? 0 : m[j][i];
+  const tone = (i, j) => (!m || j >= scanRows) ? null : m[j][i] / lim;
+  const css = (rgb, k = 1, a = 1) => `rgba(${rgb.map(v => Math.round(clamp(v * k, 0, 255))).join(',')},${a})`;
+  if (HM.mode === 'top') {
+    const pad = 28, size = Math.min(W - 100, Hh - pad * 2), x0 = (W - 60 - size) / 2, y0 = (Hh - size) / 2, cs = size / N;
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const t = tone(i, j); ctx.fillStyle = t === null ? 'rgba(255,255,255,.04)' : css(colorAt(t));
+      ctx.fillRect(x0 + i * cs + .5, y0 + (N - 1 - j) * cs + .5, cs - 1, cs - 1);
+    }
+    ctx.fillStyle = '#6c6c70'; ctx.font = '10px ' + getComputedStyle(document.body).fontFamily;
+    ctx.textAlign = 'left'; ctx.fillText('0', x0, y0 + size + 14); ctx.textAlign = 'right'; ctx.fillText('350 mm', x0 + size, y0 + size + 14);
+    ctx.textAlign = 'right'; ctx.fillText('350', x0 - 6, y0 + 8);
+    if (HM.tip && m) {
+      const i = Math.floor((HM.tip[0] - x0) / cs), j = N - 1 - Math.floor((HM.tip[1] - y0) / cs);
+      let tipEl = $('#vizTip');
+      if (i >= 0 && i < N && j >= 0 && j < N) {
+        if (!tipEl) { tipEl = document.createElement('div'); tipEl.id = 'vizTip'; tipEl.className = 'viz-tip'; $('#viz').append(tipEl); }
+        tipEl.textContent = `X ${Math.round(25 + i * 300 / (N - 1))} · Y ${Math.round(25 + j * 300 / (N - 1))} · ${fmtZ(m[j][i])} mm`;
+        tipEl.style.left = (x0 + (i + .5) * cs) + 'px'; tipEl.style.top = (y0 + (N - 1 - j) * cs) + 'px';
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.strokeRect(x0 + i * cs + .5, y0 + (N - 1 - j) * cs + .5, cs - 1, cs - 1);
+      } else tipEl && tipEl.remove();
+    } else { const t = $('#vizTip'); t && t.remove(); }
+    if (S.scan) { const p = S.pos; ctx.fillStyle = '#3b82f6'; ctx.beginPath(); ctx.arc(x0 + (p.x - 25) / 300 * (size - cs) + cs / 2, y0 + size - ((p.y - 25) / 300 * (size - cs) + cs / 2), 6, 0, 7); ctx.fill(); }
+    return;
+  }
+  const t = $('#vizTip'); t && t.remove();
+  const cy = Math.cos(HM.yaw), sy = Math.sin(HM.yaw), sp = Math.sin(HM.pitch), cp = Math.cos(HM.pitch);
+  const s = Math.min((W - 80) / 520, Hh / 430);
+  const zs = HM.scaleZ ? 38 / lim : 38 / 0.5;
+  const ox = (W - 60) / 2, oy = Hh / 2 + 10;
+  // [screen x, screen y, depth toward the camera]: pitch 0 looks straight down, so depth mixes Y and Z
+  const P = (X, Y, Z) => { const xr = X * cy - Y * sy, yr = X * sy + Y * cy; return [ox + xr * s, oy + yr * s * cp - Z * zs * s * sp, yr * sp + Z * zs * cp]; };
+  const g = (i, j) => [(i / (N - 1) - .5) * 300, -(j / (N - 1) - .5) * 300];
+  // bed plate
+  const plate = [[-175, -175], [175, -175], [175, 175], [-175, 175]].map(([x, y]) => P(x, y, -lim * 1.4 * (HM.scaleZ ? 1 : 0.2)));
+  ctx.beginPath(); plate.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath();
+  ctx.fillStyle = 'rgba(255,255,255,.035)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.1)'; ctx.lineWidth = 1; ctx.stroke();
+  const quads = [];
+  for (let j = 0; j < N - 1; j++) for (let i = 0; i < N - 1; i++) {
+    const c = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([a, b]) => { const [x, y] = g(a, b); return P(x, y, val(a, b)); });
+    const z = [val(i, j), val(i + 1, j), val(i + 1, j + 1), val(i, j + 1)];
+    const tn = tone(i, j);
+    const nx = (z[0] - z[1] + z[3] - z[2]) * zs, ny = (z[3] - z[0] + z[2] - z[1]) * zs;
+    const light = clamp(0.82 + (nx * 0.6 - ny * 0.4) * 0.08, 0.6, 1.08);
+    quads.push({ c, d: (c[0][2] + c[1][2] + c[2][2] + c[3][2]) / 4, tn, light });
+    // Flat reference: a translucent Z=0 plane, depth-sorted with the mesh so the
+    // scan shows above it where it is high and through it where it is low
+    if (HM.flat && m) {
+      const pc = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([a, b]) => { const [x, y] = g(a, b); return P(x, y, 0); });
+      quads.push({ c: pc, d: (pc[0][2] + pc[1][2] + pc[2][2] + pc[3][2]) / 4 + 1e-6, plane: true });
+    }
+  }
+  quads.sort((a, b) => a.d - b.d);
+  for (const q of quads) {
+    ctx.beginPath(); q.c.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath();
+    if (q.plane) { ctx.fillStyle = 'rgba(160,200,255,.2)'; ctx.fill(); ctx.strokeStyle = 'rgba(160,200,255,.1)'; ctx.lineWidth = .5; ctx.stroke(); continue; }
+    ctx.fillStyle = q.tn === null ? 'rgba(255,255,255,.05)' : css(colorAt(q.tn), q.light);
+    ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,.18)'; ctx.lineWidth = .6; ctx.stroke();
+  }
+  if (HM.flat && m) {
+    const e = [[-150, -150], [150, -150], [150, 150], [-150, 150]].map(([x, y]) => P(x, y, 0));
+    ctx.beginPath(); e.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath();
+    ctx.strokeStyle = 'rgba(160,200,255,.55)'; ctx.lineWidth = 1.2; ctx.setLineDash([4, 4]); ctx.stroke(); ctx.setLineDash([]);
+  }
+  if (HM.probed && m) {
+    ctx.fillStyle = 'rgba(255,255,255,.85)';
+    for (let j = 0; j < Math.min(scanRows, N); j += 3) for (let i = 0; i < N; i += 3) { const [x, y] = g(i, j); const p = P(x, y, val(i, j)); ctx.beginPath(); ctx.arc(p[0], p[1], 1.8, 0, 7); ctx.fill(); }
+  }
+  // axis labels
+  ctx.fillStyle = '#6c6c70'; ctx.font = '11px ' + getComputedStyle(document.body).fontFamily; ctx.textAlign = 'center';
+  const lx = P(0, 205, 0), ly = P(-205, 0, 0);
+  ctx.fillText('X', lx[0], lx[1]); ctx.fillText('Y', ly[0], ly[1]);
+  if (S.scan) {
+    const p = S.pos, q = P((p.x - 25) / 300 * 300 - 150, -((p.y - 25) / 300 * 300 - 150), lim * 1.8);
+    ctx.fillStyle = '#3b82f6'; ctx.beginPath(); ctx.arc(q[0], q[1], 6, 0, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(59,130,246,.4)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(q[0], q[1], 11, 0, 7); ctx.stroke();
+  }
+}
+
+/* =====================================================================
+   HISTORY
+   ===================================================================== */
+const HI = { filter: 'all', hot: -1 };
+VIEWS.history = {
+  html() {
+    const done = S.history.filter(h => h.status === 'completed');
+    const total = S.history.reduce((a, h) => a + h.dur, 0), fil = S.history.reduce((a, h) => a + h.fil, 0);
+    const longest = Math.max(...S.history.map(h => h.dur));
+    const list = S.history.filter(h => HI.filter === 'all' || h.status === HI.filter || (HI.filter === 'cancelled' && h.status === 'error'));
+    return `<div class="hist">
+      <div class="tiles">
+        <section class="card tile"><span class="label">Print time</span><span class="v">${Math.round(total / 3600)}<small>h</small></span></section>
+        <section class="card tile"><span class="label">Filament used</span><span class="v">${fil >= 1000 ? (fil / 1000).toFixed(2) : Math.round(fil)}<small>${fil >= 1000 ? 'km' : 'm'}</small></span></section>
+        <section class="card tile"><span class="label">Jobs</span><span class="v">${S.history.length}<small>${Math.round(done.length / S.history.length * 100)}% done</small></span></section>
+        <section class="card tile"><span class="label">Longest print</span><span class="v">${fmtDur(longest, true)}</span></section>
+      </div>
+      <div class="hist-two">
+        <section class="card"><header class="card-h"><span class="card-t">Print hours, last 14 days</span><span class="spacer"></span><span class="label" id="barVal" style="padding-right:6px"></span></header>
+          <div class="card-b"><svg class="bars" id="bars" role="img" aria-label="Print hours per day for the last 14 days"></svg></div></section>
+        <section class="card"><header class="card-h"><span class="card-t">Maintenance</span></header>
+          <div class="card-b" style="padding-top:0">${S.maint.map((m, i) => { const left = m.every - m.used, p = clamp(m.used / m.every, 0, 1); const tone = left <= 0 ? 'danger' : left < m.every * 0.15 ? 'warning' : ''; return `<div class="mrow"><div class="mrow-h"><span class="n">${esc(m.name)}</span><small>${left <= 0 ? 'Overdue' : `Due in ${Math.round(left)} h`}</small><button class="btn sm" data-mt="${i}">${icon('Check', 14)}Done</button></div><div class="meter" ${tone ? `data-tone="${tone}"` : ''}><i style="--p:${p}"></i></div></div>`; }).join('')}</div></section>
+      </div>
+      <section class="card"><header class="card-h"><span class="card-t">Jobs</span><span class="spacer"></span>
+        ${seg('hfilter', [{ v: 'all', l: 'All' }, { v: 'completed', l: 'Completed' }, { v: 'cancelled', l: 'Stopped' }], HI.filter)}</header>
+        <div class="card-b" style="padding:0 0 8px"><div class="jrow fhead" aria-hidden="true"><span></span><span>File</span><span>Status</span><span>Duration</span><span>Filament</span><span>Finished</span></div>
+        ${list.map(h => `<button type="button" class="jrow" data-job="${h.id}"><span class="thumb">${iso(h.file.shape, h.file.color)}</span>
+          <span style="min-width:0"><div class="fname">${esc(short(h.file.name))}</div><div class="fsub jsub">${statusBadge(h.status)}<span>${fmtDur(h.dur, true)}</span><span class="dot-sep"></span><span>${ago(h.end)}</span></div></span>
+          <span class="fcell">${statusBadge(h.status)}</span><span class="fcell">${fmtDur(h.dur, true)}</span><span class="fcell">${h.fil.toFixed(1)} m</span><span class="fcell">${ago(h.end)}</span></button>`).join('')}</div></section>
+    </div>`;
+  },
+  rerender() { const st = $('#scroll').scrollTop; this.mount(freshView()); $('#scroll').scrollTop = st; },
+  mount(view) {
+    bindSegs(view, { hfilter: v => { HI.filter = v; this.rerender(); } });
+    view.addEventListener('click', e => {
+      const mt = e.target.closest('[data-mt]'); if (mt) { S.maint[+mt.dataset.mt].used = 0; toast('Marked as done', 'success'); this.rerender(); return; }
+      const r = e.target.closest('[data-job]'); if (!r) return;
+      const h = S.history.find(x => String(x.id) === r.dataset.job);
+      openPop(r, (b, close) => {
+        b.innerHTML = `<div class="fdetail"><div class="thumb big">${iso(h.file.shape, h.file.color)}</div>
+          <div style="display:grid;gap:6px"><div class="pop-title" style="word-break:break-word">${esc(short(h.file.name))}</div><div>${statusBadge(h.status)}</div></div>
+          <dl class="dl"><div><dt>Duration</dt><dd>${fmtDur(h.dur, true)}</dd></div><div><dt>Estimated</dt><dd>${fmtDur(h.file.time, true)}</dd></div>
+          <div><dt>Filament</dt><dd>${h.fil.toFixed(2)} m</dd></div><div><dt>Finished</dt><dd>${new Date(h.end).toLocaleDateString([], { month: 'short', day: 'numeric' })}, ${clock(new Date(h.end))}</dd></div></dl>
+          <div class="pop-actions" style="justify-content:stretch"><button class="btn primary" style="flex:1" data-rp ${busyPrinter() ? 'disabled' : ''}>${icon('RotateCcw', 16)}Reprint</button><button class="btn" data-q>${icon('ListPlus', 16)}Queue</button></div></div>`;
+        $('[data-rp]', b).onclick = () => printWithFly($('.thumb', b), h.file);
+        $('[data-q]', b).onclick = () => { S.queue.push({ ...h.file, qid: Math.random() }); close(); toast('Added to queue', '', 'ListPlus'); };
+      }, { width: 340, align: 'start', focus: false });
+    });
+    const svg = $('#bars');
+    const draw = () => {
+      const W = svg.clientWidth || 500, Hh = 180, L = 26, B = 20, T = 8, w = W - L - 4, h = Hh - T - B;
+      const days = []; const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+      for (let i = 13; i >= 0; i--) { const s = t0.getTime() - i * D; days.push({ s, h: S.history.filter(x => x.end >= s && x.end < s + D).reduce((a, x) => a + x.dur / 3600, 0) }); }
+      const mx = Math.max(6, Math.ceil(Math.max(...days.map(d => d.h)) / 2) * 2); const bw = w / 14;
+      let g = '';
+      for (let v = 0; v <= mx; v += mx / 2) g += `<line x1="${L}" x2="${W - 4}" y1="${T + h - v / mx * h}" y2="${T + h - v / mx * h}" stroke="var(--line-faint)"/><text x="${L - 6}" y="${T + h - v / mx * h + 3}" text-anchor="end">${v}h</text>`;
+      days.forEach((d, i) => {
+        const bh = Math.max(d.h ? 2 : 0, d.h / mx * h), x = L + i * bw + bw * 0.18;
+        g += `<rect class="b" x="${x}" y="${T + h - bh}" width="${bw * 0.64}" height="${bh}" rx="3" ${HI.hot === i ? 'data-hot' : ''}/>`;
+        g += `<rect class="hit" x="${L + i * bw}" y="${T}" width="${bw}" height="${h}" data-bi="${i}"/>`;
+        if (i % 2 === 1 || W > 560) g += `<text x="${L + i * bw + bw / 2}" y="${Hh - 4}" text-anchor="middle">${new Date(d.s).getDate()}</text>`;
+      });
+      svg.setAttribute('viewBox', `0 0 ${W} ${Hh}`); svg.innerHTML = g; svg._days = days;
+    };
+    svg.addEventListener('pointermove', e => { const r = e.target.closest('[data-bi]'); const i = r ? +r.dataset.bi : -1; if (i === HI.hot) return; HI.hot = i; draw(); const d = svg._days[i]; $('#barVal').textContent = d ? `${new Date(d.s).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })} · ${d.h.toFixed(1)} h` : ''; });
+    svg.addEventListener('pointerleave', () => { HI.hot = -1; draw(); $('#barVal').textContent = ''; });
+    this.ro && this.ro.disconnect(); this.ro = new ResizeObserver(draw); this.ro.observe(svg);
+    draw();
+  },
+};
+function statusBadge(s) {
+  const m = { completed: ['success', 'Completed'], cancelled: ['', 'Cancelled'], error: ['danger', 'Error'] }[s];
+  return `<span class="badge" ${m[0] ? `data-tone="${m[0]}"` : ''}><i></i>${m[1]}</span>`;
+}
+
+/* =====================================================================
+   Global controls
+   ===================================================================== */
+$('#estop').addEventListener('click', e => {
+  const a = e.currentTarget;
+  if (S.shutdown) return openPop(a, (b, close) => {
+    b.innerHTML = `<div class="pop-title">Klipper is shut down</div><div class="pop-text">Restart the firmware to bring the printer back.</div><div class="pop-actions"><button class="btn primary" data-y>${icon('RefreshCw', 15)}Firmware restart</button></div>`;
+    $('[data-y]', b).onclick = () => { close(); firmwareRestart(); };
+  }, { width: 280, align: 'end' });
+  openPop(a, (b, close) => {
+    b.innerHTML = `<div class="pop-title">Emergency stop?</div><div class="pop-text">Klipper halts every motor and heater at once${S.job && busyPrinter() ? ' and the current print is lost' : ''}. You'll need a firmware restart afterwards.</div>
+      <div class="pop-actions"><button class="btn ghost" data-x>Cancel</button><button class="btn solid-danger" data-y>${icon('OctagonX', 15)}Stop now</button></div>`;
+    $('[data-x]', b).onclick = close; $('[data-y]', b).onclick = () => { close(); emergencyStop(); toast('Emergency stop sent', 'danger'); };
+  }, { width: 300, align: 'end' });
+});
+$('#simBtn').addEventListener('click', e => {
+  const a = e.currentTarget;
+  openPop(a, (b, close) => {
+    b.innerHTML = `<div class="pop-title">Simulation speed</div><div class="pop-text">How fast print time passes in this demo. Heaters ramp at up to 4× real speed.</div>
+      ${seg('simts', [1, 20, 100, 500].map(v => ({ v, l: '×' + v })), S.ts, 'style="width:100%"')}`;
+    b.addEventListener('click', ev => { const btn = ev.target.closest('.seg button'); if (!btn) return; setSeg(btn.parentElement, btn.dataset.v); S.ts = +btn.dataset.v; $('#simLbl').textContent = '×' + S.ts; });
+  }, { width: 280, align: 'end' });
+});
+$('#saveCfg').addEventListener('click', () => execCmd('SAVE_CONFIG'));
+
+/* =====================================================================
+   Boot
+   ===================================================================== */
+function boot() {
+  hydrateIcons(document);
+  buildNav();
+  const h = location.hash.slice(1);
+  go(ROUTES.some(r => r.id === h) ? h : 'dashboard', true);
+  shell();
+  setInterval(simStep, 100);
+  setInterval(update, 250);
+  setInterval(() => {
+    S.chart.push({ t: Date.now(), e: S.h.extruder.temp, b: S.h.heater_bed.temp, c: S.h.chamber.temp, et: S.h.extruder.target, bt: S.h.heater_bed.target });
+    while (S.chart.length && S.chart[0].t < Date.now() - 300e3) S.chart.shift();
+    if (route === 'dashboard') drawTempChart();
+  }, 1000);
+  addEventListener('resize', () => placeNavInd(true));
+}
+if (window.lucide) boot(); else addEventListener('load', boot);
+</script>
