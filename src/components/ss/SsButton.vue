@@ -30,7 +30,7 @@
  */
 import Vue from 'vue'
 import { Component, Prop } from 'vue-property-decorator'
-import SsIcon, { IconNode } from '@/components/ss/SsIcon.vue'
+import SsIcon, { SsIconSource } from '@/components/ss/SsIcon.vue'
 import SsSpinner from '@/components/ss/SsSpinner.vue'
 
 export type SsButtonVariant = 'default' | 'primary' | 'danger' | 'solid-danger' | 'ghost'
@@ -39,8 +39,8 @@ export type SsButtonVariant = 'default' | 'primary' | 'danger' | 'solid-danger' 
 export default class SsButton extends Vue {
     @Prop({ type: String, default: 'default' }) declare readonly variant: SsButtonVariant
     @Prop({ type: String, default: 'md' }) declare readonly size: 'md' | 'sm'
-    @Prop({ type: Array, default: null }) declare readonly icon: IconNode | null
-    @Prop({ type: Array, default: null }) declare readonly iconRight: IconNode | null
+    @Prop({ type: [Array, String], default: null }) declare readonly icon: SsIconSource | null
+    @Prop({ type: [Array, String], default: null }) declare readonly iconRight: SsIconSource | null
     @Prop({ type: Boolean, default: false }) declare readonly iconOnly: boolean
     /** Text for the button; for icon-only buttons it becomes the accessible name and tooltip. */
     @Prop({ type: String, default: '' }) declare readonly label: string

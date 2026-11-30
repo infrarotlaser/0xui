@@ -1597,7 +1597,17 @@
         "Expand": "Expand {title}",
         "Increase": "Increase {label}",
         "Off": "Off",
-        "Reset": "Reset to default"
+        "Reset": "Reset to default",
+        "Shell": {
+            "CancelUpload": "Cancel upload",
+            "HideNavigation": "Hide navigation",
+            "MainNavigation": "Main navigation",
+            "More": "More",
+            "PowerMenu": "Power and services",
+            "SaveConfig": "Save config",
+            "ShowNavigation": "Show navigation",
+            "SwitchPrinter": "Switch printer"
+        }
     },
     "Timelapse": {
         "AllFiles": "All",

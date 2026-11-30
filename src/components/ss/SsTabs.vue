@@ -28,14 +28,14 @@
 /** Tabs with an underline that slides to the selected tab. v-model: `value` / `input`. */
 import Vue from 'vue'
 import { Component, Prop, Watch } from 'vue-property-decorator'
-import SsIcon, { IconNode } from '@/components/ss/SsIcon.vue'
+import SsIcon, { SsIconSource } from '@/components/ss/SsIcon.vue'
 
 export interface SsTab {
     value: string
     label?: string
     /** Accessible name and tooltip, needed when a tab shows only an icon. */
     title?: string
-    icon?: IconNode
+    icon?: SsIconSource
     badge?: string | number | null
     badgeActive?: boolean
 }

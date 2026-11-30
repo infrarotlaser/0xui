@@ -50,13 +50,13 @@
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import { ChevronDown } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
-import SsIcon, { IconNode } from '@/components/ss/SsIcon.vue'
+import SsIcon, { SsIconSource } from '@/components/ss/SsIcon.vue'
 
 let uid = 0
 
 @Component({ components: { SsIcon } })
 export default class SsPanel extends Mixins(BaseMixin) {
-    @Prop({ type: Array, default: null }) declare readonly icon: IconNode | null
+    @Prop({ type: [Array, String], default: null }) declare readonly icon: SsIconSource | null
     @Prop({ type: String, required: true, default: '' }) declare readonly title: string
     @Prop({ type: Boolean, default: false }) declare readonly collapsible: boolean
     @Prop({ type: String, required: true }) declare readonly cardClass: string

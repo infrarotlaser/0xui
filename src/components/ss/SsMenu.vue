@@ -50,12 +50,12 @@ import Vue from 'vue'
 import { Component, Prop } from 'vue-property-decorator'
 import { Check } from 'lucide'
 import SsPopover from '@/components/ss/SsPopover.vue'
-import SsIcon, { IconNode } from '@/components/ss/SsIcon.vue'
+import SsIcon, { SsIconSource } from '@/components/ss/SsIcon.vue'
 import type { PopoverAlign } from '@/components/ss/utils/placement'
 
 export interface SsMenuItem {
     label?: string
-    icon?: IconNode
+    icon?: SsIconSource
     hint?: string
     tooltip?: string
     tone?: 'danger'

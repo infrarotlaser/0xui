@@ -1,13 +1,13 @@
 <template>
     <v-app :style="cssVars">
         <template v-if="socketIsConnected && guiIsReady">
-            <the-sidebar />
-            <the-topbar />
-            <v-main id="content" :style="mainStyle">
-                <v-container id="page-container" fluid :class="containerClasses">
-                    <router-view />
-                </v-container>
-            </v-main>
+            <the-stage-shell>
+                <v-main id="content">
+                    <v-container id="page-container" fluid :class="containerClasses">
+                        <router-view />
+                    </v-container>
+                </v-main>
+            </the-stage-shell>
             <the-service-worker />
             <the-update-dialog />
             <the-editor />
@@ -26,10 +26,9 @@
 
 <script lang="ts">
 import Component from 'vue-class-component'
-import TheSidebar from '@/components/TheSidebar.vue'
 import BaseMixin from '@/components/mixins/base'
 import ThemeMixin from './components/mixins/theme'
-import TheTopbar from '@/components/TheTopbar.vue'
+import TheStageShell from '@/components/shell/TheStageShell.vue'
 import { Mixins, Watch } from 'vue-property-decorator'
 import TheUpdateDialog from '@/components/TheUpdateDialog.vue'
 import TheConnectingDialog from '@/components/TheConnectingDialog.vue'
@@ -54,8 +53,7 @@ import { AppRoute } from '@/routes'
         TheSelectPrinterDialog,
         TheConnectingDialog,
         TheUpdateDialog,
-        TheTopbar,
-        TheSidebar,
+        TheStageShell,
         TheFullscreenUpload,
         TheUploadSnackbar,
         TheManualProbeDialog,
@@ -70,29 +68,6 @@ export default class App extends Mixins(BaseMixin, ThemeMixin) {
         if (this.isPrinterPowerOff) title = this.$t('App.Titles.PrinterOff')
 
         return title
-    }
-
-    get naviDrawer(): boolean {
-        return this.$store.state.naviDrawer
-    }
-
-    get navigationStyle() {
-        return this.$store.state.gui.uiSettings.navigationStyle
-    }
-
-    get mainStyle() {
-        // Stageshow: the page is the ground, so no background image (see docs/redesign/PLAN.md, appearance)
-        const style: Record<string, string> = {
-            paddingLeft: '0',
-        }
-
-        // overwrite padding left for the sidebar
-        if (this.naviDrawer && !this.$vuetify.breakpoint.mdAndDown) {
-            if (this.navigationStyle === 'iconsAndText') style.paddingLeft = '220px'
-            if (this.navigationStyle === 'iconsOnly') style.paddingLeft = '56px'
-        }
-
-        return style
     }
 
     get customStylesheet() {
@@ -390,7 +365,6 @@ export default class App extends Mixins(BaseMixin, ThemeMixin) {
 @import './assets/styles/fonts.css';
 @import './assets/styles/toastr.css';
 @import './assets/styles/page.css';
-@import './assets/styles/sidebar.css';
 @import './assets/styles/utils.css';
 @import './assets/styles/updateManager.css';
 @import './assets/styles/stageshow/tokens.css';
@@ -405,6 +379,11 @@ export default class App extends Mixins(BaseMixin, ThemeMixin) {
     background-attachment: fixed;
     background-size: cover;
     background-repeat: no-repeat;
+}
+
+/* The stageshow top bar already spaces the page from the top */
+.v-application #page-container.py-sm-6 {
+    padding-top: 4px !important;
 }
 
 /*noinspection CssUnusedSymbol*/

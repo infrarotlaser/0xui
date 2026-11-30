@@ -45,12 +45,13 @@ checker's `root` option in `vite.config.ts`, which defaults to the same folder a
 
 ## Progress
 
-| Step                         | Status                                                                   |
-| ---------------------------- | ------------------------------------------------------------------------ |
-| 1. Mock Moonraker            | Done; unmodified Mainsail reaches the dashboard and all scenarios render |
-| 2. Tokens and Vuetify bridge | Done; production build, lint, unit tests and `tsc` pass                  |
-| 3. Component kit             | Done; preview at `/kit` (dev builds only), 71 unit tests pass            |
-| 4. App shell                 | Next                                                                     |
+| Step                         | Status                                                                               |
+| ---------------------------- | ------------------------------------------------------------------------------------ |
+| 1. Mock Moonraker            | Done; unmodified Mainsail reaches the dashboard and all scenarios render             |
+| 2. Tokens and Vuetify bridge | Done; production build, lint, unit tests and `tsc` pass                              |
+| 3. Component kit             | Done; preview at `/kit` (dev builds only), 71 unit tests pass                        |
+| 4. App shell                 | Done; parity checked on the mock at 375, 1024, 1440 and 1920 px; changes in FIXES.md |
+| 5. Dashboard panels          | Next                                                                                 |
 
 Step 3 notes:
 

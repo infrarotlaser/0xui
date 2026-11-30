@@ -1,6 +1,6 @@
 <template>
     <div>
-        <v-btn icon tile @click="showSettings = true">
+        <v-btn v-if="showActivator" icon tile @click="showSettings = true">
             <v-icon>{{ mdiCogs }}</v-icon>
         </v-btn>
         <v-dialog
@@ -66,7 +66,7 @@
 
 <script lang="ts">
 import Component from 'vue-class-component'
-import { Mixins, Ref, Watch } from 'vue-property-decorator'
+import { Mixins, Prop, Ref, Watch } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import SettingsGeneralTab from '@/components/settings/SettingsGeneralTab.vue'
 import SettingsWebcamsTab from '@/components/settings/SettingsWebcamsTab.vue'
@@ -132,8 +132,15 @@ export default class TheSettingsMenu extends Mixins(BaseMixin) {
     mdiCloseThick = mdiCloseThick
     mdiCogs = mdiCogs
 
+    /** The stageshow top bar has its own settings button and calls open(). */
+    @Prop({ type: Boolean, default: true }) declare readonly showActivator: boolean
+
     showSettings = false
     activeTab = 'general'
+
+    open(): void {
+        this.showSettings = true
+    }
 
     get tabTitles() {
         const tabs = [
