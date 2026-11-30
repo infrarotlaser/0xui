@@ -1,117 +1,111 @@
 <template>
-    <v-dialog v-model="showDialog" :max-width="400" @click:outside="closeDialog" @keydown.esc="closeDialog">
-        <panel
-            :title="$t('Files.AddToQueue')"
-            card-class="gcode-files-add-to-queue-dialog"
-            :icon="mdiPlaylistPlus"
-            :margin-bottom="false">
-            <template #buttons>
-                <v-btn icon tile @click="closeDialog">
-                    <v-icon>{{ mdiCloseThick }}</v-icon>
-                </v-btn>
-            </template>
-
-            <v-form v-model="isValid" @submit.prevent="addBatchToQueueAction">
-                <v-card-text>
-                    <v-text-field
-                        ref="inputField"
-                        v-model="input"
-                        :label="$t('Files.Count')"
-                        required
-                        hide-spin-buttons
-                        type="number"
-                        :rules="rules.count">
-                        <template #append-outer>
-                            <div class="_spin_button_group">
-                                <v-btn class="mt-n3" icon plain small @click="input++">
-                                    <v-icon>{{ mdiChevronUp }}</v-icon>
-                                </v-btn>
-                                <v-btn :disabled="input <= 1" class="mb-n3" icon plain small @click="input--">
-                                    <v-icon>{{ mdiChevronDown }}</v-icon>
-                                </v-btn>
-                            </div>
-                        </template>
-                    </v-text-field>
-                </v-card-text>
-                <v-card-actions>
-                    <v-spacer />
-                    <v-btn text @click="closeDialog">{{ $t('Buttons.Cancel') }}</v-btn>
-                    <v-btn color="primary" text type="submit" :disabled="!isValid">
-                        {{ $t('Files.AddToQueue') }}
-                    </v-btn>
-                </v-card-actions>
-            </v-form>
-        </panel>
-    </v-dialog>
+    <ss-dialog
+        v-model="showDialog"
+        :title="$t('Files.AddToQueue')"
+        :width="400"
+        card-class="gcode-files-add-to-queue-dialog">
+        <template #icon><ss-icon :icon="icons.ListPlus" :size="18" class="dlg-icon" /></template>
+        <form id="add-batch-to-queue" class="dlg-form" @submit.prevent="addBatchToQueueAction">
+            <ss-text-field
+                ref="inputField"
+                v-model="input"
+                type="number"
+                :min="1"
+                :label="$t('Files.Count')"
+                :error="error">
+                <template #append>
+                    <ss-button
+                        variant="ghost"
+                        size="sm"
+                        icon-only
+                        :icon="icons.Minus"
+                        :label="$t('Ss.Decrease')"
+                        :disabled="count <= 1"
+                        @click="setCount(count - 1)" />
+                    <ss-button
+                        variant="ghost"
+                        size="sm"
+                        icon-only
+                        :icon="icons.Plus"
+                        :label="$t('Ss.Increase')"
+                        @click="setCount(count + 1)" />
+                </template>
+            </ss-text-field>
+        </form>
+        <template #actions>
+            <ss-button variant="ghost" @click="closeDialog">{{ $t('Buttons.Cancel') }}</ss-button>
+            <ss-button variant="primary" type="submit" form="add-batch-to-queue" :disabled="!!error">
+                {{ $t('Files.AddToQueue') }}
+            </ss-button>
+        </template>
+    </ss-dialog>
 </template>
 
 <script lang="ts">
-import Component from 'vue-class-component'
-import { Mixins, Prop, Ref, VModel, Watch } from 'vue-property-decorator'
-import type { FocusableRef } from '@/types/vuetify'
+/**
+ * Add a file to the job queue n times (Mainsail AddBatchToQueueDialog).
+ */
+import { Component, Mixins, Prop, VModel, Watch } from 'vue-property-decorator'
+import { ListPlus, Minus, Plus } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
-import { mdiChevronDown, mdiChevronUp, mdiPlaylistPlus, mdiCloseThick } from '@mdi/js'
+import SsButton from '@/components/ss/SsButton.vue'
+import SsDialog from '@/components/ss/SsDialog.vue'
+import SsIcon from '@/components/ss/SsIcon.vue'
+import SsTextField from '@/components/ss/SsTextField.vue'
+import { countError } from '@/components/dialogs/jobQueueCount'
 
-@Component
+@Component({ components: { SsButton, SsDialog, SsIcon, SsTextField } })
 export default class AddBatchToQueueDialog extends Mixins(BaseMixin) {
-    mdiChevronDown = mdiChevronDown
-    mdiChevronUp = mdiChevronUp
-    mdiPlaylistPlus = mdiPlaylistPlus
-    mdiCloseThick = mdiCloseThick
-
     @VModel({ type: Boolean }) showDialog!: boolean
-    @Prop({ type: Boolean, default: false }) readonly showToast!: boolean
-    @Prop({ type: String, required: true }) readonly filename!: string
-    @Ref() readonly inputField!: FocusableRef
+    @Prop({ type: Boolean, default: false }) declare readonly showToast: boolean
+    @Prop({ type: String, required: true }) declare readonly filename: string
 
-    isValid = false
-    // because of the text field, the input is always a string
-    input: string = '1'
+    icons = { ListPlus, Minus, Plus }
 
-    rules = {
-        count: [
-            (value: string) => !!value || this.$t('JobQueue.InvalidCountEmpty'),
-            (value: string) => parseInt(value, 10) > 0 || this.$t('JobQueue.InvalidCountGreaterZero'),
-        ],
+    // The field's raw text; validated before sending
+    input = '1'
+
+    get count(): number {
+        return parseInt(this.input, 10) || 0
     }
 
-    async addBatchToQueueAction() {
-        let filename = this.filename
-        if (filename.startsWith('/')) filename = filename.slice(1)
-        const array = Array(parseInt(this.input)).fill(filename)
-
-        await this.$store.dispatch('server/jobQueue/addToQueue', array)
-
-        if (this.showToast) this.$toast.info(this.$t('History.AddToQueueSuccessful', { filename }).toString())
-
-        this.closeDialog()
-    }
-
-    closeDialog() {
-        this.showDialog = false
-    }
-
-    resetFormState() {
-        this.input = '1'
+    get error(): string {
+        return countError(this.input, (key) => this.$t(key).toString())
     }
 
     @Watch('showDialog')
-    onShowDialogChanged(newVal: boolean) {
+    onShowDialogChanged(newVal: boolean): void {
         if (!newVal) return
+        this.input = '1'
+        window.setTimeout(() => (this.$refs.inputField as SsTextField | undefined)?.focus(true), 60)
+    }
 
-        this.resetFormState()
-        setTimeout(() => {
-            this.inputField?.focus()
-        })
+    setCount(n: number): void {
+        this.input = String(Math.max(1, n))
+    }
+
+    async addBatchToQueueAction(): Promise<void> {
+        if (this.error) return
+        let filename = this.filename
+        if (filename.startsWith('/')) filename = filename.slice(1)
+
+        await this.$store.dispatch('server/jobQueue/addToQueue', Array(this.count).fill(filename))
+        if (this.showToast) this.$toast.info(this.$t('History.AddToQueueSuccessful', { filename }).toString())
+        this.closeDialog()
+    }
+
+    closeDialog(): void {
+        this.showDialog = false
     }
 }
 </script>
 
 <style scoped>
-._spin_button_group {
-    width: 24px;
-    margin-top: -6px;
-    margin-left: -6px;
-    margin-bottom: -6px;
+.dlg-form {
+    display: grid;
+    gap: 12px;
+}
+.dlg-icon {
+    color: var(--ss-icon);
 }
 </style>

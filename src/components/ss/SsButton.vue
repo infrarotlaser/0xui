@@ -211,6 +211,10 @@ export default class SsButton extends Vue {
     overflow: hidden;
     text-overflow: ellipsis;
 }
+/* Mainsail's locale has lowercase button strings ("print") that Vuetify uppercased */
+.ss-btn__label::first-letter {
+    text-transform: uppercase;
+}
 .ss-btn__trail {
     margin-left: auto;
 }

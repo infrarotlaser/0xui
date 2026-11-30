@@ -15,7 +15,7 @@
             :aria-checked="String(i === index)"
             :disabled="disabled || o.disabled"
             @click="select(o)">
-            {{ o.label }}
+            <span class="ss-seg__label">{{ o.label }}</span>
         </button>
     </div>
 </template>
@@ -81,6 +81,13 @@ export default class SsSegmented extends Vue {
         inset 0 0 0 0.5px rgba(255, 255, 255, 0.08);
     transform: translateX(calc(100% * var(--idx)));
     transition: transform var(--ss-d-snappy) var(--ss-e-snappy);
+}
+/* Mainsail's locale has lowercase labels ("at Layer") */
+.ss-seg__label {
+    display: inline-block;
+}
+.ss-seg__label::first-letter {
+    text-transform: uppercase;
 }
 .ss-seg__opt {
     position: relative;

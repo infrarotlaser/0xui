@@ -24,7 +24,7 @@
         <ss-menu v-model="contextMenuShow" :items="menuItems" :position="contextMenuPos" :label="filename" />
         <start-print-dialog v-model="showPrintDialog" :file="item" current-path="" />
         <add-batch-to-queue-dialog v-model="showAddBatchToQueueDialog" :filename="filename" />
-        <gcodefiles-rename-file-dialog v-model="showRenameFileDialog" :item="item" />
+        <gcodefiles-rename-file-dialog v-model="showRenameFileDialog" :item="item" from-root />
         <ss-confirm-dialog
             v-model="showDeleteDialog"
             :title="$t('Files.Delete')"

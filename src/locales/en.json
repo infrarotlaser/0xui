@@ -1610,7 +1610,9 @@
         },
         "Status": {
             "ClearMessage": "Clear message",
+            "CurrentObject": "Printing now",
             "DragToReorder": "Drag to reorder",
+            "InvalidLayer": "Enter a whole layer number",
             "JobQueue": "Job queue",
             "LayerOf": "{current} of {max}",
             "MoreActions": "More print actions",

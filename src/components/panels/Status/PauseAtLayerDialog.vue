@@ -1,158 +1,145 @@
-<style scoped></style>
-
 <template>
-    <div>
-        <v-dialog v-model="showDialog" width="400" persistent :fullscreen="isMobile">
-            <panel
-                :title="$t('Panels.StatusPanel.PauseAtLayer.PauseAtLayer').toString()"
-                :icon="mdiLayersPlus"
-                card-class="pause-at-layer-dialog"
-                :margin-bottom="false">
-                <template #buttons>
-                    <v-btn icon tile @click="hideDialog">
-                        <v-icon>{{ mdiCloseThick }}</v-icon>
-                    </v-btn>
-                </template>
-                <v-card-text>
-                    <v-row v-if="type === 'atLayer' && macroSettingsPauseAtLayerEnable">
-                        <v-col>
-                            <v-alert text type="warning" border="left">
-                                {{
-                                    $t('Panels.StatusPanel.PauseAtLayer.DescriptionPauseAtLayerActive', {
-                                        layer: macroSettingsPauseAtLayerLayer,
-                                        call: macroSettingsPauseAtLayerCall,
-                                    })
-                                }}
-                            </v-alert>
-                        </v-col>
-                    </v-row>
-                    <v-row v-if="type === 'nextLayer' && macroSettingsPauseNextLayerEnable">
-                        <v-col>
-                            <v-alert text type="warning" border="left">
-                                {{
-                                    $t('Panels.StatusPanel.PauseAtLayer.DescriptionPauseNextLayerActive', {
-                                        call: macroSettingsPauseAtLayerCall,
-                                    })
-                                }}
-                            </v-alert>
-                        </v-col>
-                    </v-row>
-                    <v-row>
-                        <v-col>
-                            <v-select
-                                v-model="type"
-                                :items="itemsFiltered"
-                                :label="$t('Panels.StatusPanel.PauseAtLayer.Type')"
-                                outlined
-                                hide-details />
-                        </v-col>
-                        <v-col v-if="type === 'atLayer'">
-                            <v-text-field
-                                v-model="layer"
-                                :label="$t('Panels.StatusPanel.PauseAtLayer.Layer')"
-                                outlined
-                                hide-details />
-                        </v-col>
-                    </v-row>
-                    <v-row class="mt-0">
-                        <v-col>
-                            <v-select
-                                v-model="call"
-                                :items="itemsCall"
-                                :label="$t('Panels.StatusPanel.PauseAtLayer.Call')"
-                                outlined
-                                hide-details />
-                        </v-col>
-                    </v-row>
-                </v-card-text>
-                <v-card-actions>
-                    <v-spacer />
-                    <v-btn text @click="hideDialog">{{ $t('Panels.StatusPanel.PauseAtLayer.Abort') }}</v-btn>
-                    <v-btn color="primary" text @click="sendCommand">
-                        {{ $t('Panels.StatusPanel.PauseAtLayer.Accept') }}
-                    </v-btn>
-                </v-card-actions>
-            </panel>
-        </v-dialog>
-    </div>
+    <ss-dialog
+        :value="showDialog"
+        :title="$t('Panels.StatusPanel.PauseAtLayer.PauseAtLayer').toString()"
+        :width="420"
+        persistent
+        card-class="pause-at-layer-dialog"
+        @input="$emit('update:showDialog', $event)">
+        <template #icon><ss-icon :icon="icons.LayersPlus" :size="18" class="pal__icon" /></template>
+        <form id="pause-at-layer" class="pal" @submit.prevent="sendCommand">
+            <p v-if="type === 'atLayer' && macroSettingsPauseAtLayerEnable" class="pal__note">
+                {{
+                    $t('Panels.StatusPanel.PauseAtLayer.DescriptionPauseAtLayerActive', {
+                        layer: macroSettingsPauseAtLayerLayer,
+                        call: macroSettingsPauseAtLayerCall,
+                    })
+                }}
+            </p>
+            <p v-if="type === 'nextLayer' && macroSettingsPauseNextLayerEnable" class="pal__note">
+                {{
+                    $t('Panels.StatusPanel.PauseAtLayer.DescriptionPauseNextLayerActive', {
+                        call: macroSettingsPauseNextLayerCall,
+                    })
+                }}
+            </p>
+
+            <div class="pal__field">
+                <span class="pal__label">{{ $t('Panels.StatusPanel.PauseAtLayer.Type') }}</span>
+                <ss-segmented
+                    v-model="type"
+                    :options="itemsFiltered"
+                    block
+                    :label="$t('Panels.StatusPanel.PauseAtLayer.Type')" />
+            </div>
+            <ss-text-field
+                v-if="type === 'atLayer'"
+                v-model="layer"
+                type="number"
+                :min="1"
+                :label="$t('Panels.StatusPanel.PauseAtLayer.Layer')"
+                :hint="layerHint"
+                :error="layerError" />
+            <div class="pal__field">
+                <span class="pal__label">{{ $t('Panels.StatusPanel.PauseAtLayer.Call') }}</span>
+                <ss-segmented
+                    v-model="call"
+                    :options="itemsCall"
+                    block
+                    :label="$t('Panels.StatusPanel.PauseAtLayer.Call')" />
+            </div>
+        </form>
+        <template #actions>
+            <ss-button variant="ghost" @click="hideDialog">{{ $t('Panels.StatusPanel.PauseAtLayer.Abort') }}</ss-button>
+            <ss-button variant="primary" type="submit" form="pause-at-layer" :disabled="!!layerError">
+                {{ $t('Panels.StatusPanel.PauseAtLayer.Accept') }}
+            </ss-button>
+        </template>
+    </ss-dialog>
 </template>
 
 <script lang="ts">
-import Component from 'vue-class-component'
-import { Mixins, Prop, Watch } from 'vue-property-decorator'
+/**
+ * Pause at a layer or the next layer through the SET_PAUSE_AT_LAYER /
+ * SET_PAUSE_NEXT_LAYER macros, calling PAUSE or M600 (Mainsail
+ * StatusPanelPauseAtLayerDialog). Fixes: the macro's configured call is
+ * preselected on open, and the layer must be a whole number (see FIXES.md).
+ */
+import { Component, Mixins, Prop, Watch } from 'vue-property-decorator'
+import { LayersPlus } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
-import StatusPanelExcludeObjectDialogMap from '@/components/panels/Status/ExcludeObjectDialogMap.vue'
-import StatusPanelExcludeObjectDialogList from '@/components/panels/Status/ExcludeObjectDialogList.vue'
-import Panel from '@/components/ui/Panel.vue'
-import { mdiCloseThick, mdiLayersPlus } from '@mdi/js'
 import { PrinterStateMacro } from '@/store/printer/types'
-@Component({
-    components: { Panel, StatusPanelExcludeObjectDialogList, StatusPanelExcludeObjectDialogMap },
-})
-export default class StatusPanelPauseAtLayerDialog extends Mixins(BaseMixin) {
-    mdiLayersPlus = mdiLayersPlus
-    mdiCloseThick = mdiCloseThick
+import SsButton from '@/components/ss/SsButton.vue'
+import SsDialog from '@/components/ss/SsDialog.vue'
+import SsIcon from '@/components/ss/SsIcon.vue'
+import SsSegmented, { SsSegmentedOption } from '@/components/ss/SsSegmented.vue'
+import SsTextField from '@/components/ss/SsTextField.vue'
 
+type PauseType = 'nextLayer' | 'atLayer'
+type PauseCall = 'PAUSE' | 'M600'
+
+@Component({ components: { SsButton, SsDialog, SsIcon, SsSegmented, SsTextField } })
+export default class StatusPanelPauseAtLayerDialog extends Mixins(BaseMixin) {
     @Prop({ required: true }) declare readonly showDialog: boolean
 
-    private type: 'nextLayer' | 'atLayer' = 'atLayer'
-    private layer: number = 0
-    private call: 'PAUSE' | 'M600' = 'PAUSE'
+    icons = { LayersPlus }
 
-    hideDialog() {
-        this.$emit('update:showDialog', false)
-    }
+    type: PauseType = 'atLayer'
+    layer = '0'
+    call: PauseCall = 'PAUSE'
 
-    get items() {
+    get itemsFiltered(): SsSegmentedOption[] {
         return [
             {
-                text: this.$t('Panels.StatusPanel.PauseAtLayer.AtLayer'),
+                label: this.$t('Panels.StatusPanel.PauseAtLayer.AtLayer').toString(),
                 value: 'atLayer',
                 status: this.existsSetPauseAtLayer,
             },
             {
-                text: this.$t('Panels.StatusPanel.PauseAtLayer.NextLayer'),
+                label: this.$t('Panels.StatusPanel.PauseAtLayer.NextLayer').toString(),
                 value: 'nextLayer',
                 status: this.existsSetPauseNextLayer,
             },
         ]
+            .filter((entry) => entry.status)
+            .map(({ label, value }) => ({ label, value }))
     }
 
-    get itemsFiltered() {
-        return this.items.filter((entry) => entry.status)
-    }
-
-    get itemsCall() {
+    get itemsCall(): SsSegmentedOption[] {
         return [
-            {
-                text: 'PAUSE',
-                value: 'PAUSE',
-            },
-            {
-                text: 'M600',
-                value: 'M600',
-            },
+            { label: 'PAUSE', value: 'PAUSE' },
+            { label: 'M600', value: 'M600' },
         ]
     }
 
-    get current_layer() {
+    get current_layer(): number {
         return this.$store.state.printer.print_stats?.info?.current_layer ?? 0
     }
 
-    get total_layer() {
+    get total_layer(): number {
         return this.$store.state.printer.print_stats?.info?.total_layer ?? 0
     }
 
-    get macros() {
+    get layerError(): string {
+        if (this.type !== 'atLayer') return ''
+        return /^\d+$/.test(this.layer.trim()) ? '' : this.$t('Ss.Status.InvalidLayer').toString()
+    }
+
+    get layerHint(): string {
+        if (!this.total_layer) return ''
+        return this.$t('Ss.Status.LayerOf', { current: this.current_layer, max: this.total_layer }).toString()
+    }
+
+    get macros(): PrinterStateMacro[] {
         return this.$store.getters['printer/getMacros'] ?? []
     }
 
-    get existsSetPauseAtLayer() {
-        return this.macros.findIndex((macro: PrinterStateMacro) => macro.name === 'SET_PAUSE_AT_LAYER') !== -1
+    get existsSetPauseAtLayer(): boolean {
+        return this.macros.some((macro) => macro.name === 'SET_PAUSE_AT_LAYER')
     }
 
-    get existsSetPauseNextLayer() {
-        return this.macros.findIndex((macro: PrinterStateMacro) => macro.name === 'SET_PAUSE_NEXT_LAYER') !== -1
+    get existsSetPauseNextLayer(): boolean {
+        return this.macros.some((macro) => macro.name === 'SET_PAUSE_NEXT_LAYER')
     }
 
     get macroSetPrintStatsInfo() {
@@ -163,15 +150,15 @@ export default class StatusPanelPauseAtLayerDialog extends Mixins(BaseMixin) {
         return this.macroSetPrintStatsInfo.pause_at_layer ?? {}
     }
 
-    get macroSettingsPauseAtLayerEnable() {
+    get macroSettingsPauseAtLayerEnable(): boolean {
         return this.macroSettingsPauseAtLayer.enable ?? false
     }
 
-    get macroSettingsPauseAtLayerCall() {
+    get macroSettingsPauseAtLayerCall(): PauseCall {
         return this.macroSettingsPauseAtLayer.call ?? 'PAUSE'
     }
 
-    get macroSettingsPauseAtLayerLayer() {
+    get macroSettingsPauseAtLayerLayer(): number {
         return this.macroSettingsPauseAtLayer.layer ?? 0
     }
 
@@ -179,47 +166,73 @@ export default class StatusPanelPauseAtLayerDialog extends Mixins(BaseMixin) {
         return this.macroSetPrintStatsInfo.pause_next_layer ?? {}
     }
 
-    get macroSettingsPauseNextLayerEnable() {
+    get macroSettingsPauseNextLayerEnable(): boolean {
         return this.macroSettingsPauseNextLayer.enable ?? false
     }
 
-    get macroSettingsPauseNextLayerCall() {
+    get macroSettingsPauseNextLayerCall(): PauseCall {
         return this.macroSettingsPauseNextLayer.call ?? 'PAUSE'
     }
 
-    sendCommand() {
-        if (this.type === 'atLayer') {
-            this.doSend(`SET_PAUSE_AT_LAYER ENABLE=1 LAYER=${this.layer} MACRO=${this.call}`)
-            this.hideDialog()
-            return
-        }
-
-        this.doSend(`SET_PAUSE_NEXT_LAYER ENABLE=1 MACRO=${this.call}`)
-        this.hideDialog()
-    }
-
-    doSend(gcode: string) {
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode })
-    }
-
     @Watch('showDialog')
-    showDialogChanged(newVal: boolean) {
-        if (newVal) {
-            this.layer = this.current_layer + 1
-            this.type = 'atLayer'
-
-            if (!this.existsSetPauseAtLayer) this.type = 'nextLayer'
-        }
+    showDialogChanged(newVal: boolean): void {
+        if (!newVal) return
+        this.layer = String(this.current_layer + 1)
+        this.type = this.existsSetPauseAtLayer ? 'atLayer' : 'nextLayer'
+        this.typeChanged(this.type)
     }
 
     @Watch('type')
-    typeChanged(newVal: string) {
-        if (newVal === 'atLayer') {
-            this.call = this.macroSettingsPauseAtLayerCall
-        } else if (newVal === 'nextLayer') {
-            this.call = this.macroSettingsPauseNextLayerCall
+    typeChanged(newVal: PauseType): void {
+        this.call = newVal === 'atLayer' ? this.macroSettingsPauseAtLayerCall : this.macroSettingsPauseNextLayerCall
+    }
+
+    hideDialog(): void {
+        this.$emit('update:showDialog', false)
+    }
+
+    sendCommand(): void {
+        if (this.layerError) return
+        if (this.type === 'atLayer') {
+            this.doSend(`SET_PAUSE_AT_LAYER ENABLE=1 LAYER=${parseInt(this.layer, 10)} MACRO=${this.call}`)
+        } else {
+            this.doSend(`SET_PAUSE_NEXT_LAYER ENABLE=1 MACRO=${this.call}`)
         }
+        this.hideDialog()
+    }
+
+    doSend(gcode: string): void {
+        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
+        this.$socket.emit('printer.gcode.script', { script: gcode })
     }
 }
 </script>
+
+<style scoped>
+.pal {
+    display: grid;
+    gap: 14px;
+    font-family: var(--ss-font);
+}
+.pal__icon {
+    color: var(--ss-icon);
+}
+.pal__note {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: var(--ss-r-md);
+    background: var(--ss-warning-soft);
+    color: var(--ss-warning-text);
+    font-size: 12.5px;
+    line-height: 1.5;
+}
+.pal__field {
+    display: grid;
+    gap: 6px;
+}
+.pal__label {
+    color: var(--ss-text);
+    font-size: 12px;
+    font-weight: 500;
+}
+</style>

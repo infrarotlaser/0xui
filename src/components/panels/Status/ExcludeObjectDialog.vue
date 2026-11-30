@@ -1,85 +1,64 @@
-<style scoped></style>
-
 <template>
-    <div>
-        <v-dialog v-model="showDialog" width="900" persistent :fullscreen="isMobile">
-            <panel
-                :title="$t('Panels.StatusPanel.ExcludeObject.ExcludeObject')"
-                :icon="mdiSelectionRemove"
-                card-class="exclude-object-dialog"
-                :margin-bottom="false">
-                <template #buttons>
-                    <v-btn icon tile @click="hideDialog">
-                        <v-icon>{{ mdiCloseThick }}</v-icon>
-                    </v-btn>
-                </template>
-                <v-container>
-                    <v-row>
-                        <v-col class="col-12 col-sm-6 pb-0 pb-sm-3">
-                            <status-panel-exclude-object-dialog-map
-                                :hover-name="hoverName"
-                                @update:name="updateExcludeObjectDialogName"
-                                @update:bool="updateExcludeObjectDialogBool"></status-panel-exclude-object-dialog-map>
-                        </v-col>
-                        <v-col class="col-12 col-sm-6 pt-0 pt-sm-3">
-                            <status-panel-exclude-object-dialog-list
-                                :exclude-object-dialog-name.sync="excludeObjectDialogName"
-                                :exclude-object-dialog-bool.sync="excludeObjectDialogBool"
-                                :hover-name="hoverName"
-                                @update:name="updateExcludeObjectDialogName"
-                                @update:hoverName="updateHoverObjectDialogName"
-                                @update:bool="updateExcludeObjectDialogBool"></status-panel-exclude-object-dialog-list>
-                        </v-col>
-                    </v-row>
-                </v-container>
-            </panel>
-        </v-dialog>
-    </div>
+    <ss-dialog
+        :value="showDialog"
+        :title="$t('Panels.StatusPanel.ExcludeObject.ExcludeObject')"
+        :width="900"
+        persistent
+        card-class="exclude-object-dialog"
+        @input="$emit('update:showDialog', $event)">
+        <template #icon><ss-icon :icon="icons.SquareX" :size="18" class="xod__icon" /></template>
+        <div class="xod">
+            <status-panel-exclude-object-dialog-map
+                :hover-name="hoverName"
+                @update:hoverName="hoverName = $event"
+                @exclude="$emit('exclude', $event)" />
+            <status-panel-exclude-object-dialog-list
+                :hover-name="hoverName"
+                @update:hoverName="hoverName = $event"
+                @exclude="$emit('exclude', $event)" />
+        </div>
+    </ss-dialog>
 </template>
 
 <script lang="ts">
-import Component from 'vue-class-component'
-import { Mixins, Prop } from 'vue-property-decorator'
+/**
+ * The bed map and the object list side by side (stacked on phones), with a
+ * shared highlight (Mainsail StatusPanelExcludeObjectDialog). Emits `exclude`
+ * with an object name; the parent asks for confirmation.
+ */
+import { Component, Mixins, Prop } from 'vue-property-decorator'
+import { SquareX } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
 import StatusPanelExcludeObjectDialogMap from '@/components/panels/Status/ExcludeObjectDialogMap.vue'
 import StatusPanelExcludeObjectDialogList from '@/components/panels/Status/ExcludeObjectDialogList.vue'
-import Panel from '@/components/ui/Panel.vue'
-import { mdiCloseThick, mdiSelectionRemove } from '@mdi/js'
+import SsDialog from '@/components/ss/SsDialog.vue'
+import SsIcon from '@/components/ss/SsIcon.vue'
+
 @Component({
-    components: { Panel, StatusPanelExcludeObjectDialogList, StatusPanelExcludeObjectDialogMap },
+    components: { SsDialog, SsIcon, StatusPanelExcludeObjectDialogList, StatusPanelExcludeObjectDialogMap },
 })
 export default class StatusPanelExcludeObjectDialog extends Mixins(BaseMixin) {
-    private hoverName = ''
-
-    mdiSelectionRemove = mdiSelectionRemove
-    mdiCloseThick = mdiCloseThick
-
     @Prop({ required: true }) declare readonly showDialog: boolean
-    @Prop({ required: true }) declare readonly excludeObjectDialogBool: boolean
-    @Prop({ required: true }) declare readonly excludeObjectDialogName: string
 
-    hideDialog() {
-        this.$emit('update:showDialog', false)
-    }
+    icons = { SquareX }
 
-    get passName() {
-        return this.excludeObjectDialogName
-    }
-
-    set passName(newVal: string) {
-        this.$emit('update:name', newVal)
-    }
-
-    updateExcludeObjectDialogBool(newVal: boolean) {
-        this.$emit('update:bool', newVal)
-    }
-
-    updateExcludeObjectDialogName(newVal: string) {
-        this.$emit('update:name', newVal)
-    }
-
-    updateHoverObjectDialogName(newVal: string) {
-        this.hoverName = newVal
-    }
+    hoverName = ''
 }
 </script>
+
+<style scoped>
+.xod {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    align-items: start;
+}
+.xod__icon {
+    color: var(--ss-icon);
+}
+@media (max-width: 599px) {
+    .xod {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+</style>
