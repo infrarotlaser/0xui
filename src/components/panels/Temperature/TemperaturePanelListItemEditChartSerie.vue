@@ -1,33 +1,30 @@
 <template>
-    <v-row>
-        <v-col class="py-1">
-            <v-checkbox v-model="value" :label="label" hide-details class="mt-0" />
-        </v-col>
-    </v-row>
+    <label class="tier">
+        <span class="tier__label">{{ label }}</span>
+        <ss-toggle v-model="value" :label="label" />
+    </label>
 </template>
 
 <script lang="ts">
-import Component from 'vue-class-component'
-import { Mixins, Prop } from 'vue-property-decorator'
+/**
+ * "Show <series> in chart" for one series of a row (Mainsail
+ * TemperaturePanelListItemEditChartSerie), saved with gui/setChartDatasetStatus.
+ */
+import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import { capitalize } from '@/plugins/helpers'
+import SsToggle from '@/components/ss/SsToggle.vue'
 
-@Component
+@Component({ components: { SsToggle } })
 export default class TemperaturePanelListItemEditChartSerie extends Mixins(BaseMixin) {
-    @Prop({ type: String, required: true }) readonly objectName!: string
-    @Prop({ type: String, required: true }) readonly serieName!: string
+    @Prop({ type: String, required: true }) declare readonly objectName: string
+    @Prop({ type: String, required: true }) declare readonly serieName: string
 
-    get value() {
+    get value(): boolean {
         return this.$store.getters['gui/getDatasetValue']({ name: this.objectName, type: this.serieName })
     }
 
-    get label() {
-        return this.$t('Panels.TemperaturePanel.ShowNameInChart', {
-            name: this.formatSerieName,
-        })
-    }
-
-    set value(newVal) {
+    set value(newVal: boolean) {
         this.$store.dispatch('gui/setChartDatasetStatus', {
             objectName: this.objectName,
             dataset: this.serieName,
@@ -35,8 +32,10 @@ export default class TemperaturePanelListItemEditChartSerie extends Mixins(BaseM
         })
     }
 
-    get formatSerieName() {
-        return capitalize(this.serieName)
+    get label(): string {
+        return this.$t('Panels.TemperaturePanel.ShowNameInChart', { name: capitalize(this.serieName) }).toString()
     }
 }
 </script>
+
+<style scoped src="@/components/panels/Temperature/tier.css"></style>

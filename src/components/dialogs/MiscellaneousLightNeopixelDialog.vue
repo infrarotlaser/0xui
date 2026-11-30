@@ -1,399 +1,307 @@
 <template>
-    <v-dialog v-model="showDialog" width="400">
-        <panel
-            :title="outputName"
-            :icon="mdiLightbulbOutline"
-            card-class="miscellaneous-light-neopixel-dialog"
-            :margin-bottom="false">
-            <template #buttons>
-                <v-btn icon tile @click="closePrompt">
-                    <v-icon>{{ mdiCloseThick }}</v-icon>
-                </v-btn>
+    <ss-dialog
+        :value="showDialog"
+        :title="outputName"
+        :width="420"
+        card-class="miscellaneous-light-neopixel-dialog"
+        @input="showDialog = $event">
+        <template #icon><ss-icon :icon="icons.Palette" :size="18" class="nd__icon" /></template>
+        <div class="nd">
+            <template v-if="presets.length">
+                <span class="nd__label">{{ $t('Ss.Misc.Presets') }}</span>
+                <ss-swatches
+                    :colors="presetSwatches"
+                    :value="normalizedHex"
+                    :off-option="false"
+                    :custom-option="false"
+                    :label="$t('Ss.Misc.Presets')"
+                    @input="usePreset" />
             </template>
-            <v-card-text>
-                <template v-if="presets.length">
-                    <v-row>
-                        <v-col class="light-presets-container d-flex flex-wrap flex-row justify-center">
-                            <miscellaneous-light-neopixel-dialog-preset
-                                v-for="preset in presets"
-                                :key="preset.id"
-                                :preset="preset"
-                                @update-color="updateColor" />
-                        </v-col>
-                    </v-row>
-                    <v-divider class="my-3" />
-                </template>
-                <v-row>
-                    <v-col class="text-center">
-                        <color-picker
-                            :color="colorRGB"
-                            :options="colorPickerOptions"
-                            @update:color="onColorRGBChanged" />
-                        <color-picker
-                            v-if="colorOrder.includes('W')"
-                            :color="colorRGBW"
-                            :options="colorPickerWhiteOptions"
-                            class="mt-3"
-                            @update:color="onColorWhiteChanged" />
-                    </v-col>
-                    <v-col>
-                        <v-row v-if="colorOrder.includes('R')">
-                            <v-col>
-                                <number-input
-                                    :label="$t('Panels.MiscellaneousPanel.Light.Red')"
-                                    param="red"
-                                    :target="targetRed"
-                                    :default-value="defaultRed"
-                                    :min="0"
-                                    :max="255"
-                                    :dec="1"
-                                    :step="1"
-                                    :output-error-msg="true"
-                                    :has-spinner="true"
-                                    @submit="onColorInput" />
-                            </v-col>
-                        </v-row>
-                        <v-row v-if="colorOrder.includes('G')">
-                            <v-col>
-                                <number-input
-                                    :label="$t('Panels.MiscellaneousPanel.Light.Green')"
-                                    param="green"
-                                    :target="targetGreen"
-                                    :default-value="defaultGreen"
-                                    :min="0"
-                                    :max="255"
-                                    :dec="1"
-                                    :step="1"
-                                    :has-spinner="true"
-                                    @submit="onColorInput" />
-                            </v-col>
-                        </v-row>
-                        <v-row v-if="colorOrder.includes('B')">
-                            <v-col>
-                                <number-input
-                                    :label="$t('Panels.MiscellaneousPanel.Light.Blue')"
-                                    param="blue"
-                                    :target="targetBlue"
-                                    :default-value="defaultBlue"
-                                    :min="0"
-                                    :max="255"
-                                    :dec="1"
-                                    :step="1"
-                                    :has-spinner="true"
-                                    @submit="onColorInput" />
-                            </v-col>
-                        </v-row>
-                        <v-row v-if="colorOrder.includes('W')">
-                            <v-col>
-                                <number-input
-                                    :label="$t('Panels.MiscellaneousPanel.Light.White')"
-                                    param="white"
-                                    :target="targetWhite"
-                                    :default-value="defaultWhite"
-                                    :min="0"
-                                    :max="255"
-                                    :dec="1"
-                                    :step="1"
-                                    :has-spinner="true"
-                                    @submit="onColorInput" />
-                            </v-col>
-                        </v-row>
-                    </v-col>
-                </v-row>
-            </v-card-text>
-        </panel>
-    </v-dialog>
+
+            <div v-if="hasRgbWheel" class="nd__wheel">
+                <ss-color-wheel :value="normalizedHex" :size="200" :label="$t('Ss.CustomColor')" @input="onWheel" />
+                <label class="nd__slider">
+                    <span class="nd__label">{{ $t('Ss.Misc.BrightnessLabel') }}</span>
+                    <ss-slider
+                        :value="rgbLevel"
+                        :min="0"
+                        :max="255"
+                        :label="$t('Ss.Misc.BrightnessLabel')"
+                        @input="onRgbLevel" />
+                </label>
+            </div>
+            <template v-else>
+                <label v-for="ch in rgbChannels" :key="ch.name" class="nd__slider">
+                    <span class="nd__label">{{ ch.label }}</span>
+                    <ss-slider
+                        :value="local[ch.name]"
+                        :min="0"
+                        :max="255"
+                        :label="ch.label"
+                        @input="onChannelSlider(ch.name, $event)" />
+                </label>
+            </template>
+            <label v-if="colorOrder.includes('W')" class="nd__slider">
+                <span class="nd__label">{{ $t('Panels.MiscellaneousPanel.Light.White') }}</span>
+                <ss-slider
+                    :value="local.white"
+                    :min="0"
+                    :max="255"
+                    :label="$t('Panels.MiscellaneousPanel.Light.White')"
+                    @input="onChannelSlider('white', $event)" />
+            </label>
+
+            <div class="nd__fields">
+                <ss-number-field
+                    v-for="ch in allChannels"
+                    :key="`f-${ch.name}`"
+                    :name="ch.name"
+                    :label="ch.label"
+                    :value="target[ch.name]"
+                    :default-value="defaults[ch.name]"
+                    :min="0"
+                    :max="255"
+                    :step="1"
+                    :dec="0"
+                    has-spinner
+                    @submit="onColorInput" />
+            </div>
+        </div>
+    </ss-dialog>
 </template>
+
 <script lang="ts">
-import { Component, Mixins, Prop, VModel } from 'vue-property-decorator'
-import { mdiCloseThick, mdiLightbulbOutline } from '@mdi/js'
+/**
+ * Full color control of a light (Mainsail MiscellaneousLightNeopixelDialog):
+ * presets, a hue/saturation wheel with brightness for RGB lights (or one
+ * slider per channel), a white slider, and 0–255 fields per channel with the
+ * configured initial values as defaults. Emits `update-color` with red, green,
+ * blue, white as 0..1 (two decimals), debounced 500 ms like upstream.
+ */
+import { Component, Mixins, Prop, VModel, Watch } from 'vue-property-decorator'
+import { Debounce } from 'vue-debounce-decorator'
+import { Palette } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
 import { caseInsensitiveSort, convertName } from '@/plugins/helpers'
-import type { ColorPickerProps } from '@jaames/iro/dist/ColorPicker.d'
-import iro from '@jaames/iro'
-import { IroColor } from '@irojs/iro-core'
-import { Debounce } from 'vue-debounce-decorator'
 import { GuiMiscellaneousStateEntry } from '@/store/gui/miscellaneous/types'
-import MiscellaneousLightNeopixelDialogPreset from '@/components/dialogs/MiscellaneousLightNeopixelDialogPreset.vue'
+import SsColorWheel from '@/components/ss/SsColorWheel.vue'
+import SsDialog from '@/components/ss/SsDialog.vue'
+import SsIcon from '@/components/ss/SsIcon.vue'
+import SsNumberField from '@/components/ss/SsNumberField.vue'
+import SsSlider from '@/components/ss/SsSlider.vue'
+import SsSwatches, { SsSwatch } from '@/components/ss/SsSwatches.vue'
+import { hexToRgb } from '@/components/ss/utils/color'
+import { lightColorOrder, presetHex } from '@/components/panels/Miscellaneous/lightHelpers'
 
 interface ColorData {
     red: number
     green: number
     blue: number
     white: number
-
     [key: string]: number
 }
 
-@Component({
-    components: { MiscellaneousLightNeopixelDialogPreset },
-})
+type Channel = 'red' | 'green' | 'blue' | 'white'
+
+@Component({ components: { SsColorWheel, SsDialog, SsIcon, SsNumberField, SsSlider, SsSwatches } })
 export default class MiscellaneousLightNeopixelDialog extends Mixins(BaseMixin) {
-    mdiCloseThick = mdiCloseThick
-    mdiLightbulbOutline = mdiLightbulbOutline
-
     @VModel({ type: Boolean }) showDialog!: boolean
-    @Prop({ type: String, required: true }) type!: string
-    @Prop({ type: String, required: true }) name!: string
-    @Prop({ type: Object, required: false }) group!: GuiMiscellaneousStateEntry
-    @Prop({ type: Number, default: 1 }) index!: number
+    @Prop({ type: String, required: true }) declare readonly type: string
+    @Prop({ type: String, required: true }) declare readonly name: string
+    @Prop({ type: Object, required: false }) declare readonly group: GuiMiscellaneousStateEntry
+    @Prop({ type: Number, default: 1 }) declare readonly index: number
 
-    get outputName() {
+    icons = { Palette }
+
+    /** What the controls show (0..255) while a change is on its way to Klipper. */
+    local: ColorData = { red: 0, green: 0, blue: 0, white: 0 }
+
+    get outputName(): string {
         return convertName(this.name)
     }
 
-    get settings() {
+    get settings(): Record<string, unknown> {
         const settings = this.$store.state.printer.configfile.settings ?? {}
-
-        const key = `${this.type.toLowerCase()} ${this.name.toLowerCase()}`
-        return settings[key] ?? {}
+        return settings[`${this.type.toLowerCase()} ${this.name.toLowerCase()}`] ?? {}
     }
 
-    get guiEntry() {
-        const entries = (this.$store.state.gui.miscellaneous.entries ?? {}) as GuiMiscellaneousStateEntry[]
-
-        const result = Object.entries(entries).find(([, value]) => {
-            return value.type === this.type && value.name === this.name
-        })
-
-        return result ? result[1] : null
+    get guiEntry(): GuiMiscellaneousStateEntry | null {
+        const entries: { [key: string]: GuiMiscellaneousStateEntry } = this.$store.state.gui.miscellaneous.entries ?? {}
+        return Object.values(entries).find((value) => value.type === this.type && value.name === this.name) ?? null
     }
 
     get presets() {
         if (!this.guiEntry?.presets) return []
-
-        const presets = Object.entries(this.guiEntry.presets).map(([key, value]) => {
-            return { ...value, id: key }
-        })
-
+        const presets = Object.entries(this.guiEntry.presets).map(([key, value]) => ({ ...value, id: key }))
         return caseInsensitiveSort(presets, 'name')
     }
 
-    get colorOrder() {
-        if (this.type !== 'led') {
-            const colorOrder = this.settings.color_order ?? []
-
-            return colorOrder[0] ?? ''
-        }
-
-        const pins = ['red_pin', 'green_pin', 'blue_pin', 'white_pin']
-        let colorOrder = ''
-        pins.forEach((pin) => {
-            if (pin in this.settings) colorOrder += pin.substring(0, 1).toUpperCase()
-        })
-
-        return colorOrder
+    get presetSwatches(): SsSwatch[] {
+        return this.presets.map((p) => ({ value: presetHex(p), label: p.name }))
     }
 
-    get defaultRed() {
-        return Math.round((this.settings.initial_red ?? 0) * 255)
+    /** Upstream's rule: neopixels use color_order[0] here, `led` objects their pins. */
+    get colorOrder(): string {
+        return lightColorOrder(this.type, this.settings)
     }
 
-    get defaultGreen() {
-        return Math.round((this.settings.initial_green ?? 0) * 255)
+    get hasRgbWheel(): boolean {
+        return ['R', 'G', 'B'].every((c) => this.colorOrder.includes(c))
     }
 
-    get defaultBlue() {
-        return Math.round((this.settings.initial_blue ?? 0) * 255)
+    get rgbChannels(): { name: Channel; label: string }[] {
+        const all: { name: Channel; letter: string; label: string }[] = [
+            { name: 'red', letter: 'R', label: this.$t('Panels.MiscellaneousPanel.Light.Red').toString() },
+            { name: 'green', letter: 'G', label: this.$t('Panels.MiscellaneousPanel.Light.Green').toString() },
+            { name: 'blue', letter: 'B', label: this.$t('Panels.MiscellaneousPanel.Light.Blue').toString() },
+        ]
+        return all.filter((c) => this.colorOrder.includes(c.letter)).map(({ name, label }) => ({ name, label }))
     }
 
-    get defaultWhite() {
-        return Math.round((this.settings.initial_white ?? 0) * 255)
+    get allChannels(): { name: Channel; label: string }[] {
+        const out = [...this.rgbChannels]
+        if (this.colorOrder.includes('W'))
+            out.push({ name: 'white', label: this.$t('Panels.MiscellaneousPanel.Light.White').toString() })
+        return out
     }
 
-    get targetRed() {
-        return Math.round((this.current.red ?? 0) * 255)
+    get defaults(): ColorData {
+        const v = (key: string) => Math.round(((this.settings[key] as number | undefined) ?? 0) * 255)
+        return { red: v('initial_red'), green: v('initial_green'), blue: v('initial_blue'), white: v('initial_white') }
     }
 
-    get targetGreen() {
-        return Math.round((this.current.green ?? 0) * 255)
-    }
-
-    get targetBlue() {
-        return Math.round((this.current.blue ?? 0) * 255)
-    }
-
-    get targetWhite() {
-        return Math.round((this.current.white ?? 0) * 255)
-    }
-
-    get printerObject() {
+    get current(): ColorData {
         const printer = this.$store.state.printer ?? {}
-
-        return printer[`${this.type} ${this.name}`] ?? {}
+        const data: number[] = printer[`${this.type} ${this.name}`]?.color_data?.[this.index - 1] ?? []
+        return { red: data[0] ?? 0, green: data[1] ?? 0, blue: data[2] ?? 0, white: data[3] ?? 0 }
     }
 
-    get colorData() {
-        return this.printerObject.color_data ?? []
-    }
-
-    get current() {
-        const data = this.colorData[this.index - 1] ?? []
-
+    /** Current channels 0..255 (Mainsail's targetRed…targetWhite). */
+    get target(): ColorData {
         return {
-            red: data[0] ?? null,
-            green: data[1] ?? null,
-            blue: data[2] ?? null,
-            white: data[3] ?? null,
+            red: Math.round(this.current.red * 255),
+            green: Math.round(this.current.green * 255),
+            blue: Math.round(this.current.blue * 255),
+            white: Math.round(this.current.white * 255),
         }
     }
 
-    get colorPickerOptions() {
-        const options: ColorPickerProps = {
-            width: 200,
-            margin: 15,
-            layout: [],
-        }
-        const layout: ColorPickerProps['layout'] = []
-
-        const existRed = this.colorOrder.includes('R')
-        const existGreen = this.colorOrder.includes('G')
-        const existBlue = this.colorOrder.includes('B')
-
-        if (existRed && existGreen && existBlue) {
-            options.layout = [
-                {
-                    component: iro.ui.Wheel,
-                },
-                {
-                    component: iro.ui.Slider,
-                    options: {
-                        sliderType: 'value',
-                    },
-                },
-            ]
-
-            return options
-        }
-
-        if (existRed) {
-            layout.push({
-                component: iro.ui.Slider,
-                options: {
-                    sliderType: 'red',
-                },
-            })
-        }
-
-        if (existGreen) {
-            layout.push({
-                component: iro.ui.Slider,
-                options: {
-                    sliderType: 'green',
-                },
-            })
-        }
-
-        if (existBlue) {
-            layout.push({
-                component: iro.ui.Slider,
-                options: {
-                    sliderType: 'blue',
-                },
-            })
-        }
-
-        options.layout = layout
-        return options
+    get rgbLevel(): number {
+        return Math.max(this.local.red, this.local.green, this.local.blue)
     }
 
-    get colorPickerWhiteOptions() {
-        const options: ColorPickerProps = {
-            width: 200,
-            margin: 15,
-            layout: [
-                {
-                    component: iro.ui.Slider,
-                    options: {
-                        sliderType: 'alpha',
-                    },
-                },
-            ],
+    /** The RGB color at full brightness, for the wheel and the preset ring. */
+    get normalizedHex(): string {
+        const max = this.rgbLevel
+        if (max === 0) return '#ffffff'
+        const h = (v: number) =>
+            Math.round((v / max) * 255)
+                .toString(16)
+                .padStart(2, '0')
+        return `#${h(this.local.red)}${h(this.local.green)}${h(this.local.blue)}`
+    }
+
+    @Watch('target', { immediate: true, deep: true })
+    targetChanged(newVal: ColorData): void {
+        this.local = { ...newVal }
+    }
+
+    onWheel(hex: string): void {
+        const level = this.rgbLevel || 255
+        const [r, g, b] = hexToRgb(hex)
+        this.local = {
+            ...this.local,
+            red: Math.round((r / 255) * level),
+            green: Math.round((g / 255) * level),
+            blue: Math.round((b / 255) * level),
         }
-
-        return options
+        this.sendLocal()
     }
 
-    get colorRGB() {
-        const red = Math.round((this.current.red ?? 0) * 255)
-        const green = Math.round((this.current.green ?? 0) * 255)
-        const blue = Math.round((this.current.blue ?? 0) * 255)
-
-        return `rgb(${red}, ${green}, ${blue})`
+    onRgbLevel(level: number): void {
+        const max = this.rgbLevel
+        if (max === 0) {
+            this.local = { ...this.local, red: level, green: level, blue: level }
+        } else {
+            const f = level / max
+            this.local = {
+                ...this.local,
+                red: Math.round(this.local.red * f),
+                green: Math.round(this.local.green * f),
+                blue: Math.round(this.local.blue * f),
+            }
+        }
+        this.sendLocal()
     }
 
-    get colorRGBW() {
-        return `rgba(255, 255, 255, ${this.current.white ?? 0})`
+    onChannelSlider(name: Channel, value: number): void {
+        this.local = { ...this.local, [name]: value }
+        this.sendLocal()
+    }
+
+    usePreset(hex: string): void {
+        const preset = this.presets.find((p) => presetHex(p).toLowerCase() === hex.toLowerCase())
+        if (!preset) return
+        this.updateColor({
+            red: preset.red ?? 0,
+            green: preset.green ?? 0,
+            blue: preset.blue ?? 0,
+            white: preset.white ?? 0,
+        })
     }
 
     @Debounce({ time: 500 })
-    onColorRGBChanged(value: IroColor) {
-        if (value.red === this.targetRed && value.green === this.targetGreen && value.blue === this.targetBlue) return
-
-        const color: ColorData = {
-            red: value.red,
-            green: value.green,
-            blue: value.blue,
-            white: this.targetWhite,
-        }
-
-        this.updateColor(color)
+    sendLocal(): void {
+        const t = this.target
+        const l = this.local
+        if (l.red === t.red && l.green === t.green && l.blue === t.blue && l.white === t.white) return
+        this.updateColor({ ...l })
     }
 
     @Debounce({ time: 500 })
-    onColorWhiteChanged(value: IroColor) {
-        if (value.alpha === this.targetWhite) return
-
-        const color: ColorData = {
-            red: this.targetRed,
-            green: this.targetGreen,
-            blue: this.targetBlue,
-            white: Math.round(value.alpha * 255),
-        }
-
-        this.updateColor(color)
-    }
-
-    @Debounce({ time: 500 })
-    onColorInput(payload: { name: string; value: number }) {
-        const color: ColorData = {
-            red: this.targetRed,
-            green: this.targetGreen,
-            blue: this.targetBlue,
-            white: this.targetWhite,
-        }
-
+    onColorInput(payload: { name: string; value: number }): void {
+        const color: ColorData = { ...this.target }
         // stop when the value is the same as the current value
         if (!(payload.name in color) || color[payload.name] === payload.value) return
-
         color[payload.name] = payload.value
         this.updateColor(color)
     }
 
-    updateColor(colorData: ColorData) {
+    updateColor(colorData: ColorData): void {
         const red = Math.round((colorData.red / 255) * 100) / 100
         const green = Math.round((colorData.green / 255) * 100) / 100
         const blue = Math.round((colorData.blue / 255) * 100) / 100
         const white = Math.round((colorData.white / 255) * 100) / 100
-
         this.$emit('update-color', red, green, blue, white)
-    }
-
-    closePrompt() {
-        this.showDialog = false
     }
 }
 </script>
 
 <style scoped>
-.light-presets-container {
+.nd {
+    display: grid;
+    gap: 14px;
+    font-family: var(--ss-font);
+}
+.nd__icon {
+    color: var(--ss-icon);
+}
+.nd__label {
+    color: var(--ss-text);
+    font-size: 12px;
+    font-weight: 500;
+}
+.nd__wheel {
+    display: grid;
+    gap: 14px;
+}
+.nd__slider {
+    display: grid;
     gap: 6px;
 }
-
-.light-presets-container ::v-deep > div {
-    width: 28px;
-    height: 28px;
-    border-radius: 4px;
-    cursor: pointer;
+.nd__fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
 }
 </style>

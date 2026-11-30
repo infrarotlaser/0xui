@@ -1,198 +1,192 @@
 <template>
-    <panel
+    <ss-panel
         v-if="showPanel"
-        :icon="mdiPrinter3dNozzle"
+        :icon="icons.ArrowDownToDot"
         :title="$t('Panels.ExtruderControlPanel.Headline')"
-        :collapsible="true"
+        collapsible
         card-class="extruder-control-panel">
-        <!-- PANEL-HEADER 3-DOT-MENU -->
         <template #buttons>
-            <v-menu v-if="showFilamentMacros" :offset-y="true" :close-on-content-click="false" left>
-                <template #activator="{ on, attrs }">
-                    <v-btn icon tile v-bind="attrs" v-on="on">
-                        <v-icon>{{ mdiDotsVertical }}</v-icon>
-                    </v-btn>
+            <ss-popover v-if="showFilamentMacros" :width="260" align="end" :label="$t('Ss.Extruder.FilamentMacros')">
+                <template #activator="{ on, attrs, open }">
+                    <ss-button
+                        icon-only
+                        variant="ghost"
+                        :icon="icons.Ellipsis"
+                        :label="$t('Ss.Extruder.FilamentMacros')"
+                        :active="open"
+                        v-bind="attrs"
+                        v-on="on" />
                 </template>
-                <v-list dense>
-                    <!-- FILAMENT UNLOAD -->
-                    <v-list-item v-if="unloadFilamentMacro">
-                        <v-tooltip top :disabled="canExecuteUnloadMacro" color="secondary">
-                            <template #activator="{ on }">
-                                <div v-on="on">
-                                    <macro-button
-                                        :macro="unloadFilamentMacro"
-                                        :alias="$t('Panels.ExtruderControlPanel.UnloadFilament')"
-                                        :disabled="!canExecuteUnloadMacro || printerIsPrintingOnly"
-                                        color="#272727" />
-                                </div>
-                            </template>
-                            <span>
-                                {{ $t('Panels.ExtruderControlPanel.ExtruderTempTooLow') }}
-                                {{ minExtrudeTemp }} °C
-                            </span>
-                        </v-tooltip>
-                    </v-list-item>
-                    <!-- FILAMENT LOAD -->
-                    <v-list-item v-if="loadFilamentMacro">
-                        <v-tooltip top :disabled="canExecuteLoadMacro" color="secondary">
-                            <template #activator="{ on }">
-                                <div v-on="on">
-                                    <macro-button
-                                        :macro="loadFilamentMacro"
-                                        :alias="$t('Panels.ExtruderControlPanel.LoadFilament')"
-                                        :disabled="!canExecuteLoadMacro || printerIsPrintingOnly"
-                                        color="#272727" />
-                                </div>
-                            </template>
-                            <span>
-                                {{ $t('Panels.ExtruderControlPanel.ExtruderTempTooLow') }}
-                                {{ minExtrudeTemp }} °C
-                            </span>
-                        </v-tooltip>
-                    </v-list-item>
-                    <!-- FILAMENT PURGE -->
-                    <v-list-item v-if="purgeFilamentMacro">
-                        <v-tooltip top :disabled="canExecutePurgeMacro" color="secondary">
-                            <template #activator="{ on }">
-                                <div v-on="on">
-                                    <macro-button
-                                        :macro="purgeFilamentMacro"
-                                        :alias="$t('Panels.ExtruderControlPanel.PurgeFilament')"
-                                        :disabled="!canExecutePurgeMacro || printerIsPrintingOnly"
-                                        color="#272727" />
-                                </div>
-                            </template>
-                            <span>
-                                {{ $t('Panels.ExtruderControlPanel.ExtruderTempTooLow') }}
-                                {{ minExtrudeTemp }} °C
-                            </span>
-                        </v-tooltip>
-                    </v-list-item>
-                    <!-- NOZZLE CLEAN -->
-                    <v-list-item v-if="cleanNozzleMacro">
+                <div class="exm">
+                    <div v-for="entry in filamentMacros" :key="entry.key" class="exm__item">
                         <macro-button
-                            :macro="cleanNozzleMacro"
-                            :alias="$t('Panels.ExtruderControlPanel.CleanNozzle')"
-                            :disabled="printerIsPrintingOnly"
+                            :macro="entry.macro"
+                            :alias="entry.alias"
+                            :disabled="!entry.canExecute || printerIsPrintingOnly"
                             color="#272727" />
-                    </v-list-item>
-                </v-list>
-            </v-menu>
+                        <p v-if="!entry.canExecute" class="exm__note">
+                            <ss-icon :icon="icons.Thermometer" :size="13" />
+                            {{ $t('Panels.ExtruderControlPanel.ExtruderTempTooLow') }} {{ minExtrudeTemp }} °C
+                        </p>
+                    </div>
+                </div>
+            </ss-popover>
             <extruder-panel-settings />
         </template>
-        <!-- TOOL SELECTOR BUTTONS -->
-        <extruder-control-panel-tools v-if="showTools && toolchangeMacros.length" />
-        <!-- EXTRUSION FACTOR SLIDER -->
-        <template v-if="showExtrusionFactor">
-            <v-divider v-if="showTools" />
-            <extrusion-factor-settings />
-        </template>
-        <!-- PRESSURE ADVANCE SETTINGS -->
-        <template v-if="showPressureAdvance">
-            <v-divider v-if="showTools || showExtrusionFactor" />
-            <extruder-pressure-advance-settings v-if="extruderSteppers.length === 0" />
-            <template v-else>
-                <extruder-stepper-pressure-advance-settings
-                    v-for="(extruderStepper, index) in extruderSteppers"
-                    :key="extruderStepper"
-                    :class="{ 'pt-3': index === 0 }"
-                    :extruder-stepper="extruderStepper" />
-            </template>
-        </template>
-        <!-- FIRMWARE RETRACTION SETTINGS -->
-        <template v-if="showFirmwareRetraction">
-            <v-divider v-if="showTools || showExtrusionFactor || showPressureAdvance" />
-            <firmware-retraction-settings />
-        </template>
-        <!-- EXTRUDER INPUTS AND QUICKSELECTS -->
-        <template v-if="showExtruderControl">
-            <v-divider v-if="showTools || showExtrusionFactor || showPressureAdvance || showFirmwareRetraction" />
-            <extruder-control-panel-control />
-        </template>
-    </panel>
+
+        <div class="ex">
+            <section v-if="showTools && toolchangeMacros.length" class="ex__section">
+                <extruder-control-panel-tools />
+            </section>
+            <section v-if="showExtrusionFactor" class="ex__section">
+                <extrusion-factor-settings />
+            </section>
+            <section v-if="showPressureAdvance" class="ex__section">
+                <extruder-pressure-advance-settings v-if="extruderSteppers.length === 0" />
+                <div v-else class="ex__steppers">
+                    <extruder-stepper-pressure-advance-settings
+                        v-for="extruderStepper in extruderSteppers"
+                        :key="extruderStepper"
+                        :extruder-stepper="extruderStepper" />
+                </div>
+            </section>
+            <section v-if="showFirmwareRetraction" class="ex__section">
+                <firmware-retraction-settings />
+            </section>
+            <section v-if="showExtruderControl" class="ex__section">
+                <extruder-control-panel-control />
+            </section>
+        </div>
+    </ss-panel>
 </template>
 
 <script lang="ts">
-import { mdiPrinter3dNozzle, mdiDotsVertical } from '@mdi/js'
+/**
+ * Extruder (Mainsail ExtruderControlPanel): tool change buttons, extrusion
+ * factor, pressure advance (per extruder, or per extruder_stepper), firmware
+ * retraction and extrude/retract. The "more" popover holds the filament
+ * macros Klipper has (unload, load, purge, clean nozzle); load, unload and
+ * purge stay usable while cold when the macro heats or waits by itself.
+ */
 import { Component, Mixins } from 'vue-property-decorator'
+import { ArrowDownToDot, Ellipsis, Thermometer } from 'lucide'
 import { PrinterStateMacro } from '@/store/printer/types'
 import BaseMixin from '@/components/mixins/base'
 import ControlMixin from '@/components/mixins/control'
 import ExtruderMixin from '@/components/mixins/extruder'
+import ExtruderControlPanelControl from '@/components/panels/Extruder/ExtruderControlPanelControl.vue'
+import ExtruderControlPanelTools from '@/components/panels/Extruder/ExtruderControlPanelTools.vue'
+import ExtruderPanelSettings from '@/components/panels/Extruder/ExtruderPanelSettings.vue'
+import ExtruderPressureAdvanceSettings from '@/components/panels/Extruder/ExtruderPressureAdvanceSettings.vue'
+import ExtruderStepperPressureAdvanceSettings from '@/components/panels/Extruder/ExtruderStepperPressureAdvanceSettings.vue'
+import ExtrusionFactorSettings from '@/components/panels/Extruder/ExtrusionFactorSettings.vue'
+import FirmwareRetractionSettings from '@/components/panels/Extruder/FirmwareRetractionSettings.vue'
+import SsButton from '@/components/ss/SsButton.vue'
+import SsIcon from '@/components/ss/SsIcon.vue'
+import SsPanel from '@/components/ss/SsPanel.vue'
+import SsPopover from '@/components/ss/SsPopover.vue'
 
-@Component
+interface FilamentMacroEntry {
+    key: string
+    macro: PrinterStateMacro
+    alias: string
+    canExecute: boolean
+}
+
+@Component({
+    components: {
+        ExtruderControlPanelControl,
+        ExtruderControlPanelTools,
+        ExtruderPanelSettings,
+        ExtruderPressureAdvanceSettings,
+        ExtruderStepperPressureAdvanceSettings,
+        ExtrusionFactorSettings,
+        FirmwareRetractionSettings,
+        SsButton,
+        SsIcon,
+        SsPanel,
+        SsPopover,
+    },
+})
 export default class ExtruderControlPanel extends Mixins(BaseMixin, ControlMixin, ExtruderMixin) {
-    mdiPrinter3dNozzle = mdiPrinter3dNozzle
-    mdiDotsVertical = mdiDotsVertical
+    icons = { ArrowDownToDot, Ellipsis, Thermometer }
 
-    private heatWaitGcodes = ['printer.extruder.can_extrude', 'TEMPERATURE_WAIT', 'M109']
+    heatWaitGcodes = ['printer.extruder.can_extrude', 'TEMPERATURE_WAIT', 'M109']
 
     get showPanel(): boolean {
         return this.klipperReadyForGui && this.extruders.length > 0
     }
 
-    get macros() {
-        return this.$store.getters['printer/getMacros']
+    get macros(): PrinterStateMacro[] {
+        return this.$store.getters['printer/getMacros'] ?? []
+    }
+
+    findMacro(names: string[]): PrinterStateMacro | undefined {
+        return this.macros.find((macro) => names.includes(macro.name.toUpperCase()))
     }
 
     get loadFilamentMacro(): PrinterStateMacro | undefined {
-        const macros = ['LOAD_FILAMENT', 'FILAMENT_LOAD']
-
-        return this.macros.find((macro: PrinterStateMacro) => macros.includes(macro.name.toUpperCase()))
+        return this.findMacro(['LOAD_FILAMENT', 'FILAMENT_LOAD'])
     }
 
     get unloadFilamentMacro(): PrinterStateMacro | undefined {
-        const macros = ['UNLOAD_FILAMENT', 'FILAMENT_UNLOAD']
-
-        return this.macros.find((macro: PrinterStateMacro) => macros.includes(macro.name.toUpperCase()))
+        return this.findMacro(['UNLOAD_FILAMENT', 'FILAMENT_UNLOAD'])
     }
 
     get purgeFilamentMacro(): PrinterStateMacro | undefined {
-        const macros = ['PURGE_FILAMENT', 'FILAMENT_PURGE']
-
-        return this.macros.find((macro: PrinterStateMacro) => macros.includes(macro.name.toUpperCase()))
+        return this.findMacro(['PURGE_FILAMENT', 'FILAMENT_PURGE'])
     }
 
     get cleanNozzleMacro(): PrinterStateMacro | undefined {
-        const macros = ['CLEAN_NOZZLE', 'NOZZLE_CLEAN', 'WIPE_NOZZLE', 'NOZZLE_WIPE']
-
-        return this.macros.find((macro: PrinterStateMacro) => macros.includes(macro.name.toUpperCase()))
+        return this.findMacro(['CLEAN_NOZZLE', 'NOZZLE_CLEAN', 'WIPE_NOZZLE', 'NOZZLE_WIPE'])
     }
 
-    /**
-     * test if the load and unload macro include specific keywords. if true, we allow
-     * execution of that macro even if at the current time extrudePossible === false
-     */
-    get canExecuteLoadMacro(): boolean {
+    /** A cold extruder may still run a filament macro that heats or waits itself (upstream rule). */
+    canExecute(macro: PrinterStateMacro | undefined): boolean {
         if (this.extrudePossible) return true
-
-        return this.heatWaitGcodes.some((gcode) => this.loadFilamentMacro?.prop.gcode.includes(gcode))
+        return this.heatWaitGcodes.some((gcode) => macro?.prop.gcode.includes(gcode))
     }
 
-    get canExecuteUnloadMacro(): boolean {
-        if (this.extrudePossible) return true
-
-        return this.heatWaitGcodes.some((gcode) => this.unloadFilamentMacro?.prop.gcode.includes(gcode))
-    }
-
-    get canExecutePurgeMacro(): boolean {
-        if (this.extrudePossible) return true
-
-        return this.heatWaitGcodes.some((gcode) => this.purgeFilamentMacro?.prop.gcode.includes(gcode))
+    /** Same order as upstream's menu: unload, load, purge, clean nozzle. */
+    get filamentMacros(): FilamentMacroEntry[] {
+        const entries: FilamentMacroEntry[] = []
+        if (this.unloadFilamentMacro)
+            entries.push({
+                key: 'unload',
+                macro: this.unloadFilamentMacro,
+                alias: this.$t('Panels.ExtruderControlPanel.UnloadFilament').toString(),
+                canExecute: this.canExecute(this.unloadFilamentMacro),
+            })
+        if (this.loadFilamentMacro)
+            entries.push({
+                key: 'load',
+                macro: this.loadFilamentMacro,
+                alias: this.$t('Panels.ExtruderControlPanel.LoadFilament').toString(),
+                canExecute: this.canExecute(this.loadFilamentMacro),
+            })
+        if (this.purgeFilamentMacro)
+            entries.push({
+                key: 'purge',
+                macro: this.purgeFilamentMacro,
+                alias: this.$t('Panels.ExtruderControlPanel.PurgeFilament').toString(),
+                canExecute: this.canExecute(this.purgeFilamentMacro),
+            })
+        if (this.cleanNozzleMacro)
+            entries.push({
+                key: 'clean',
+                macro: this.cleanNozzleMacro,
+                alias: this.$t('Panels.ExtruderControlPanel.CleanNozzle').toString(),
+                canExecute: true,
+            })
+        return entries
     }
 
     get showFilamentMacros(): boolean {
-        return (
-            this.loadFilamentMacro !== undefined ||
-            this.unloadFilamentMacro !== undefined ||
-            this.purgeFilamentMacro !== undefined ||
-            this.cleanNozzleMacro !== undefined
-        )
+        return this.filamentMacros.length > 0
     }
 
     get showTools(): boolean {
         if (this.toolchangeMacros.length < 1) return false
-
         return this.$store.state.gui.view.extruder.showTools ?? true
     }
 
@@ -200,7 +194,7 @@ export default class ExtruderControlPanel extends Mixins(BaseMixin, ControlMixin
         return this.$store.state.gui.view.extruder.showExtrusionFactor ?? true
     }
 
-    get extruderSteppers() {
+    get extruderSteppers(): string[] {
         return Object.keys(this.$store.state.printer)
             .filter((e) => e.startsWith('extruder_stepper '))
             .sort((a, b) => a.localeCompare(b))
@@ -212,7 +206,6 @@ export default class ExtruderControlPanel extends Mixins(BaseMixin, ControlMixin
 
     get showFirmwareRetraction(): boolean {
         if (!this.existsFirmwareRetraction) return false
-
         return this.$store.state.gui.view.extruder.showFirmwareRetraction ?? true
     }
 
@@ -221,3 +214,43 @@ export default class ExtruderControlPanel extends Mixins(BaseMixin, ControlMixin
     }
 }
 </script>
+
+<style scoped>
+.ex {
+    container-type: inline-size;
+    display: grid;
+    padding: 2px 18px 18px;
+    font-family: var(--ss-font);
+}
+.ex__section + .ex__section {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--ss-line-faint);
+}
+.ex__steppers {
+    display: grid;
+    gap: 16px;
+}
+.exm {
+    display: grid;
+    gap: 6px;
+    padding: 8px;
+}
+.exm__item {
+    display: grid;
+    gap: 4px;
+}
+.exm__item :deep(.v-btn),
+.exm__item :deep(.ss-btn) {
+    width: 100%;
+}
+.exm__note {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 2px 2px;
+    color: var(--ss-warning-text);
+    font-size: 11.5px;
+    line-height: 1.4;
+}
+</style>

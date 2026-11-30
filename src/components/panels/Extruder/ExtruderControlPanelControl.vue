@@ -1,219 +1,110 @@
 <template>
-    <responsive :breakpoints="{ large: (el) => el.width >= 640 }">
-        <template #default="{ el }">
-            <v-container>
-                <v-row>
-                    <v-col>
-                        <number-input
-                            :label="$t('Panels.ExtruderControlPanel.FilamentLength')"
-                            param="feedamount"
-                            :target="feedamount"
-                            :disabled="printerIsPrintingOnly"
-                            :output-error-msg="true"
-                            :has-spinner="true"
-                            :spinner-factor="100"
-                            :step="0.01"
-                            :min="0.01"
-                            :max="maxExtrudeOnlyDistance"
-                            :dec="2"
-                            unit="mm"
-                            :submit-on-blur="true"
-                            @submit="setFeedamount" />
-                        <v-item-group class="_btn-group pt-3">
-                            <v-btn
-                                v-for="value in feedamountsSorted"
-                                :key="value"
-                                :disabled="printerIsPrintingOnly"
-                                dense
-                                class="_btn-qs flex-grow-1 px-0"
-                                @click="setFeedamount({ value })">
-                                {{ value }}
-                            </v-btn>
-                        </v-item-group>
-                    </v-col>
-                    <v-col>
-                        <number-input
-                            :label="$t('Panels.ExtruderControlPanel.ExtrusionFeedrate')"
-                            param="feedrate"
-                            :target="feedrate"
-                            :disabled="printerIsPrintingOnly"
-                            :has-spinner="true"
-                            :output-error-msg="true"
-                            :spinner-factor="100"
-                            :step="0.01"
-                            :min="0.01"
-                            :max="null"
-                            :dec="2"
-                            type="number"
-                            unit="mm/s"
-                            @submit="setFeedrate" />
-                        <v-item-group class="_btn-group pt-3">
-                            <v-btn
-                                v-for="value in feedratesSorted"
-                                :key="value"
-                                :disabled="printerIsPrintingOnly"
-                                dense
-                                class="_btn-qs flex-grow-1 px-0"
-                                @click="setFeedrate({ value })">
-                                {{ value }}
-                            </v-btn>
-                        </v-item-group>
-                    </v-col>
-                    <!-- EXTRUDE AND RETRACT BUTTON LARGE SIZED PANEL -->
-                    <v-col v-if="el.is.large" class="col-3 d-flex align-center flex-column justify-center">
-                        <!-- RETRACT -->
-                        <v-tooltip left :disabled="extrudePossible && !tooLargeExtrusion" color="secondary">
-                            <template #activator="{ on }">
-                                <div class="mb-4" v-on="on">
-                                    <v-btn
-                                        :loading="loadings.includes('btnRetract')"
-                                        :disabled="!extrudePossible || tooLargeExtrusion || printerIsPrintingOnly"
-                                        small
-                                        class="_btn-extruder-cmd"
-                                        @click="sendRetract()">
-                                        <v-icon small class="mr-1">{{ mdiArrowUpBold }}</v-icon>
-                                        {{ $t('Panels.ExtruderControlPanel.Retract') }}
-                                    </v-btn>
-                                </div>
-                            </template>
-                            <span v-show="!extrudePossible">
-                                {{ $t('Panels.ExtruderControlPanel.ExtruderTempTooLow') }}
-                                {{ minExtrudeTemp }} °C
-                            </span>
-                            <span v-show="tooLargeExtrusion">
-                                {{ $t('Panels.ExtruderControlPanel.TooLargeExtrusion') }}
-                                <br />
-                                {{ $t('Panels.ExtruderControlPanel.Requested') }}: {{ feedamount * extrudeFactor }} mm
-                                <br />
-                                {{ $t('Panels.ExtruderControlPanel.Allowed') }}: {{ maxExtrudeOnlyDistance }} mm
-                            </span>
-                        </v-tooltip>
-                        <!-- EXTRUDE  -->
-                        <v-tooltip left :disabled="extrudePossible && !tooLargeExtrusion" color="secondary">
-                            <template #activator="{ on }">
-                                <div v-on="on">
-                                    <v-btn
-                                        :loading="loadings.includes('btnExtrude')"
-                                        :disabled="!extrudePossible || tooLargeExtrusion || printerIsPrintingOnly"
-                                        small
-                                        class="_btn-extruder-cmd"
-                                        @click="sendExtrude()">
-                                        <v-icon small class="mr-1">{{ mdiArrowDownBold }}</v-icon>
-                                        {{ $t('Panels.ExtruderControlPanel.Extrude') }}
-                                    </v-btn>
-                                </div>
-                            </template>
-                            <span v-show="!extrudePossible">
-                                {{ $t('Panels.ExtruderControlPanel.ExtruderTempTooLow') }}
-                                {{ minExtrudeTemp }} °C
-                            </span>
-                            <span v-show="tooLargeExtrusion">
-                                {{ $t('Panels.ExtruderControlPanel.TooLargeExtrusion') }}
-                                <br />
-                                {{ $t('Panels.ExtruderControlPanel.Requested') }}: {{ feedamount * extrudeFactor }} mm
-                                <br />
-                                {{ $t('Panels.ExtruderControlPanel.Allowed') }}: {{ maxExtrudeOnlyDistance }} mm
-                            </span>
-                        </v-tooltip>
-                    </v-col>
-                </v-row>
-                <!-- EXTRUDE AND RETRACT BUTTON SMALL AND MEDIUM SIZED PANEL -->
-                <v-row v-if="!el.is.large">
-                    <v-col class="pa-0">
-                        <div class="d-flex justify-space-around">
-                            <div class="d-flex align-center">
-                                <!-- RETRACT -->
-                                <v-tooltip top :disabled="extrudePossible && !tooLargeExtrusion" color="secondary">
-                                    <template #activator="{ on }">
-                                        <div class="pt-1 pb-2 px-3" v-on="on">
-                                            <v-btn
-                                                :loading="loadings.includes('btnRetract')"
-                                                :disabled="
-                                                    !extrudePossible || tooLargeExtrusion || printerIsPrintingOnly
-                                                "
-                                                small
-                                                class="_btn-extruder-cmd"
-                                                @click="sendRetract()">
-                                                <v-icon small class="mr-1">{{ mdiArrowUpBold }}</v-icon>
-                                                {{ $t('Panels.ExtruderControlPanel.Retract') }}
-                                            </v-btn>
-                                        </div>
-                                    </template>
-                                    <span v-show="!extrudePossible">
-                                        {{ $t('Panels.ExtruderControlPanel.ExtruderTempTooLow') }}
-                                        {{ minExtrudeTemp }} °C
-                                    </span>
-                                    <span v-show="tooLargeExtrusion">
-                                        {{ $t('Panels.ExtruderControlPanel.TooLargeExtrusion') }}
-                                        <br />
-                                        {{ $t('Panels.ExtruderControlPanel.Requested') }}:
-                                        {{ feedamount * extrudeFactor }} mm
-                                        <br />
-                                        {{ $t('Panels.ExtruderControlPanel.Allowed') }}: {{ maxExtrudeOnlyDistance }} mm
-                                    </span>
-                                </v-tooltip>
-                                <!-- EXTRUDE  -->
-                                <v-tooltip top :disabled="extrudePossible && !tooLargeExtrusion" color="secondary">
-                                    <template #activator="{ on }">
-                                        <div class="pt-1 pb-2 px-3" v-on="on">
-                                            <v-btn
-                                                :loading="loadings.includes('btnExtrude')"
-                                                :disabled="
-                                                    !extrudePossible || tooLargeExtrusion || printerIsPrintingOnly
-                                                "
-                                                small
-                                                class="_btn-extruder-cmd"
-                                                @click="sendExtrude()">
-                                                <v-icon small class="mr-1">{{ mdiArrowDownBold }}</v-icon>
-                                                {{ $t('Panels.ExtruderControlPanel.Extrude') }}
-                                            </v-btn>
-                                        </div>
-                                    </template>
-                                    <span v-show="!extrudePossible">
-                                        {{ $t('Panels.ExtruderControlPanel.ExtruderTempTooLow') }}
-                                        {{ minExtrudeTemp }} °C
-                                    </span>
-                                    <span v-show="tooLargeExtrusion">
-                                        {{ $t('Panels.ExtruderControlPanel.TooLargeExtrusion') }}
-                                        <br />
-                                        {{ $t('Panels.ExtruderControlPanel.Requested') }}:
-                                        {{ feedamount * extrudeFactor }} mm
-                                        <br />
-                                        {{ $t('Panels.ExtruderControlPanel.Allowed') }}: {{ maxExtrudeOnlyDistance }} mm
-                                    </span>
-                                </v-tooltip>
-                            </div>
-                        </div>
-                    </v-col>
-                </v-row>
-            </v-container>
-            <!-- EXTRUSION ESTIMATION NOTE -->
-            <estimated-extrusion-output />
-        </template>
-    </responsive>
+    <div class="exc">
+        <div v-if="blockReason" class="exc__lock" role="status">
+            <ss-icon :icon="blockReason.icon" :size="16" />
+            <span>
+                <template v-for="(line, i) in blockReason.lines">
+                    <br v-if="i > 0" :key="`br${i}`" />
+                    <span :key="`l${i}`">{{ line }}</span>
+                </template>
+            </span>
+        </div>
+
+        <div class="exc__grid">
+            <div class="exc__col">
+                <ss-number-field
+                    :label="$t('Panels.ExtruderControlPanel.FilamentLength')"
+                    name="feedamount"
+                    :value="feedamount"
+                    :disabled="printerIsPrintingOnly"
+                    :output-error-msg="true"
+                    :has-spinner="true"
+                    :spinner-factor="100"
+                    :step="0.01"
+                    :min="0.01"
+                    :max="maxExtrudeOnlyDistance"
+                    :dec="2"
+                    unit="mm"
+                    @submit="setFeedamount" />
+                <ss-segmented
+                    v-if="feedamountOptions.length"
+                    :value="feedamountOptions.some((o) => o.value === feedamount) ? feedamount : null"
+                    :options="feedamountOptions"
+                    :disabled="printerIsPrintingOnly"
+                    :label="$t('Panels.ExtruderControlPanel.FilamentLength')"
+                    block
+                    @input="setFeedamount({ value: $event })" />
+            </div>
+            <div class="exc__col">
+                <ss-number-field
+                    :label="$t('Panels.ExtruderControlPanel.ExtrusionFeedrate')"
+                    name="feedrate"
+                    :value="feedrate"
+                    :disabled="printerIsPrintingOnly"
+                    :output-error-msg="true"
+                    :has-spinner="true"
+                    :spinner-factor="100"
+                    :step="0.01"
+                    :min="0.01"
+                    :max="null"
+                    :dec="2"
+                    unit="mm/s"
+                    @submit="setFeedrate" />
+                <ss-segmented
+                    v-if="feedrateOptions.length"
+                    :value="feedrateOptions.some((o) => o.value === feedrate) ? feedrate : null"
+                    :options="feedrateOptions"
+                    :disabled="printerIsPrintingOnly"
+                    :label="$t('Panels.ExtruderControlPanel.ExtrusionFeedrate')"
+                    block
+                    @input="setFeedrate({ value: $event })" />
+            </div>
+        </div>
+
+        <div class="exc__actions">
+            <ss-button
+                :icon="icons.ArrowUp"
+                :loading="loadings.includes('btnRetract')"
+                :disabled="!extrudePossible || tooLargeExtrusion || printerIsPrintingOnly"
+                @click="sendRetract">
+                {{ $t('Panels.ExtruderControlPanel.Retract') }}
+            </ss-button>
+            <ss-button
+                :icon="icons.ArrowDown"
+                :loading="loadings.includes('btnExtrude')"
+                :disabled="!extrudePossible || tooLargeExtrusion || printerIsPrintingOnly"
+                @click="sendExtrude">
+                {{ $t('Panels.ExtruderControlPanel.Extrude') }}
+            </ss-button>
+        </div>
+
+        <estimated-extrusion-output />
+    </div>
 </template>
 
 <script lang="ts">
-import { mdiArrowDownBold, mdiArrowUpBold, mdiPrinter3dNozzle } from '@mdi/js'
+/**
+ * Extrude and retract (Mainsail ExtruderControlPanelControl): filament length
+ * and feedrate (stored in gui.control.extruder) with their quick picks, the
+ * two buttons, and the estimated output. Moves use _CLIENT_LINEAR_MOVE E=… when
+ * it exists, else M83/G1 E inside a saved G-code state. Why the buttons are
+ * locked (cold, too long for max_extrude_only_distance, printing) is shown
+ * as a note instead of upstream's hover-only tooltip.
+ */
 import { Component, Mixins, Watch } from 'vue-property-decorator'
+import { ArrowDown, ArrowUp, Info, Ruler, Thermometer } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
-import NumberInput from '@/components/inputs/NumberInput.vue'
-import Responsive from '@/components/ui/Responsive.vue'
-import ToolSlider from '@/components/inputs/ToolSlider.vue'
 import ExtruderMixin from '@/components/mixins/extruder'
+import EstimatedExtrusionOutput from '@/components/panels/Extruder/EstimatedExtrusionOutput.vue'
+import SsButton from '@/components/ss/SsButton.vue'
+import SsIcon, { SsIconSource } from '@/components/ss/SsIcon.vue'
+import SsNumberField from '@/components/ss/SsNumberField.vue'
+import SsSegmented, { SsSegmentedOption } from '@/components/ss/SsSegmented.vue'
 import { parseNumber } from '@/plugins/helpers'
 
-@Component({
-    components: {
-        NumberInput,
-        Responsive,
-        ToolSlider,
-    },
-})
-export default class ExtruderControlPanel extends Mixins(BaseMixin, ExtruderMixin) {
-    mdiArrowDownBold = mdiArrowDownBold
-    mdiArrowUpBold = mdiArrowUpBold
-    mdiPrinter3dNozzle = mdiPrinter3dNozzle
+@Component({ components: { EstimatedExtrusionOutput, SsButton, SsIcon, SsNumberField, SsSegmented } })
+export default class ExtruderControlPanelControl extends Mixins(BaseMixin, ExtruderMixin) {
+    icons = { ArrowDown, ArrowUp }
 
     get feedamounts(): number[] {
         return this.$store.state.gui.control.extruder?.feedamounts ?? []
@@ -223,24 +114,13 @@ export default class ExtruderControlPanel extends Mixins(BaseMixin, ExtruderMixi
         return this.$store.state.gui.control.extruder?.feedrates ?? []
     }
 
-    get feedamountsSorted(): number[] {
-        return [...this.feedamounts].sort((a, b) => {
-            return b - a
-        })
+    /** Ascending like the toolhead's steps (upstream listed them largest first). */
+    get feedamountOptions(): SsSegmentedOption[] {
+        return [...this.feedamounts].sort((a, b) => a - b).map((value) => ({ value, label: String(value) }))
     }
 
-    get feedratesSorted(): number[] {
-        return [...this.feedrates].sort((a, b) => {
-            return b - a
-        })
-    }
-
-    setFeedamount(params: { value: number }): void {
-        this.$store.dispatch('gui/saveSetting', { name: 'control.extruder.feedamount', value: params.value })
-    }
-
-    setFeedrate(params: { value: number }): void {
-        this.$store.dispatch('gui/saveSetting', { name: 'control.extruder.feedrate', value: params.value })
+    get feedrateOptions(): SsSegmentedOption[] {
+        return [...this.feedrates].sort((a, b) => a - b).map((value) => ({ value, label: String(value) }))
     }
 
     get maxExtrudeOnlyDistance(): number {
@@ -251,22 +131,45 @@ export default class ExtruderControlPanel extends Mixins(BaseMixin, ExtruderMixi
         return this.feedamount * this.extrudeFactor > this.maxExtrudeOnlyDistance
     }
 
-    get existsClientLinearMoveMacro() {
+    get existsClientLinearMoveMacro(): boolean {
         const macros = this.$store.state.printer?.gcode?.commands ?? {}
-
         return '_CLIENT_LINEAR_MOVE' in macros
+    }
+
+    get blockReason(): { icon: SsIconSource; lines: string[] } | null {
+        if (this.printerIsPrintingOnly)
+            return { icon: Info, lines: [this.$t('Ss.Extruder.LockedWhilePrinting').toString()] }
+        if (!this.extrudePossible)
+            return {
+                icon: Thermometer,
+                lines: [`${this.$t('Panels.ExtruderControlPanel.ExtruderTempTooLow')} ${this.minExtrudeTemp} °C`],
+            }
+        if (this.tooLargeExtrusion)
+            return {
+                icon: Ruler,
+                lines: [
+                    this.$t('Panels.ExtruderControlPanel.TooLargeExtrusion').toString(),
+                    `${this.$t('Panels.ExtruderControlPanel.Requested')}: ${this.feedamount * this.extrudeFactor} mm`,
+                    `${this.$t('Panels.ExtruderControlPanel.Allowed')}: ${this.maxExtrudeOnlyDistance} mm`,
+                ],
+            }
+        return null
     }
 
     @Watch('maxExtrudeOnlyDistance', { immediate: true })
     onMaxExtrudeOnlyDistanceChange(): void {
-        /**
-         * If, while switching from ex. A to ex. B, the feedamount
-         * from ex. an exceeds the maxExtrudeOnlyDistance of ex. B,
-         * set the feedamount to maxExtrudeOnlyDistance of ex. B
-         */
+        // Switching to an extruder with a smaller limit clamps the stored length to it
         if (this.feedamount > this.maxExtrudeOnlyDistance) {
             this.setFeedamount({ value: this.maxExtrudeOnlyDistance })
         }
+    }
+
+    setFeedamount(params: { value: number | string | null }): void {
+        this.$store.dispatch('gui/saveSetting', { name: 'control.extruder.feedamount', value: params.value })
+    }
+
+    setFeedrate(params: { value: number | string | null }): void {
+        this.$store.dispatch('gui/saveSetting', { name: 'control.extruder.feedrate', value: params.value })
     }
 
     sendRetract(): void {
@@ -295,50 +198,46 @@ export default class ExtruderControlPanel extends Mixins(BaseMixin, ExtruderMixi
 </script>
 
 <style scoped>
-._btn-group {
-    border-radius: 4px;
-    display: inline-flex;
-    flex-wrap: nowrap;
-    max-width: 100%;
-    min-width: 100%;
-    width: 100%;
-
-    .v-btn {
-        border-radius: 0;
-        border-color: rgba(255, 255, 255, 0.12);
-        border-style: solid;
-        border-width: thin;
-        box-shadow: none;
-        height: 28px;
-        opacity: 0.8;
-        min-width: auto !important;
-    }
-
-    .v-btn:first-child {
-        border-top-left-radius: inherit;
-        border-bottom-left-radius: inherit;
-    }
-
-    .v-btn:last-child {
-        border-top-right-radius: inherit;
-        border-bottom-right-radius: inherit;
-    }
-
-    .v-btn:not(:first-child) {
-        border-left-width: 0;
-    }
+.exc {
+    display: grid;
+    gap: 14px;
+    font-family: var(--ss-font);
 }
-
-html.theme--light ._btn-group .v-btn {
-    border-color: rgba(0, 0, 0, 0.12) !important;
+.exc__lock {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: var(--ss-r-md);
+    background: var(--ss-ink-1);
+    color: var(--ss-text);
+    font-size: 12.5px;
+    line-height: 1.5;
 }
-
-._btn-qs {
-    font-size: 0.8rem !important;
-    max-height: 24px;
+.exc__lock :deep(.ss-icon) {
+    flex: none;
+    margin-top: 1px;
+    color: var(--ss-warning-text);
 }
-
-._btn-extruder-cmd {
-    min-width: 135px !important;
+.exc__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+.exc__col {
+    display: grid;
+    gap: 8px;
+    align-content: start;
+    min-width: 0;
+}
+.exc__actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+@container (max-width: 470px) {
+    .exc__grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
 </style>

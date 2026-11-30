@@ -1,0 +1,35 @@
+/* Shared row grid of the temperature list: icon | name | state | current | target */
+.trow {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr) 56px 78px var(--trow-target, 104px);
+    gap: 10px;
+    align-items: center;
+    min-height: 44px;
+    padding: 4px 0;
+    border-bottom: 1px solid var(--ss-line-faint);
+}
+.trow__icon {
+    display: grid;
+    place-items: center;
+}
+.trow__state,
+.trow__num {
+    text-align: right;
+}
+.trow__num--pad {
+    padding-right: 26px;
+}
+.trow__wide {
+    grid-column: 3 / -1;
+}
+@container (max-width: 395px) {
+    .trow {
+        grid-template-columns: 22px minmax(0, 1fr) 72px var(--trow-target, 104px);
+    }
+    .trow__state {
+        display: none;
+    }
+    .trow__wide {
+        grid-column: 3 / -1;
+    }
+}

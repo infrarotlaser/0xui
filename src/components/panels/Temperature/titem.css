@@ -1,0 +1,71 @@
+/* Shared look of the temperature rows (heaters, sensors, nevermores) */
+.ti__icon {
+    width: 28px;
+    height: 28px;
+    margin-left: -3px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--ss-r-sm);
+    background: none;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+.ti__icon:hover {
+    background: var(--ss-ink-2);
+}
+.ti__icon:focus-visible,
+.ti__namebtn:focus-visible {
+    outline: 2px solid var(--ss-accent);
+    outline-offset: 1px;
+}
+.ti__name {
+    display: grid;
+    gap: 1px;
+    min-width: 0;
+}
+.ti__namebtn {
+    overflow: hidden;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ss-text-strong);
+    font: 500 13px var(--ss-font);
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.ti__sub,
+.ti__name :deep(.ti-extra) {
+    color: var(--ss-text-faint);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+}
+.ti__sub[data-alert] {
+    color: var(--ss-danger-text);
+}
+.ti__state {
+    color: var(--ss-text);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+.ti__cur {
+    color: var(--ss-text-strong);
+    font-size: 15px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.ti__curval {
+    cursor: default;
+}
+.ti__unit {
+    color: var(--ss-text);
+    font-size: 12px;
+    font-weight: 500;
+}
+.ti__target {
+    display: flex;
+    justify-content: flex-end;
+    min-width: 0;
+}

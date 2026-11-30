@@ -12,76 +12,50 @@
 </template>
 
 <script lang="ts">
+/**
+ * A light (Mainsail MiscellaneousLight): a single-channel `led` is a plain
+ * brightness slider, everything else gets the color row.
+ */
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
+import MiscellaneousSlider from '@/components/inputs/MiscellaneousSlider.vue'
 import MiscellaneousLightNeopixel from '@/components/panels/Miscellaneous/MiscellaneousLightNeopixel.vue'
+import { lightColorOrder } from '@/components/panels/Miscellaneous/lightHelpers'
 
-@Component({
-    components: { MiscellaneousLightNeopixel },
-})
+@Component({ components: { MiscellaneousLightNeopixel, MiscellaneousSlider } })
 export default class MiscellaneousLight extends Mixins(BaseMixin) {
     @Prop({ type: String, required: true }) declare readonly type: string
     @Prop({ type: String, required: true }) declare readonly name: string
 
-    get config() {
+    get config(): Record<string, unknown> {
         const settings = this.$store.state.printer.configfile.settings
         const configname = `${this.type.toLowerCase()} ${this.name.toLowerCase()}`
-        if (!(configname in settings)) return {}
-
-        return settings[configname]
+        return settings[configname] ?? {}
     }
 
-    get ledColorOrder() {
+    get ledColorOrder(): string {
         if (this.type !== 'led') return ''
-
-        const pins = ['red_pin', 'green_pin', 'blue_pin', 'white_pin']
-        let colorOrder = ''
-        pins.forEach((pin) => {
-            if (pin in this.config) colorOrder += pin.substring(0, 1).toUpperCase()
-        })
-
-        return colorOrder
+        return lightColorOrder('led', this.config)
     }
 
-    get isSingleChannelLight() {
-        if (this.type !== 'led') return false
-
-        return this.ledColorOrder.length === 1
+    get isSingleChannelLight(): boolean {
+        return this.type === 'led' && this.ledColorOrder.length === 1
     }
 
-    get printerState() {
+    get printerState(): { color_data?: number[][] } {
         const printer = this.$store.state.printer
-        const key = `${this.type} ${this.name}`
-
-        if (!(key in printer)) return {}
-
-        return printer[key]
+        return printer[`${this.type} ${this.name}`] ?? {}
     }
 
-    get firstColorData() {
+    get firstColorData(): number[] {
         if (!this.isSingleChannelLight) return []
-
-        return this.printerState.color_data[0] ?? []
+        return this.printerState.color_data?.[0] ?? []
     }
 
-    get singleChannelTarget() {
+    get singleChannelTarget(): number {
         if (!this.isSingleChannelLight) return 0
-
-        switch (this.ledColorOrder) {
-            case 'R':
-                return this.firstColorData[0]
-
-            case 'G':
-                return this.firstColorData[1]
-
-            case 'B':
-                return this.firstColorData[2]
-
-            case 'W':
-                return this.firstColorData[3]
-        }
-
-        return 0
+        const channel = { R: 0, G: 1, B: 2, W: 3 }[this.ledColorOrder] ?? -1
+        return this.firstColorData[channel] ?? 0
     }
 }
 </script>

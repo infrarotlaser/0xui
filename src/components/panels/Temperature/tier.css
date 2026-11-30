@@ -1,0 +1,17 @@
+/* A label + switch row in the temperature edit dialog */
+.tier {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 40px;
+    color: var(--ss-text-strong);
+    font: 13px var(--ss-font);
+    cursor: pointer;
+}
+.tier + .tier {
+    border-top: 1px solid var(--ss-line-faint);
+}
+.tier__label {
+    min-width: 0;
+}

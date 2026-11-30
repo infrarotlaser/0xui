@@ -1,91 +1,52 @@
 <template>
-    <div v-if="isVisible">
-        <small>{{ formatValue }}</small>
-    </div>
+    <small v-if="isVisible" class="ti-extra">{{ formatValue }}</small>
 </template>
 
 <script lang="ts">
-import Component from 'vue-class-component'
-import { Mixins, Prop } from 'vue-property-decorator'
+/**
+ * One extra sensor reading with its unit (hPa, %, mm or μm, VOC/IAQ gas
+ * index), shown unless hidden in the row's settings (Mainsail
+ * TemperaturePanelListItemAdditionalSensorValue).
+ */
+import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
+import { formatAdditionalValue } from '@/components/panels/Temperature/temperatureHelpers'
 
 @Component
 export default class TemperaturePanelListItemAdditionalSensorValue extends Mixins(BaseMixin) {
-    @Prop({ type: Object, required: true }) readonly printerObject!: { [key: string]: number }
-    @Prop({ type: String, required: true }) readonly objectName!: string
-    @Prop({ type: String, required: true }) readonly sensorType!: string
-    @Prop({ type: String, required: true }) readonly keyName!: string
+    @Prop({ type: Object, required: true }) declare readonly printerObject: { [key: string]: number }
+    @Prop({ type: String, required: true }) declare readonly objectName: string
+    @Prop({ type: String, required: true }) declare readonly sensorType: string
+    @Prop({ type: String, required: true }) declare readonly keyName: string
 
-    get value() {
+    get value(): number | null {
         const value = this.printerObject[this.keyName] ?? null
-        if (isNaN(value)) return null
-
+        if (value === null || isNaN(value)) return null
         return value
     }
 
-    get formatValue() {
-        const output = []
-        let value = this.value?.toFixed(1)
-        if (this.value === null) value = '--'
-
-        // get unit
-        let unitPrefix: string | null = null
-        let unitSuffix: string | null = null
-
-        if (this.keyName === 'gas') {
-            switch (this.sensorType) {
-                case 'sgp40':
-                    unitPrefix = 'VOC'
-                    break
-
-                case 'bme680':
-                    unitPrefix = 'IAQ'
-                    break
-            }
-        }
-
-        switch (this.keyName) {
-            case 'pressure':
-                unitSuffix = 'hPa'
-                break
-            case 'humidity':
-                unitSuffix = '%'
-                break
-            case 'current_z_adjust':
-                unitSuffix = 'mm'
-                break
-        }
-
-        // format value for current_z_adjust
-        if (this.keyName === 'current_z_adjust' && this.value) {
-            value = this.value.toFixed(3)
-
-            // convert z_adjust value if it is smaller than 0.1 to μm
-            if (Math.abs(this.value) < 0.1) {
-                value = Math.round(this.value * 1000).toString()
-                unitSuffix = 'μm'
-            }
-        }
-        if (this.keyName.startsWith('gas') || this.keyName === 'voc') value = this.value?.toFixed(0)
-
-        if (unitPrefix) output.push(`${unitPrefix}:`)
-        output.push(value)
-        if (unitSuffix) output.push(unitSuffix)
-
-        return output.join(' ')
+    get formatValue(): string {
+        return formatAdditionalValue(this.keyName, this.sensorType, this.value)
     }
 
-    get guiSetting() {
+    get guiSetting(): boolean {
         return this.$store.getters['gui/getDatasetAdditionalSensorValue']({
             name: this.objectName,
             sensor: this.keyName,
         })
     }
 
-    get isVisible() {
+    get isVisible(): boolean {
         if (this.value === null) return false
-
         return this.guiSetting
     }
 }
 </script>
+
+<style scoped>
+.ti-extra {
+    color: var(--ss-text-faint);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+}
+</style>

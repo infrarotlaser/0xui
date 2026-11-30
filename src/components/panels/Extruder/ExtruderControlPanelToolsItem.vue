@@ -1,23 +1,33 @@
 <template>
-    <v-btn :disabled="printerIsPrintingOnly" dense class="flex-grow-1 px-0" :style="buttonStyle" @click="changeTool">
-        <span v-if="color != null" class="_extruderColorState mr-1" :style="dotStyle" />
+    <button
+        type="button"
+        class="ext-tool"
+        :data-active="active ? '' : null"
+        :data-homed="homedAxes.includes('xyz') ? '' : null"
+        :aria-pressed="String(active)"
+        :disabled="printerIsPrintingOnly"
+        @click="changeTool">
+        <span v-if="color != null" class="ext-tool__dot" :style="{ backgroundColor: '#' + color }" />
         {{ name.toUpperCase() }}
-    </v-btn>
+    </button>
 </template>
 
 <script lang="ts">
+/**
+ * One tool change button (Mainsail ExtruderControlPanelToolsItem): sends the
+ * macro's name; the active tool is highlighted (accent when homed, amber
+ * otherwise) and the dot shows the spool's or the macro's color.
+ */
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import ControlMixin from '@/components/mixins/control'
 import { ServerSpoolmanStateSpool } from '@/store/server/spoolman/types'
 
-@Component({
-    components: {},
-})
-export default class ExtruderControlPanel extends Mixins(BaseMixin, ControlMixin) {
-    @Prop({ type: String }) name!: string
+@Component
+export default class ExtruderControlPanelToolsItem extends Mixins(BaseMixin, ControlMixin) {
+    @Prop({ type: String, required: true }) declare readonly name: string
 
-    get macro() {
+    get macro(): Record<string, unknown> | undefined {
         const objectName = Object.keys(this.$store.state.printer).find(
             (key) => key.toLowerCase() === `gcode_macro ${this.name?.toLowerCase()}`
         )
@@ -26,85 +36,79 @@ export default class ExtruderControlPanel extends Mixins(BaseMixin, ControlMixin
         return this.$store.state.printer[objectName] ?? {}
     }
 
-    get active() {
-        return this.macro?.active ?? false
+    get active(): boolean {
+        return (this.macro?.active as boolean | undefined) ?? false
     }
 
-    get color() {
-        if (this.spool) {
-            return this.spool.filament?.color_hex ?? '000000'
-        }
+    get spoolId(): number | null {
+        return (this.macro?.spool_id as number | undefined) ?? null
+    }
 
-        const color = this.macro?.color ?? this.macro?.colour ?? null
+    get spool(): ServerSpoolmanStateSpool | null {
+        const spools: ServerSpoolmanStateSpool[] = this.$store.state.server.spoolman.spools ?? []
+        return spools.find((spool) => spool.id === this.spoolId) ?? null
+    }
+
+    get color(): string | null {
+        if (this.spool) return this.spool.filament?.color_hex ?? '000000'
+
+        const color = (this.macro?.color ?? this.macro?.colour ?? null) as string | null
         if (color === '' || color === 'undefined') return null
 
         return color
     }
 
-    get spoolId() {
-        return this.macro?.spool_id ?? null
-    }
-
-    get spool() {
-        const spools = this.$store.state.server.spoolman.spools ?? []
-
-        return spools.find((spool: ServerSpoolmanStateSpool) => spool.id === this.spoolId) ?? null
-    }
-
-    get primaryColor(): string {
-        return this.$store.state.gui.uiSettings.primary
-    }
-
-    get primaryTextColor(): string {
-        const splits = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(this.primaryColor)
-        if (splits) {
-            const r = parseInt(splits[1], 16) * 0.2126
-            const g = parseInt(splits[2], 16) * 0.7152
-            const b = parseInt(splits[3], 16) * 0.0722
-            const perceivedLightness = (r + g + b) / 255
-
-            return perceivedLightness > 0.7 ? '#222' : '#fff'
-        }
-
-        return '#ffffff'
-    }
-
-    get warningColor(): string {
-        return this.$vuetify?.theme?.currentTheme?.warning?.toString() ?? '#ff8300'
-    }
-
-    get buttonStyle() {
-        let backgroundColor = ''
-        if (this.active) {
-            backgroundColor = this.homedAxes.includes('xyz') ? this.primaryColor : this.warningColor
-        }
-
-        const textColor = this.active ? this.primaryTextColor : ''
-
-        return {
-            color: textColor,
-            'background-color': backgroundColor,
-        }
-    }
-
-    get dotStyle() {
-        return {
-            'border-color': this.active ? this.primaryTextColor : '',
-            'background-color': '#' + this.color,
-        }
-    }
-
-    changeTool() {
+    changeTool(): void {
         this.doSend(this.name.toUpperCase())
     }
 }
 </script>
 
-<style lang="scss" scoped>
-._extruderColorState {
-    width: 15px;
-    height: 15px;
+<style scoped>
+.ext-tool {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 0;
+    height: var(--ss-control);
+    padding: 0 4px;
+    border: 0;
+    background: none;
+    color: var(--ss-text);
+    font: 600 12.5px var(--ss-font);
+    cursor: pointer;
+    transition: background-color 0.12s ease;
+}
+.ext-tool + .ext-tool {
+    box-shadow: inset 1px 0 0 var(--ss-line-faint);
+}
+.ext-tool:hover:not(:disabled):not([data-active]) {
+    background: var(--ss-ink-2);
+    color: var(--ss-text-strong);
+}
+.ext-tool:focus-visible {
+    outline: 2px solid var(--ss-accent);
+    outline-offset: -2px;
+}
+.ext-tool:disabled {
+    cursor: default;
+    opacity: 0.45;
+}
+.ext-tool[data-active] {
+    background: var(--ss-warning);
+    color: #1a1a1d;
+}
+.ext-tool[data-active][data-homed] {
+    background: var(--ss-accent);
+    color: var(--ss-on-accent);
+}
+.ext-tool__dot {
+    flex: none;
+    width: 12px;
+    height: 12px;
     border-radius: 50%;
-    border: 1px solid lightgray;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
 }
 </style>

@@ -1,129 +1,124 @@
 <template>
-    <panel
+    <ss-panel
         v-if="socketIsConnected && klipperState !== 'disconnected'"
-        :icon="mdiConsoleLine"
+        :icon="icons.SquareTerminal"
         :title="$t('Panels.MiniconsolePanel.Headline')"
-        :collapsible="true"
+        collapsible
         card-class="miniconsole-panel"
-        :hide-buttons-on-collapse="true">
+        hide-buttons-on-collapse>
         <template #buttons>
-            <v-btn icon tile @click="clearConsole">
-                <v-icon small>{{ mdiTrashCan }}</v-icon>
-            </v-btn>
-            <command-help-modal :in-toolbar="true" @onCommand="commandClick($event)" />
-            <v-menu
-                :offset-y="true"
-                :close-on-content-click="false"
-                :title="$t('Panels.MiniconsolePanel.SetupConsole')">
-                <template #activator="{ on, attrs }">
-                    <v-btn icon tile v-bind="attrs" v-on="on">
-                        <v-icon small>{{ mdiCog }}</v-icon>
-                    </v-btn>
+            <ss-button
+                icon-only
+                variant="ghost"
+                :icon="icons.Trash2"
+                :label="$t('Ss.Console.Clear')"
+                @click="clearConsole" />
+            <miniconsole-command-help @onCommand="commandClick($event)" />
+            <ss-menu :items="setupItems" :label="$t('Panels.MiniconsolePanel.SetupConsole')">
+                <template #activator="{ on, attrs, open }">
+                    <ss-button
+                        icon-only
+                        variant="ghost"
+                        :icon="icons.Settings"
+                        :label="$t('Panels.MiniconsolePanel.SetupConsole')"
+                        :active="open"
+                        v-bind="attrs"
+                        v-on="on" />
                 </template>
-                <v-list>
-                    <v-list-item v-if="consoleDirection === 'shell'" class="minHeight36">
-                        <v-checkbox
-                            v-model="autoscroll"
-                            class="mt-0"
-                            hide-details
-                            :label="$t('Panels.MiniconsolePanel.Autoscroll')" />
-                    </v-list-item>
-                    <v-list-item class="minHeight36">
-                        <v-checkbox
-                            v-model="hideWaitTemperatures"
-                            class="mt-0"
-                            hide-details
-                            :label="$t('Panels.MiniconsolePanel.HideTemperatures')" />
-                    </v-list-item>
-                    <v-list-item v-if="moonrakerComponents.includes('timelapse')" class="minHeight36">
-                        <v-checkbox
-                            v-model="hideTlCommands"
-                            class="mt-0"
-                            hide-details
-                            :label="$t('Panels.MiniconsolePanel.HideTimelapse')" />
-                    </v-list-item>
-                    <v-list-item v-for="(filter, index) in customFilters" :key="index" class="minHeight36">
-                        <v-checkbox
-                            v-model="filter.bool"
-                            class="mt-0"
-                            hide-details
-                            :label="filter.name"
-                            @change="toggleFilter(index, filter)" />
-                    </v-list-item>
-                    <v-list-item class="minHeight36">
-                        <v-checkbox
-                            v-model="rawOutput"
-                            class="mt-0"
-                            hide-details
-                            :label="$t('Panels.MiniconsolePanel.RawOutput')" />
-                    </v-list-item>
-                </v-list>
-            </v-menu>
+            </ss-menu>
         </template>
-        <div class="d-flex flex-column">
-            <v-card-text :class="consoleDirection === 'table' ? 'order-1' : 'order-2'">
+
+        <div class="mc" :class="{ 'mc--shell': consoleDirection === 'shell' }">
+            <div class="mc__input">
                 <console-textarea ref="gcodeCommandField" />
-            </v-card-text>
-            <v-card-text :class="(consoleDirection === 'table' ? 'order-2' : 'order-1') + ' pa-0'">
-                <v-row>
-                    <v-col>
-                        <overlay-scrollbars ref="miniConsoleScroll" :style="overlayScrollbarStyle">
-                            <console-table
-                                ref="console"
-                                :events="events"
-                                :is-mini="true"
-                                @command-click="commandClick" />
-                            <v-divider />
-                        </overlay-scrollbars>
-                    </v-col>
-                </v-row>
-            </v-card-text>
+            </div>
+            <div ref="miniConsoleScroll" class="mc__log" :style="{ height: `${consoleHeight}px` }">
+                <console-table ref="console" :events="events" :is-mini="true" @command-click="commandClick" />
+            </div>
         </div>
-    </panel>
+    </ss-panel>
 </template>
 
 <script lang="ts">
+/**
+ * The dashboard console (Mainsail MiniconsolePanel): the last 250 lines,
+ * newest first ("table") or last ("shell", with autoscroll), the G-code
+ * input above or below accordingly, clear, the command list, and a setup
+ * menu for autoscroll, hiding temperature and timelapse lines, the custom
+ * filters and raw output. Height follows gui.console.height.
+ */
 import { Component, Mixins, Ref, Watch } from 'vue-property-decorator'
+import { Settings, SquareTerminal, Trash2 } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
-import ConsoleTable from '@/components/console/ConsoleTable.vue'
-import Panel from '@/components/ui/Panel.vue'
-import { mdiCog, mdiConsoleLine, mdiTrashCan } from '@mdi/js'
-import CommandHelpModal from '@/components/console/CommandHelpModal.vue'
 import ConsoleMixin from '@/components/mixins/console'
+import ConsoleTable from '@/components/console/ConsoleTable.vue'
 import ConsoleTextarea from '@/components/inputs/ConsoleTextarea.vue'
-import { OverlayScrollbarsComponent } from 'overlayscrollbars-vue'
+import MiniconsoleCommandHelp from '@/components/console/MiniconsoleCommandHelp.vue'
+import SsButton from '@/components/ss/SsButton.vue'
+import SsMenu, { SsMenuItem } from '@/components/ss/SsMenu.vue'
+import SsPanel from '@/components/ss/SsPanel.vue'
+import { GuiConsoleStateFilter } from '@/store/gui/console/types'
+import { ServerStateEvent } from '@/store/server/types'
 
-@Component({
-    components: {
-        Panel,
-        ConsoleTable,
-        CommandHelpModal,
-    },
-})
+@Component({ components: { ConsoleTable, ConsoleTextarea, MiniconsoleCommandHelp, SsButton, SsMenu, SsPanel } })
 export default class MiniconsolePanel extends Mixins(BaseMixin, ConsoleMixin) {
-    mdiTrashCan = mdiTrashCan
-    mdiConsoleLine = mdiConsoleLine
-    mdiCog = mdiCog
-
-    @Ref() readonly miniConsoleScroll?: OverlayScrollbarsComponent
+    @Ref() readonly miniConsoleScroll?: HTMLElement
     @Ref() readonly gcodeCommandField!: ConsoleTextarea
+
+    icons = { Settings, SquareTerminal, Trash2 }
 
     autoscrollTimer: number | null = null
 
-    get consoleHeight() {
+    get consoleHeight(): number {
         return this.$store.state.gui.console.height ?? 300
     }
 
-    get overlayScrollbarStyle() {
-        return `height: ${this.consoleHeight}px`
-    }
-
-    get events() {
+    get events(): ServerStateEvent[] {
         return this.$store.getters['server/getConsoleEvents'](this.consoleDirection === 'table', 250)
     }
 
+    get setupItems(): SsMenuItem[] {
+        const items: SsMenuItem[] = []
+        if (this.consoleDirection === 'shell')
+            items.push({
+                label: this.$t('Panels.MiniconsolePanel.Autoscroll').toString(),
+                selected: this.autoscroll,
+                keepOpen: true,
+                action: () => (this.autoscroll = !this.autoscroll),
+            })
+        items.push({
+            label: this.$t('Panels.MiniconsolePanel.HideTemperatures').toString(),
+            selected: this.hideWaitTemperatures,
+            keepOpen: true,
+            action: () => (this.hideWaitTemperatures = !this.hideWaitTemperatures),
+        })
+        if (this.moonrakerComponents.includes('timelapse'))
+            items.push({
+                label: this.$t('Panels.MiniconsolePanel.HideTimelapse').toString(),
+                selected: this.hideTlCommands,
+                keepOpen: true,
+                action: () => (this.hideTlCommands = !this.hideTlCommands),
+            })
+        const filters = Object.entries(this.customFilters as { [key: string]: GuiConsoleStateFilter })
+        filters.forEach(([id, filter]) =>
+            items.push({
+                label: filter.name,
+                selected: filter.bool,
+                keepOpen: true,
+                action: () => this.toggleFilter(id, { ...filter, bool: !filter.bool }),
+            })
+        )
+        items.push({
+            label: this.$t('Panels.MiniconsolePanel.RawOutput').toString(),
+            selected: this.rawOutput,
+            keepOpen: true,
+            action: () => (this.rawOutput = !this.rawOutput),
+        })
+        return items
+    }
+
     @Watch('events')
-    eventsChanged() {
+    eventsChanged(): void {
         if (this.consoleDirection !== 'shell' || !this.autoscroll || this.autoscrollTimer !== null) return
 
         this.autoscrollTimer = window.setTimeout(() => {
@@ -133,49 +128,61 @@ export default class MiniconsolePanel extends Mixins(BaseMixin, ConsoleMixin) {
     }
 
     @Watch('autoscroll')
-    autoscrollChanged(newVal: boolean) {
+    autoscrollChanged(newVal: boolean): void {
         if (newVal) this.scrollToBottom()
+    }
+
+    mounted(): void {
+        if (this.consoleDirection === 'shell') this.scrollToBottom()
+    }
+
+    beforeDestroy(): void {
+        if (this.autoscrollTimer !== null) window.clearTimeout(this.autoscrollTimer)
     }
 
     commandClick(msg: string): void {
         this.gcodeCommandField.setGcode(msg)
     }
 
-    mounted() {
-        if (this.consoleDirection === 'shell') this.scrollToBottom()
+    scrollToBottom(): void {
+        this.$nextTick(() => this.scrollTo(100))
     }
 
-    scrollToBottom() {
-        this.$nextTick(() => {
-            this.scrollTo(100)
-        })
+    scrollToTop(): void {
+        this.$nextTick(() => this.scrollTo(0))
     }
 
-    scrollToTop() {
-        this.$nextTick(() => {
-            this.scrollTo(0)
-        })
-    }
-
-    scrollTo(position: number) {
-        if (!this.miniConsoleScroll) return
-
-        const instance = this.miniConsoleScroll.osInstance()
-        instance?.scroll({ y: `${position}%` })
-    }
-
-    beforeDestroy() {
-        if (this.autoscrollTimer !== null) window.clearTimeout(this.autoscrollTimer)
+    /** `position` in percent of the scrollable height, like upstream's overlay scrollbars call. */
+    scrollTo(position: number): void {
+        const el = this.miniConsoleScroll
+        if (!el) return
+        el.scrollTop = ((el.scrollHeight - el.clientHeight) * position) / 100
     }
 }
 </script>
 
 <style scoped>
-.consoleTable {
-    border-top: 1px solid rgba(255, 255, 255, 0.12);
+.mc {
+    display: flex;
+    flex-direction: column;
 }
-
-html.theme--light .consoleTable {
-    border-top: 1px solid rgba(0, 0, 0, 0.12);
+.mc__input {
+    order: 1;
+    padding: 2px 14px 12px;
+}
+.mc__log {
+    order: 2;
+    overflow-y: auto;
+    border-top: 1px solid var(--ss-line-faint);
+    overscroll-behavior: contain;
+}
+.mc--shell .mc__input {
+    order: 2;
+    padding: 12px 14px 14px;
+}
+.mc--shell .mc__log {
+    order: 1;
+    border-top: 0;
+    border-bottom: 1px solid var(--ss-line-faint);
 }
 </style>

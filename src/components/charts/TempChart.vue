@@ -6,23 +6,30 @@
         :init-options="{ renderer: 'svg' }"
         :autoresize="true"
         :style="tempchartStyle"
-        class="w-100"
+        class="w-100 temp-chart"
+        role="img"
+        :aria-label="$t('Panels.TemperaturePanel.TemperaturesInChart')"
         @mouseenter.native="hoverChart = true"
         @mouseleave.native="hoverChart = false" />
 </template>
 
 <script lang="ts">
-import { convertName } from '@/plugins/helpers'
-import Component from 'vue-class-component'
-import { Mixins, Ref, Watch } from 'vue-property-decorator'
-import BaseMixin from '../mixins/base'
-import { PrinterTempHistoryStateSerie, PrinterTempHistoryStateSourceEntry } from '@/store/printer/tempHistory/types'
+/**
+ * Temperature history chart (Mainsail TempChart): same ECharts setup and
+ * data flow (series and source from printer/tempHistory, legend from the
+ * dataset settings, PWM axis when power/speed series show, autoscale,
+ * re-init of the temperature store when the history runs short). Colors and
+ * font come from the stageshow tokens instead of the Vuetify theme.
+ */
+import { Component, Mixins, Ref, Watch } from 'vue-property-decorator'
 import type { ECharts } from 'echarts/core'
 import type { ECBasicOption, TopLevelFormatterParams, TooltipPositionCallback } from 'echarts/types/dist/shared.d'
+import { Clock } from 'lucide'
+import { convertName } from '@/plugins/helpers'
+import BaseMixin from '@/components/mixins/base'
+import { PrinterTempHistoryStateSerie, PrinterTempHistoryStateSourceEntry } from '@/store/printer/tempHistory/types'
 import type { EChartRef } from '@/types/echarts'
-import { mdiClock } from '@mdi/js'
 import { datasetTypesInPercents } from '@/store/variables'
-import ThemeMixin from '../mixins/theme'
 
 interface TempChartTooltipPosition {
     top: number
@@ -30,17 +37,71 @@ interface TempChartTooltipPosition {
     right?: number
 }
 
+interface ChartTokens {
+    text: string
+    textFaint: string
+    textStrong: string
+    line: string
+    lineFaint: string
+    tooltipBg: string
+    font: string
+}
+
+const FALLBACK: ChartTokens = {
+    text: '#9d9da1',
+    textFaint: '#6c6c70',
+    textStrong: '#ececee',
+    line: 'rgba(255, 255, 255, 0.08)',
+    lineFaint: 'rgba(255, 255, 255, 0.05)',
+    tooltipBg: '#2a2a2f',
+    font: 'Inter, system-ui, sans-serif',
+}
+
+function readTokens(): ChartTokens {
+    if (typeof window === 'undefined') return FALLBACK
+    const css = getComputedStyle(document.documentElement)
+    const get = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback
+    return {
+        text: get('--ss-text', FALLBACK.text),
+        textFaint: get('--ss-text-faint', FALLBACK.textFaint),
+        textStrong: get('--ss-text-strong', FALLBACK.textStrong),
+        line: get('--ss-line', FALLBACK.line),
+        lineFaint: get('--ss-line-faint', FALLBACK.lineFaint),
+        tooltipBg: get('--ss-raised-2', FALLBACK.tooltipBg),
+        font: get('--ss-font', FALLBACK.font),
+    }
+}
+
+/** Lucide icon nodes as an inline SVG string (the tooltip is HTML, not a Vue tree). */
+function iconSvg(nodes: [string, Record<string, string | number>][], size: number): string {
+    const children = nodes
+        .map(([tag, attrs]) => {
+            const attr = Object.entries(attrs)
+                .map(([k, v]) => `${k}="${v}"`)
+                .join(' ')
+            return `<${tag} ${attr}/>`
+        })
+        .join('')
+    return (
+        `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" ` +
+        `stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ` +
+        `style="flex:none" aria-hidden="true">${children}</svg>`
+    )
+}
+
 @Component
-export default class TempChart extends Mixins(BaseMixin, ThemeMixin) {
+export default class TempChart extends Mixins(BaseMixin) {
     @Ref('tempchart') readonly tempchart!: EChartRef | undefined
 
     hoverChart = false
     isVisible = true
+    tokens: ChartTokens = readTokens()
 
     get chartOptions(): ECBasicOption {
         return {
             renderer: 'svg',
             animation: false,
+            textStyle: { fontFamily: this.tokens.font },
             tooltip: this.tooltip,
             grid: {
                 top: 35,
@@ -59,12 +120,13 @@ export default class TempChart extends Mixins(BaseMixin, ThemeMixin) {
                 minInterval: 60 * 1000,
                 splitLine: {
                     show: true,
-                    lineStyle: {
-                        color: this.fgColorFaint,
-                    },
+                    lineStyle: { color: this.tokens.lineFaint },
                 },
+                axisLine: { lineStyle: { color: this.tokens.line } },
+                axisTick: { lineStyle: { color: this.tokens.line } },
                 axisLabel: {
-                    color: this.fgColorLow,
+                    color: this.tokens.textFaint,
+                    fontSize: 10,
                     margin: 10,
                     formatter: this.timeFormat,
                 },
@@ -82,17 +144,22 @@ export default class TempChart extends Mixins(BaseMixin, ThemeMixin) {
         return {
             animation: false,
             trigger: 'axis',
-            backgroundColor: this.bgColor(1),
+            backgroundColor: this.tokens.tooltipBg,
             borderWidth: 0,
+            extraCssText: 'border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);',
             textStyle: {
-                color: this.fgColorHi,
-                fontSize: '14px',
+                color: this.tokens.textStrong,
+                fontSize: 12,
+                fontFamily: this.tokens.font,
             },
-            padding: 15,
+            padding: [10, 12],
             formatter: (params: TopLevelFormatterParams) => this.tooltipFormatter(params),
             confine: true,
             className: 'echarts-tooltip',
             position: this.tooltipPosition,
+            axisPointer: {
+                lineStyle: { color: this.tokens.line },
+            },
         }
     }
 
@@ -104,7 +171,6 @@ export default class TempChart extends Mixins(BaseMixin, ThemeMixin) {
                 min: 0,
                 max: (value: { max: number }) => {
                     if (!this.autoscale) return this.maxTemp
-
                     return Math.ceil((value.max + 5) / 20) * 20
                 },
                 minInterval: 20,
@@ -112,27 +178,24 @@ export default class TempChart extends Mixins(BaseMixin, ThemeMixin) {
                 nameLocation: 'end',
                 nameGap: 5,
                 nameTextStyle: {
-                    color: this.fgColorMid,
+                    color: this.tokens.textFaint,
+                    fontSize: 10,
                     align: 'left',
                 },
                 splitLine: {
-                    lineStyle: {
-                        color: this.fgColorFaint,
-                    },
+                    lineStyle: { color: this.tokens.lineFaint },
                 },
                 axisLabel: {
-                    color: this.fgColorMid,
+                    color: this.tokens.textFaint,
+                    fontSize: 10,
                     formatter: '{value}',
                     rotate: 90,
-                    //showMaxLabel: false,
                     showMinLabel: true,
                     margin: 5,
                 },
                 axisLine: {
                     show: true,
-                    lineStyle: {
-                        color: this.fgColorLow,
-                    },
+                    lineStyle: { color: this.tokens.line },
                 },
             },
             {
@@ -145,26 +208,24 @@ export default class TempChart extends Mixins(BaseMixin, ThemeMixin) {
                 nameLocation: 'end',
                 nameGap: 5,
                 nameTextStyle: {
-                    color: this.fgColorMid,
+                    color: this.tokens.textFaint,
+                    fontSize: 10,
                     align: 'right',
                 },
                 splitLine: {
                     show: false,
                 },
                 axisLabel: {
-                    color: this.fgColorMid,
-                    formatter: (value: number) => {
-                        return value * 100
-                    },
+                    color: this.tokens.textFaint,
+                    fontSize: 10,
+                    formatter: (value: number) => value * 100,
                     showMinLabel: true,
                     rotate: 90,
                     margin: 5,
                 },
                 axisLine: {
                     show: true,
-                    lineStyle: {
-                        color: this.fgColorLow,
-                    },
+                    lineStyle: { color: this.tokens.line },
                 },
             },
         ]
@@ -207,7 +268,7 @@ export default class TempChart extends Mixins(BaseMixin, ThemeMixin) {
         return this.tempchart?.chart ?? null
     }
 
-    get maxHistory() {
+    get maxHistory(): number {
         return this.$store.getters['printer/tempHistory/getTemperatureStoreSize']
     }
 
@@ -219,58 +280,79 @@ export default class TempChart extends Mixins(BaseMixin, ThemeMixin) {
         return this.$store.state.printer.tempHistory.source ?? []
     }
 
-    get autoscale() {
+    get autoscale(): boolean {
         return this.$store.state.gui.view.tempchart.autoscale ?? true
     }
 
-    get maxTemp() {
+    get maxTemp(): number {
         return this.$store.getters['printer/getMaxTemp'] ?? 300
     }
 
-    get boolDisplayPwmAxis() {
+    get boolDisplayPwmAxis(): boolean {
         return this.$store.getters['printer/tempHistory/getBoolDisplayPwmAxis']
     }
 
-    get selectedLegends() {
+    get selectedLegends(): Record<string, boolean> {
         return this.$store.getters['printer/tempHistory/getSelectedLegends']
     }
 
-    get timeFormat() {
+    get timeFormat(): string {
         return this.hours12Format ? '{hh}:{mm}' : '{HH}:{mm}'
     }
 
-    get tempchartHeight() {
+    get tempchartHeight(): number {
         return this.$store.state.gui.uiSettings.tempchartHeight ?? 250
     }
 
-    get tempchartStyle() {
-        return {
-            height: this.tempchartHeight + 'px',
-        }
+    get tempchartStyle(): Record<string, string> {
+        return { height: this.tempchartHeight + 'px' }
     }
 
-    get gridRight() {
+    get gridRight(): number {
         return this.boolDisplayPwmAxis ? 25 : 15
     }
 
-    get optionGridRight() {
-        if (this.boolDisplayPwmAxis) return 35
-
-        return 15
+    get optionGridRight(): number {
+        return this.boolDisplayPwmAxis ? 35 : 15
     }
 
-    beforeDestroy() {
-        if (typeof window === 'undefined') return
+    @Watch('selectedLegends')
+    selectedLegendsChanged(newVal: Record<string, boolean>): void {
+        if (this.chart?.isDisposed() === true) return
 
+        this.chart?.setOption({ legend: { selected: newVal } })
+    }
+
+    @Watch('source')
+    sourceChanged(newVal: PrinterTempHistoryStateSourceEntry[]): void {
+        // skip while the chart isn't ready, is off screen or hovered
+        if (!this.chart || !this.isVisible || this.hoverChart) return
+
+        this.chart?.setOption({ dataset: { source: newVal } })
+
+        const limitDate = new Date(Date.now() - this.maxHistory * 1000)
+        const newSource = newVal.filter((entry) => entry.date >= limitDate)
+
+        // reset tempHistory if working sources are smaller than 80%
+        if (newVal.length > 0 && newSource.length < this.maxHistory * 0.8) {
+            this.$socket.emit(
+                'server.temperature_store',
+                { include_monitors: true },
+                { action: 'printer/tempHistory/init' }
+            )
+        }
+    }
+
+    beforeDestroy(): void {
+        if (typeof window === 'undefined') return
         this.chart?.dispose()
     }
 
-    visibilityChanged(isVisible: boolean) {
+    visibilityChanged(isVisible: boolean): void {
         this.isVisible = isVisible
     }
 
-    // tooltip will be fixed on the right if mouse hovering on the left,
-    // and on the left if hovering on the right.
+    // tooltip pinned to the right while hovering the left half, and vice versa
     tooltipPosition: TooltipPositionCallback = (point, _params, _el, _rect, size) => {
         const position: TempChartTooltipPosition = { top: 60 }
         const side: 'left' | 'right' = point[0] < size.viewSize[0] / 2 ? 'right' : 'left'
@@ -285,15 +367,14 @@ export default class TempChart extends Mixins(BaseMixin, ThemeMixin) {
 
         let outputTime = ''
         const axisPayload = entries[0] as { axisValue?: string | number; axisValueLabel?: string }
-
         if (typeof axisPayload.axisValue === 'number') outputTime = this.formatTime(axisPayload.axisValue)
         else if (typeof axisPayload.axisValue === 'string') {
             const parsedAxisDate = Date.parse(axisPayload.axisValue)
             outputTime = Number.isNaN(parsedAxisDate) ? axisPayload.axisValue : this.formatTime(parsedAxisDate)
         } else if (typeof axisPayload.axisValueLabel === 'string') outputTime = axisPayload.axisValueLabel
 
+        const t = this.tokens
         let outputRows = ''
-
         for (const entry of entries) {
             if (
                 typeof entry.seriesName !== 'string' ||
@@ -309,85 +390,47 @@ export default class TempChart extends Mixins(BaseMixin, ThemeMixin) {
             let displayName = baseSeriesName
             if (displayName.indexOf(' ') !== -1) displayName = displayName.substring(displayName.indexOf(' ') + 1)
 
-            outputRows += '<div class="row">'
-            outputRows += `<div class="col-auto py-0">${entry.marker}<span class='ml-2'>${convertName(displayName)}:</span></div>`
-            outputRows += '<div class="col text-right py-0 font-weight-bold">'
-
+            let reading = ''
             const seriesNameTemperature = `${baseSeriesName}-temperature`
             const seriesNameTarget = `${baseSeriesName}-target`
-
             if (seriesNameTemperature in value) {
                 const temperatureValue = value[seriesNameTemperature]
-                outputRows += temperatureValue !== null ? temperatureValue.toFixed(1) : '--'
+                reading += temperatureValue !== null ? temperatureValue.toFixed(1) : '--'
             }
             if (seriesNameTarget in value) {
-                outputRows += ' / '
                 const targetValue = value[seriesNameTarget]
-                outputRows += targetValue !== null ? targetValue.toFixed(1) : '--'
+                reading += ' / ' + (targetValue !== null ? targetValue.toFixed(1) : '--')
             }
-            outputRows += '°C'
-
+            reading += '°C'
             datasetTypesInPercents.forEach((attrKey) => {
                 const seriesName = `${baseSeriesName}-${attrKey}`
                 if (!(seriesName in value) || value[seriesName] === null) return
-
-                outputRows += ` [ ${((value[seriesName] ?? 0) * 100).toFixed(0)}% ]`
+                reading += ` [ ${((value[seriesName] ?? 0) * 100).toFixed(0)}% ]`
             })
 
-            outputRows += '</div>'
-            outputRows += '</div>'
+            outputRows +=
+                '<div style="display:flex;align-items:center;gap:16px;line-height:1.7">' +
+                `<span style="display:flex;align-items:center;gap:6px;color:${t.text}">${entry.marker}${convertName(displayName)}</span>` +
+                `<span style="margin-left:auto;font-weight:600;font-variant-numeric:tabular-nums">${reading}</span>` +
+                '</div>'
         }
 
         if (!outputRows) return ''
 
-        const theme = this.$vuetify.theme.dark ? 'theme-dark' : ''
-
         const header =
-            '<div class="row">' +
-            '<div class="col py-1" style=\'border-bottom: 1px solid rgba(255, 255, 255, 0.24);\'>' +
-            `<span class="v-icon mdi ${theme}" style="margin-right: 5px;">` +
-            '<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true" viewBox="0 0 24 24" class="v-icon__svg" style="font-size: 12px; width: 12px; height: 12px;">' +
-            `<path d="${mdiClock}"></path>` +
-            '</svg>' +
-            '</span>' +
-            `<span class="font-weight-bold">${outputTime}</span>` +
-            '</div>' +
+            `<div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;padding-bottom:6px;` +
+            `border-bottom:1px solid ${t.line};color:${t.text}">` +
+            iconSvg(Clock as unknown as [string, Record<string, string | number>][], 12) +
+            `<span style="font-weight:600;color:${t.textStrong}">${outputTime}</span>` +
             '</div>'
 
         return header + outputRows
     }
-
-    @Watch('selectedLegends')
-    selectedLegendsChanged(newVal: Record<string, boolean>) {
-        if (this.chart?.isDisposed() === true) return
-
-        this.chart?.setOption({ legend: { selected: newVal } })
-    }
-
-    @Watch('source')
-    sourceChanged(newVal: PrinterTempHistoryStateSourceEntry[]) {
-        // break if the chart isn't initialized or not visible or is hovered
-        if (!this.chart || !this.isVisible || this.hoverChart) return
-
-        this.chart?.setOption({
-            dataset: {
-                source: newVal,
-            },
-        })
-
-        const limitDate = new Date(Date.now() - this.maxHistory * 1000)
-        const newSource = newVal.filter((entry: PrinterTempHistoryStateSourceEntry) => {
-            return entry.date >= limitDate
-        })
-
-        // reset tempHistory if working sources are smaller than 80%
-        if (newVal.length > 0 && newSource.length < this.maxHistory * 0.8) {
-            this.$socket.emit(
-                'server.temperature_store',
-                { include_monitors: true },
-                { action: 'printer/tempHistory/init' }
-            )
-        }
-    }
 }
 </script>
+
+<style scoped>
+.temp-chart :deep(.echarts-tooltip) {
+    min-width: 200px;
+}
+</style>

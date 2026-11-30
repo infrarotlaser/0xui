@@ -1,68 +1,54 @@
 <template>
-    <v-btn :color="vuetifyColor" :style="computedStyle" class="ma-2" @click="sendCommand">{{ text }}</v-btn>
+    <button type="button" class="mpb" :class="toneClass" :style="toneStyle" @click="sendCommand">{{ text }}</button>
 </template>
 
 <script lang="ts">
+/**
+ * A macro prompt button (Mainsail MacroPromptButton): "text|command|color",
+ * where color is a theme name (primary, error, ...) or any CSS color, and
+ * the command defaults to the text.
+ */
 import { Component, Mixins, Prop } from 'vue-property-decorator'
-import { TinyColor } from '@ctrl/tinycolor'
 import BaseMixin from '@/components/mixins/base'
 import { ServerStateEventPrompt } from '@/store/server/types'
+import { macroColor, MacroColor } from '@/components/inputs/macroColors'
 
-@Component({})
+@Component
 export default class MacroPromptButton extends Mixins(BaseMixin) {
-    @Prop({ type: Object, required: true }) readonly event!: ServerStateEventPrompt
+    @Prop({ type: Object, required: true }) declare readonly event: ServerStateEventPrompt
 
-    get splits() {
+    get splits(): string[] {
         return this.event.message.split('|')
     }
 
-    get text() {
+    get text(): string {
         return this.splits[0]
     }
 
-    get command() {
+    get command(): string {
         return this.splits[1] ?? this.text
     }
 
-    get rawColor() {
-        return this.splits[2]?.trim() ?? ''
+    get tone(): MacroColor {
+        return macroColor(this.splits[2])
     }
 
-    /**
-     * Any color TinyColor can parse (HEX with or without "#", CSS names, rgb(), hsl(), ...)
-     * is used as such. Anything else is kept as a Vuetify theme color name (primary, error, ...).
-     */
-    get tinyColor(): TinyColor | null {
-        if (!this.rawColor) return null
-
-        const color = new TinyColor(this.rawColor)
-
-        return color.isValid ? color : null
+    get toneClass(): Record<string, boolean> {
+        return { 'mpb--tinted': !!this.tone.css && !this.tone.custom, 'mpb--solid': this.tone.custom }
     }
 
-    get vuetifyColor() {
-        return this.tinyColor ? '' : this.rawColor
+    get toneStyle(): Record<string, string> | null {
+        if (!this.tone.css) return null
+        const style: Record<string, string> = { '--mpb-c': this.tone.css }
+        if (this.tone.onColor) style['--mpb-on'] = this.tone.onColor
+        return style
     }
 
-    get bgcolor() {
-        return this.tinyColor?.toHexString() ?? ''
-    }
-
-    get textcolor() {
-        if (!this.tinyColor) return ''
-
-        return this.tinyColor.isLight() ? '#212121' : '#ffffff'
-    }
-
-    get computedStyle() {
-        if (!this.tinyColor) return ''
-
-        return `background-color: ${this.bgcolor} !important; color: ${this.textcolor} !important;`
-    }
-
-    sendCommand() {
+    sendCommand(): void {
         this.$store.dispatch('server/addEvent', { message: this.command, type: 'command' })
         this.$socket.emit('printer.gcode.script', { script: this.command })
     }
 }
 </script>
+
+<style scoped src="@/components/dialogs/macroPrompt.css"></style>

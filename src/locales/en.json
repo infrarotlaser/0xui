@@ -1592,11 +1592,47 @@
     },
     "Ss": {
         "Collapse": "Collapse {title}",
+        "Console": {
+            "Autocomplete": "Complete command",
+            "Clear": "Clear console",
+            "ClearSearch": "Clear search",
+            "Command": "Command:",
+            "Error": "Error:",
+            "Send": "Send command"
+        },
         "CustomColor": "Custom color",
         "Decrease": "Decrease {label}",
         "Expand": "Expand {title}",
+        "Extruder": {
+            "BackToActive": "Back to the active extruder",
+            "FactorsApplied": "Speed or extrusion factor applied",
+            "FilamentMacros": "Filament macros",
+            "LockedWhilePrinting": "Extruding is locked while printing.",
+            "NozzleDiameter": "Nozzle diameter",
+            "ShowParts": "Extruder panel parts"
+        },
         "Increase": "Increase {label}",
         "Lock": "Lock",
+        "Macros": {
+            "Parameters": "Parameters of {name}",
+            "UseDefault": "Use the default for {name}"
+        },
+        "Misc": {
+            "Brightness": "{name} brightness",
+            "BrightnessLabel": "Brightness",
+            "ColorDetails": "{name} color settings",
+            "Colors": {
+                "Blue": "Blue",
+                "Green": "Green",
+                "Red": "Red",
+                "WarmWhite": "Warm white",
+                "White": "White"
+            },
+            "LightColor": "{name} color",
+            "Presets": "Presets",
+            "TurnOff": "Turn {name} off",
+            "TurnOn": "Turn {name} on"
+        },
         "Off": "Off",
         "Reset": "Reset to default",
         "Shell": {
@@ -1619,6 +1655,11 @@
             "MoreActions": "More print actions",
             "RecentFiles": "Recent files",
             "RecentHistory": "Recent prints"
+        },
+        "Temps": {
+            "ChartColor": "Chart color",
+            "TargetOf": "{name} target",
+            "TargetPresets": "Target presets"
         },
         "Toolhead": {
             "BedMesh": "Loaded bed mesh",

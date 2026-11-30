@@ -1,75 +1,52 @@
 <template>
-    <div style="height: 100%">
-        <v-menu v-if="presets.length" :offset-y="true" left>
-            <template #activator="{ on, attrs }">
-                <v-btn
-                    text
-                    tile
-                    color="primary"
-                    v-bind="attrs"
+    <div class="tpp">
+        <ss-menu v-if="presets.length" :items="menuItems" :label="$t('Panels.TemperaturePanel.Presets')">
+            <template #activator="{ on, attrs, open }">
+                <ss-button
+                    size="sm"
+                    :icon="icons.Flame"
+                    :icon-right="icons.ChevronDown"
+                    :active="open"
                     :disabled="['printing', 'paused'].includes(printer_state)"
-                    class="pa-1"
+                    v-bind="attrs"
                     v-on="on">
-                    <span class="d-none ml-1 d-md-block">{{ $t('Panels.TemperaturePanel.Presets') }}</span>
-                    <v-icon class="d-md-none">{{ mdiFire }}</v-icon>
-                    <v-icon>{{ mdiMenuDown }}</v-icon>
-                </v-btn>
+                    {{ $t('Panels.TemperaturePanel.Presets') }}
+                </ss-button>
             </template>
-            <v-list dense class="py-0">
-                <v-list-item v-for="(preset, index) of presets" :key="index" link @click="preheat(preset)">
-                    <div class="d-flex align-center _preset-title">
-                        <v-icon small class="mr-1">{{ mdiFire }}</v-icon>
-                        <span style="padding-top: 2px">{{ preset.name }}</span>
-                    </div>
-                </v-list-item>
-            </v-list>
-            <v-divider class="_fix_transparency" />
-            <v-list dense class="py-0">
-                <v-list-item link @click="btnCoolDown">
-                    <div class="d-flex align-center _preset-title">
-                        <v-icon small color="primary" class="mr-1">{{ mdiSnowflake }}</v-icon>
-                        <span class="primary--text">{{ $t('Panels.TemperaturePanel.Cooldown') }}</span>
-                    </div>
-                </v-list-item>
-            </v-list>
-        </v-menu>
-        <v-btn
-            v-else
-            :icon="$vuetify.breakpoint.smAndDown"
-            :text="$vuetify.breakpoint.mdAndUp"
-            tile
-            color="primary"
-            @click="btnCoolDown">
-            <v-icon small>{{ mdiSnowflake }}</v-icon>
-            <span class="d-none ml-1 d-md-inline">{{ $t('Panels.TemperaturePanel.Cooldown') }}</span>
-        </v-btn>
-        <confirmation-dialog
+        </ss-menu>
+        <ss-button v-else size="sm" variant="ghost" :icon="icons.Snowflake" class="tpp__cool" @click="btnCoolDown">
+            {{ $t('Panels.TemperaturePanel.Cooldown') }}
+        </ss-button>
+        <ss-confirm-dialog
             v-model="showCoolDownDialog"
-            :icon="mdiSnowflake"
             :title="$t('CoolDownDialog.CoolDown')"
             :text="$t('CoolDownDialog.AreYouSure')"
-            :action-button-text="$t('Buttons.Yes')"
-            :action-button-color="'primary'"
-            :cancel-button-text="$t('Buttons.No')"
+            :action-label="$t('Buttons.Yes')"
+            :cancel-label="$t('Buttons.No')"
+            :action-icon="icons.Snowflake"
             @action="cooldown" />
     </div>
 </template>
 
 <script lang="ts">
-import Component from 'vue-class-component'
-import { Mixins } from 'vue-property-decorator'
+/**
+ * Presets and cooldown (Mainsail TemperaturePanelPresets): with presets a
+ * menu (disabled while printing or paused) lists them plus cooldown; without
+ * presets a cooldown button. A preset sets each enabled heater or
+ * temperature fan, then runs its G-code 100 ms later. Cooldown asks first
+ * when confirmOnCoolDown is set.
+ */
+import { Component, Mixins } from 'vue-property-decorator'
+import { ChevronDown, Flame, Snowflake } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
 import { GuiPresetsStatePreset } from '@/store/gui/presets/types'
-import { mdiFire, mdiMenuDown, mdiSnowflake } from '@mdi/js'
-import ConfirmationDialog from '@/components/dialogs/ConfirmationDialog.vue'
+import SsButton from '@/components/ss/SsButton.vue'
+import SsConfirmDialog from '@/components/ss/SsConfirmDialog.vue'
+import SsMenu, { SsMenuItem } from '@/components/ss/SsMenu.vue'
 
-@Component({
-    components: { ConfirmationDialog },
-})
+@Component({ components: { SsButton, SsConfirmDialog, SsMenu } })
 export default class TemperaturePanelPresets extends Mixins(BaseMixin) {
-    mdiFire = mdiFire
-    mdiMenuDown = mdiMenuDown
-    mdiSnowflake = mdiSnowflake
+    icons = { ChevronDown, Flame, Snowflake }
 
     showCoolDownDialog = false
 
@@ -85,37 +62,46 @@ export default class TemperaturePanelPresets extends Mixins(BaseMixin) {
         return this.$store.state.gui.uiSettings.confirmOnCoolDown
     }
 
+    get menuItems(): SsMenuItem[] {
+        return [
+            ...this.presets.map((preset) => ({
+                label: preset.name,
+                icon: Flame,
+                action: () => this.preheat(preset),
+            })),
+            { divider: true },
+            {
+                label: this.$t('Panels.TemperaturePanel.Cooldown').toString(),
+                icon: Snowflake,
+                action: this.btnCoolDown,
+            },
+        ]
+    }
+
+    send(gcode: string): void {
+        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
+        this.$socket.emit('printer.gcode.script', { script: gcode })
+    }
+
     preheat(preset: GuiPresetsStatePreset): void {
         for (const [name, attributes] of Object.entries(preset.values)) {
-            if (attributes.bool) {
-                const splits = name.split(' ')
-                const printerObject = splits[0]
-                const printerObjectName = splits[1] ?? splits[0]
+            if (!attributes.bool) continue
 
-                // set default heater command
-                let command = 'SET_HEATER_TEMPERATURE'
-                let commandAttribute = 'HEATER'
+            const splits = name.split(' ')
+            const printerObject = splits[0]
+            const printerObjectName = splits[1] ?? splits[0]
 
-                // override command for temperature_fan
-                if (printerObject === 'temperature_fan') {
-                    command = 'SET_TEMPERATURE_FAN_TARGET'
-                    commandAttribute = 'TEMPERATURE_FAN'
-                }
-
-                // build gcode
-                const gcode = `${command} ${commandAttribute}=${printerObjectName} TARGET=${attributes.value}`
-
-                this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-                this.$socket.emit('printer.gcode.script', { script: gcode })
+            let command = 'SET_HEATER_TEMPERATURE'
+            let commandAttribute = 'HEATER'
+            if (printerObject === 'temperature_fan') {
+                command = 'SET_TEMPERATURE_FAN_TARGET'
+                commandAttribute = 'TEMPERATURE_FAN'
             }
+
+            this.send(`${command} ${commandAttribute}=${printerObjectName} TARGET=${attributes.value}`)
         }
 
-        if (preset.gcode !== '') {
-            setTimeout(() => {
-                this.$store.dispatch('server/addEvent', { message: preset.gcode, type: 'command' })
-                this.$socket.emit('printer.gcode.script', { script: preset.gcode })
-            }, 100)
-        }
+        if (preset.gcode !== '') setTimeout(() => this.send(preset.gcode), 100)
     }
 
     btnCoolDown(): void {
@@ -123,28 +109,22 @@ export default class TemperaturePanelPresets extends Mixins(BaseMixin) {
             this.showCoolDownDialog = true
             return
         }
-
         this.cooldown()
     }
 
     cooldown(): void {
-        this.$store.dispatch('server/addEvent', { message: this.cooldownGcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: this.cooldownGcode })
+        this.send(this.cooldownGcode)
     }
 }
 </script>
 
 <style scoped>
-._preset-title {
-    font-size: 0.8125rem;
-    font-weight: 500;
+.tpp {
+    display: flex;
+    align-items: center;
 }
-
-/*
-workaround for fixing a transparency issue
-which is assumingly a vuetify bug
-*/
-._fix_transparency {
-    background-color: #1e1e1e;
+.tpp__cool,
+.tpp__cool :deep(.ss-icon) {
+    color: var(--ss-accent-text);
 }
 </style>

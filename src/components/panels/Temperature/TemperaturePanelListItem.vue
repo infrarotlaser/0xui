@@ -1,43 +1,42 @@
 <template>
-    <tr v-longpress:600="openContextMenu" @contextmenu.prevent="openContextMenu($event)">
-        <td class="icon">
-            <v-icon :color="iconColor" :class="iconClass" tabindex="-1" @click="openEditDialog">
-                {{ icon }}
-            </v-icon>
-        </td>
-        <td class="name">
-            <span class="cursor-pointer" @click="openEditDialog">{{ formatName }}</span>
-        </td>
-        <td v-if="!isResponsiveMobile" class="state">
-            <v-tooltip v-if="state !== null" top>
-                <template #activator="{ on, attrs }">
-                    <div v-bind="attrs" v-on="on">{{ formatState }}</div>
-                </template>
-                <span>{{ $t('Panels.TemperaturePanel.Avg') }}: {{ avgState }} %</span>
-            </v-tooltip>
-        </td>
-        <td class="current">
-            <v-tooltip top :disabled="!(measured_min_temp !== null || measured_max_temp !== null)">
-                <template #activator="{ on, attrs }">
-                    <span style="cursor: default" v-bind="attrs" v-on="on">
-                        {{ formatTemperature }}
-                    </span>
-                </template>
-                <span>
-                    {{ $t('Panels.TemperaturePanel.Max') }}: {{ measured_max_temp }}°C
-                    <br />
-                    {{ $t('Panels.TemperaturePanel.Min') }}: {{ measured_min_temp }}°C
-                </span>
-            </v-tooltip>
-            <div v-if="rpm !== null">
-                <small :class="rpmClass">{{ rpm }} RPM</small>
-            </div>
+    <div v-longpress:600="openContextMenu" class="trow ti" role="row" @contextmenu.prevent="openContextMenu($event)">
+        <button
+            type="button"
+            class="trow__icon ti__icon"
+            :style="{ color: iconColor }"
+            :aria-label="$t('Panels.TemperaturePanel.Settings') + ': ' + formatName"
+            @click="openEditDialog">
+            <ss-icon :icon="icon" :size="18" :class="{ 'icon-rotate': spinning }" />
+        </button>
+        <span class="ti__name" role="cell">
+            <button type="button" class="ti__namebtn" @click="openEditDialog">{{ formatName }}</button>
+            <small v-if="rpm !== null" class="ti__sub" :data-alert="rpmAlert ? '' : null">{{ rpm }} RPM</small>
             <temperature-panel-list-item-additional-sensor
                 v-if="additionalSensorName"
                 :object-name="objectName"
                 :additional-object-name="additionalSensorName" />
-        </td>
-        <td class="target">
+        </span>
+        <span class="trow__state ti__state" role="cell">
+            <ss-tooltip v-if="state !== null" :text="`${$t('Panels.TemperaturePanel.Avg')}: ${avgState} %`">
+                <template #activator="{ on, attrs }">
+                    <span tabindex="0" v-bind="attrs" v-on="on">{{ formatState }}</span>
+                </template>
+            </ss-tooltip>
+        </span>
+        <span class="trow__num ti__cur" role="cell">
+            <ss-tooltip :disabled="measured_min_temp === null && measured_max_temp === null">
+                <template #activator="{ on, attrs }">
+                    <span class="ti__curval" v-bind="attrs" v-on="on">
+                        <ss-roll :value="temperature !== null ? temperature.toFixed(1) : '--'" />
+                        <span class="ti__unit">°C</span>
+                    </span>
+                </template>
+                {{ $t('Panels.TemperaturePanel.Max') }}: {{ measured_max_temp }}°C
+                <br />
+                {{ $t('Panels.TemperaturePanel.Min') }}: {{ measured_min_temp }}°C
+            </ss-tooltip>
+        </span>
+        <span class="ti__target" role="cell">
             <temperature-input
                 v-if="command !== null"
                 :name="name"
@@ -47,8 +46,10 @@
                 :max_temp="max_temp"
                 :command="command"
                 :input-digits="inputDigits"
-                :attribute-name="commandAttributeName" />
-        </td>
+                :attribute-name="commandAttributeName"
+                :label="formatName" />
+        </span>
+
         <temperature-panel-list-item-edit
             v-model="showEditDialog"
             :object-name="objectName"
@@ -57,165 +58,136 @@
             :additional-sensor-name="additionalSensorName"
             :icon="icon"
             :color="color" />
-        <v-menu v-model="showContextMenu" :position-x="contextMenuX" :position-y="contextMenuY" absolute offset-y>
-            <v-list>
-                <v-list-item v-if="isHeater" :disabled="!isHeaterActive" @click="turnOffHeater">
-                    <v-icon left>{{ mdiSnowflake }}</v-icon>
-                    {{ $t('Panels.TemperaturePanel.TurnHeaterOff') }}
-                </v-list-item>
-                <v-list-item @click="openEditDialog">
-                    <v-icon left>{{ mdiCog }}</v-icon>
-                    {{ $t('Panels.TemperaturePanel.Settings') }}
-                </v-list-item>
-            </v-list>
-        </v-menu>
-    </tr>
+        <ss-menu v-model="showContextMenu" :items="menuItems" :position="contextMenuPos" :label="formatName" />
+    </div>
 </template>
 
 <script lang="ts">
-import Component from 'vue-class-component'
-import { Mixins, Prop } from 'vue-property-decorator'
+/**
+ * One heater, temperature fan, sensor or monitor (Mainsail
+ * TemperaturePanelListItem): icon in its chart color (dim while the heater
+ * is off, spinning for running fans), name with RPM and additional sensor
+ * lines, power/speed with the 1-minute average, current temperature with
+ * measured min/max, and the target field. Click the icon or name for the
+ * chart settings; right-click or long-press for turn off / settings.
+ */
+import { Component, Mixins, Prop } from 'vue-property-decorator'
+import { Settings, Snowflake } from 'lucide'
 import type { LongpressEvent } from '@/directives/longpress'
 import BaseMixin from '@/components/mixins/base'
 import { convertName } from '@/plugins/helpers'
-import {
-    mdiCog,
-    mdiFan,
-    mdiFire,
-    mdiMemory,
-    mdiPrinter3dNozzle,
-    mdiPrinter3dNozzleAlert,
-    mdiRadiator,
-    mdiRadiatorDisabled,
-    mdiSnowflake,
-    mdiThermometer,
-} from '@mdi/js'
 import { additionalSensors, opacityHeaterActive, opacityHeaterInactive } from '@/store/variables'
 import { CLOSE_CONTEXT_MENU, EventBus } from '@/plugins/eventBus'
 import { GuiPresetsHeaterPreset } from '@/store/gui/presets/types'
+import TemperatureInput from '@/components/inputs/TemperatureInput.vue'
+import TemperaturePanelListItemAdditionalSensor from '@/components/panels/Temperature/TemperaturePanelListItemAdditionalSensor.vue'
+import TemperaturePanelListItemEdit from '@/components/panels/Temperature/TemperaturePanelListItemEdit.vue'
+import SsIcon, { SsIconSource } from '@/components/ss/SsIcon.vue'
+import SsMenu, { SsMenuItem } from '@/components/ss/SsMenu.vue'
+import SsRoll from '@/components/ss/SsRoll.vue'
+import SsTooltip from '@/components/ss/SsTooltip.vue'
+import { temperatureIcon } from '@/components/panels/Temperature/temperatureHelpers'
 
-@Component
+interface HeaterObject {
+    temperature?: number | null
+    target?: number | null
+    power?: number
+    speed?: number
+    rpm?: number | string | null
+    can_extrude?: boolean
+    measured_min_temp?: number
+    measured_max_temp?: number
+}
+
+interface HeaterSettings {
+    min_temp?: number | string
+    max_temp?: number | string
+}
+
+@Component({
+    components: {
+        SsIcon,
+        SsMenu,
+        SsRoll,
+        SsTooltip,
+        TemperatureInput,
+        TemperaturePanelListItemAdditionalSensor,
+        TemperaturePanelListItemEdit,
+    },
+})
 export default class TemperaturePanelListItem extends Mixins(BaseMixin) {
-    mdiCog = mdiCog
-    mdiSnowflake = mdiSnowflake
-
-    @Prop({ type: String, required: true }) readonly objectName!: string
-    @Prop({ type: Boolean, required: true }) readonly isResponsiveMobile!: boolean
-    @Prop({ type: Number, default: 3 }) readonly inputDigits!: number
+    @Prop({ type: String, required: true }) declare readonly objectName: string
+    @Prop({ type: Number, default: 3 }) declare readonly inputDigits: number
 
     showEditDialog = false
     showContextMenu = false
-    contextMenuX = 0
-    contextMenuY = 0
+    contextMenuPos = { x: 0, y: 0 }
 
-    get printerObject() {
+    get printerObject(): HeaterObject {
         if (!(this.objectName in this.$store.state.printer)) return {}
-
         return this.$store.state.printer[this.objectName]
     }
 
-    get printerObjectSettings() {
-        // convert objectName to lowercase, because klipper only user lowercase in configfile.settings
-        const lowerCaseObjectName = this.objectName.toLowerCase()
-
-        if (!(lowerCaseObjectName in (this.$store.state.printer?.configfile?.settings ?? {}))) return {}
-
-        return this.$store.state.printer?.configfile?.settings[lowerCaseObjectName]
+    get printerObjectSettings(): HeaterSettings {
+        // Klipper only uses lowercase names in configfile.settings
+        return this.$store.state.printer?.configfile?.settings?.[this.objectName.toLowerCase()] ?? {}
     }
 
-    get name() {
+    get name(): string {
         const splits = this.objectName.split(' ')
-        if (splits.length === 1) return this.objectName
-
-        return splits[1]
+        return splits.length === 1 ? this.objectName : splits[1]
     }
 
-    get formatName() {
+    get formatName(): string {
         return convertName(this.name)
     }
 
-    get icon() {
-        // handle extruder icons
-        if (this.objectName.startsWith('extruder')) {
-            if (this.printerObject.can_extrude ?? false) return mdiPrinter3dNozzle
-
-            return mdiPrinter3dNozzleAlert
-        }
-
-        // show heater_bed icon
-        if (this.objectName === 'heater_bed') {
-            if (
-                (this.temperature !== null && this.temperature > 50) ||
-                (this.target && this.temperature && this.temperature > this.target - 5)
-            )
-                return mdiRadiator
-
-            return mdiRadiatorDisabled
-        }
-
-        // show heater_generic icon
-        if (this.objectName.startsWith('heater_generic')) return mdiFire
-
-        // show heater_generic icon
-        if (this.objectName.startsWith('tmc')) return mdiMemory
-
-        // show fan icon, if it is a fan
-        if (this.isFan) return mdiFan
-
-        return mdiThermometer
+    get icon(): SsIconSource {
+        return temperatureIcon(this.objectName, this.printerObject.can_extrude ?? false)
     }
 
-    get color() {
+    get color(): string {
         return this.$store.getters['printer/tempHistory/getDatasetColor'](this.objectName) ?? '#FFFFFF'
     }
 
-    get iconColor() {
-        // set icon color to active, if no target exists (temperature_sensors) or a heater is active
-        if (this.target === null || this.target > 0) return `${this.color}${opacityHeaterActive}`
-
-        return `${this.color}${opacityHeaterInactive}`
-    }
-
-    get iconClass() {
-        const classes = ['_no-focus-style', 'cursor-pointer']
-
-        // add icon animation, when it is a fan and state > 0
-        if (this.isFan) {
-            const disableFanAnimation = this.$store.state.gui?.uiSettings.disableFanAnimation ?? false
-
-            if (!disableFanAnimation && (this.state ?? 0) > 0) classes.push('icon-rotate')
+    /** The bed counts as "on" once it is warm, like upstream's radiator icon. */
+    get iconActive(): boolean {
+        if (this.objectName === 'heater_bed') {
+            const t = this.temperature
+            return (t !== null && t > 50) || (!!this.target && !!t && t > this.target - 5) || (this.target ?? 0) > 0
         }
-
-        return classes
+        return this.target === null || this.target > 0
     }
 
-    get isFan() {
+    get iconColor(): string {
+        return `${this.color}${this.iconActive ? opacityHeaterActive : opacityHeaterInactive}`
+    }
+
+    get isFan(): boolean {
         return this.objectName.startsWith('temperature_fan')
+    }
+
+    get spinning(): boolean {
+        const disableFanAnimation = this.$store.state.gui?.uiSettings.disableFanAnimation ?? false
+        return this.isFan && !disableFanAnimation && (this.state ?? 0) > 0
     }
 
     get state(): number | null {
         return this.printerObject.power ?? this.printerObject.speed ?? null
     }
 
-    get formatState() {
+    get formatState(): string | null {
         if (this.state === null) return null
-        if (this.target === 0 && this.state === 0) return 'off'
-
+        if (this.target === 0 && this.state === 0) return this.$t('Ss.Off').toString()
         return `${Math.round(this.state * 100)} %`
     }
 
-    get avgPower() {
-        return this.$store.getters['printer/tempHistory/getAvgPower'](this.name) ?? 0
-    }
-
-    get avgSpeed() {
-        return this.$store.getters['printer/tempHistory/getAvgSpeed'](this.name) ?? 0
-    }
-
-    get avgState() {
-        if ('power' in this.printerObject) return Math.round(this.avgPower)
-        if ('speed' in this.printerObject) return Math.round(this.avgSpeed)
-
+    /** History keys use the full object name; upstream passed the short name (0 % for "heater_generic x"). */
+    get avgState(): number | null {
+        if ('power' in this.printerObject)
+            return Math.round(this.$store.getters['printer/tempHistory/getAvgPower'](this.objectName) ?? 0)
+        if ('speed' in this.printerObject)
+            return Math.round(this.$store.getters['printer/tempHistory/getAvgSpeed'](this.objectName) ?? 0)
         return null
     }
 
@@ -223,116 +195,112 @@ export default class TemperaturePanelListItem extends Mixins(BaseMixin) {
         return this.printerObject?.temperature ?? null
     }
 
-    get formatTemperature() {
-        return `${this.temperature?.toFixed(1) ?? '--'}°C`
+    get min_temp(): number {
+        return parseInt(String(this.printerObjectSettings.min_temp ?? 0))
     }
 
-    get min_temp() {
-        return parseInt(this.printerObjectSettings.min_temp ?? 0)
+    get max_temp(): number {
+        return parseInt(String(this.printerObjectSettings.max_temp ?? 0))
     }
 
-    get max_temp() {
-        return parseInt(this.printerObjectSettings.max_temp ?? 0)
-    }
-
-    get measured_min_temp() {
+    get measured_min_temp(): string | null {
         return this.printerObject?.measured_min_temp?.toFixed(1) ?? null
     }
 
-    get measured_max_temp() {
+    get measured_max_temp(): string | null {
         return this.printerObject?.measured_max_temp?.toFixed(1) ?? null
     }
 
-    get target() {
+    get target(): number | null {
         return this.printerObject?.target ?? null
     }
 
-    get additionalSensorName() {
+    get additionalSensorName(): string | null {
         if (this.objectName === 'z_thermal_adjust') return 'z_thermal_adjust'
 
-        const additionalSensorName = additionalSensors.find((sensorName) => {
-            const objectName = `${sensorName} ${this.name}`
-
-            if (objectName in this.$store.state.printer) return true
-        })
-
-        if (!additionalSensorName) return null
-
-        return `${additionalSensorName} ${this.name}`
+        const sensorName = additionalSensors.find((sensor) => `${sensor} ${this.name}` in this.$store.state.printer)
+        return sensorName ? `${sensorName} ${this.name}` : null
     }
 
-    get rpm() {
+    get rpm(): number | null {
         const rpm = this.printerObject.rpm ?? null
-
-        // return null when rpm doesn't exist
-        if (rpm === null) return null
-
-        return parseInt(this.printerObject.rpm)
+        return rpm === null ? null : parseInt(String(rpm))
     }
 
-    get rpmClass() {
-        if (this.rpm === 0 && (this.printerObject.speed ?? 0) > 0) return 'red--text'
-
-        return ''
+    get rpmAlert(): boolean {
+        return this.rpm === 0 && (this.printerObject.speed ?? 0) > 0
     }
 
     get presets(): GuiPresetsHeaterPreset[] {
         return this.$store.getters['gui/presets/getPresetsFromHeater']({ name: this.objectName }) ?? []
     }
 
-    get command() {
+    get command(): string | null {
         if (this.objectName.startsWith('temperature_fan')) return 'SET_TEMPERATURE_FAN_TARGET'
         if (this.objectName.startsWith('extruder') || this.objectName.startsWith('heater_'))
             return 'SET_HEATER_TEMPERATURE'
-
         return null
     }
 
-    get commandAttributeName() {
+    get commandAttributeName(): string {
         if (this.command === 'SET_HEATER_TEMPERATURE') return 'HEATER'
         if (this.command === 'SET_TEMPERATURE_FAN_TARGET') return 'TEMPERATURE_FAN'
-
         return ''
     }
 
-    get availableHeaters() {
-        return this.$store.state.printer.heaters?.available_heaters ?? []
+    get isHeater(): boolean {
+        return (this.$store.state.printer.heaters?.available_heaters ?? []).includes(this.objectName)
     }
 
-    get isHeater() {
-        return this.availableHeaters.includes(this.objectName)
+    get menuItems(): SsMenuItem[] {
+        const items: SsMenuItem[] = []
+        if (this.isHeater)
+            items.push({
+                label: this.$t('Panels.TemperaturePanel.TurnHeaterOff').toString(),
+                icon: Snowflake,
+                disabled: !((this.target ?? 0) > 0),
+                action: this.turnOffHeater,
+            })
+        items.push({
+            label: this.$t('Panels.TemperaturePanel.Settings').toString(),
+            icon: Settings,
+            action: this.openEditDialog,
+        })
+        return items
     }
 
-    get isHeaterActive() {
-        return this.target > 0
-    }
-
-    mounted() {
+    mounted(): void {
         EventBus.$on(CLOSE_CONTEXT_MENU, this.closeContextMenu)
     }
 
-    beforeDestroy() {
+    beforeDestroy(): void {
         EventBus.$off(CLOSE_CONTEXT_MENU, this.closeContextMenu)
     }
 
-    openContextMenu(event: MouseEvent | LongpressEvent) {
+    openContextMenu(event: MouseEvent | LongpressEvent): void {
+        event?.preventDefault?.()
         EventBus.$emit(CLOSE_CONTEXT_MENU)
-
+        let x = event?.clientX || event?.pageX || 0
+        let y = event?.clientY || event?.pageY || 0
+        if (!x && !y) {
+            const r = (this.$el as HTMLElement).getBoundingClientRect()
+            x = r.left + 24
+            y = r.bottom
+        }
+        this.contextMenuPos = { x, y }
         this.showContextMenu = true
-        this.contextMenuX = event?.clientX || event?.pageX || window.screenX / 2
-        this.contextMenuY = event?.clientY || event?.pageY || window.screenY / 2
     }
 
-    closeContextMenu() {
+    closeContextMenu(): void {
         this.showContextMenu = false
     }
 
-    openEditDialog() {
+    openEditDialog(): void {
         this.closeContextMenu()
         this.showEditDialog = true
     }
 
-    turnOffHeater() {
+    turnOffHeater(): void {
         const gcode = `SET_HEATER_TEMPERATURE HEATER=${this.name} TARGET=0`
         this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
         this.$socket.emit('printer.gcode.script', { script: gcode })
@@ -340,12 +308,5 @@ export default class TemperaturePanelListItem extends Mixins(BaseMixin) {
 }
 </script>
 
-<style scoped>
-::v-deep .v-icon._no-focus-style:focus::after {
-    opacity: 0 !important;
-}
-
-::v-deep .cursor-pointer {
-    cursor: pointer;
-}
-</style>
+<style scoped src="@/components/panels/Temperature/trow.css"></style>
+<style scoped src="@/components/panels/Temperature/titem.css"></style>

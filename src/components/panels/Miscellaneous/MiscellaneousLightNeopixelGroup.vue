@@ -1,122 +1,72 @@
 <template>
-    <v-subheader class="_light-subheader">
-        <v-icon small left @click="toggle">
-            {{ isOn ? mdiLightbulbOnOutline : mdiLightbulbOutline }}
-        </v-icon>
-        <span>{{ group.name }}</span>
-        <v-spacer />
-        <miscellaneous-light-neopixel-state
-            :type="type"
-            :name="name"
-            :index="group.start"
-            @click-button="showDialog = true" />
+    <div>
+        <miscellaneous-light-row
+            :label="group.name"
+            :sub="indexRange"
+            :channels="channels"
+            :color-order="colorOrder"
+            :presets="presets"
+            @update="sendChannels"
+            @open-dialog="showDialog = true" />
         <miscellaneous-light-neopixel-dialog
             v-model="showDialog"
             :type="type"
             :name="name"
             :index="group.start"
             @update-color="sendCommand" />
-    </v-subheader>
+    </div>
 </template>
 
 <script lang="ts">
+/**
+ * One light group of a chain (Mainsail MiscellaneousLightNeopixelGroup): its
+ * color is read from the group's first LED, commands set every LED from
+ * start to end (`… INDEX=n`, TRANSMIT=1 on the last line).
+ */
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
-import { mdiLightbulbOutline, mdiLightbulbOnOutline } from '@mdi/js'
-import { GuiMiscellaneousStateEntryLightgroup } from '@/store/gui/miscellaneous/types'
+import { GuiMiscellaneousStateEntryLightgroup, GuiMiscellaneousStateEntryPreset } from '@/store/gui/miscellaneous/types'
+import MiscellaneousLightNeopixelDialog from '@/components/dialogs/MiscellaneousLightNeopixelDialog.vue'
+import MiscellaneousLightRow from '@/components/panels/Miscellaneous/MiscellaneousLightRow.vue'
+import { channelsFromData, LedChannels, setLedScript } from '@/components/panels/Miscellaneous/lightHelpers'
 
-@Component
+@Component({ components: { MiscellaneousLightNeopixelDialog, MiscellaneousLightRow } })
 export default class MiscellaneousLightNeopixelGroup extends Mixins(BaseMixin) {
-    mdiLightbulbOnOutline = mdiLightbulbOnOutline
-    mdiLightbulbOutline = mdiLightbulbOutline
-
     @Prop({ type: String, required: true }) declare readonly type: string
     @Prop({ type: String, required: true }) declare readonly name: string
     @Prop({ type: Object, required: true }) declare readonly group: GuiMiscellaneousStateEntryLightgroup
+    @Prop({ type: Array, default: () => [] }) declare readonly presets: GuiMiscellaneousStateEntryPreset[]
 
     showDialog = false
 
-    get settings() {
-        const settings = this.$store.state.printer.configfile.settings ?? {}
-
-        const key = `${this.type.toLowerCase()} ${this.name.toLowerCase()}`
-        return settings[key] ?? {}
+    get indexRange(): string {
+        return this.group.start === this.group.end ? `#${this.group.start}` : `#${this.group.start}–${this.group.end}`
     }
 
-    get colorOrder() {
-        const colorOrder = this.settings.color_order ?? []
+    get settings(): Record<string, unknown> {
+        const settings = this.$store.state.printer.configfile.settings ?? {}
+        return settings[`${this.type.toLowerCase()} ${this.name.toLowerCase()}`] ?? {}
+    }
 
+    /** Upstream reads color_order only (light groups exist for chains), at the group's first index. */
+    get colorOrder(): string {
+        const colorOrder = (this.settings.color_order as string[] | undefined) ?? []
         return colorOrder[this.group.start - 1] ?? colorOrder[0] ?? ''
     }
 
-    get printerObject() {
+    get channels(): LedChannels {
         const printer = this.$store.state.printer ?? {}
-        const key = `${this.type} ${this.name}`
-
-        return printer[key] ?? {}
+        return channelsFromData(printer[`${this.type} ${this.name}`]?.color_data?.[this.group.start - 1])
     }
 
-    get colorData() {
-        const colorData = this.printerObject.color_data ?? []
-
-        return colorData[this.group.start - 1] ?? []
+    sendChannels(c: LedChannels): void {
+        this.sendCommand(c.red, c.green, c.blue, c.white)
     }
 
-    get isOn() {
-        const red = this.colorData[0] ?? 0
-        const green = this.colorData[1] ?? 0
-        const blue = this.colorData[2] ?? 0
-        const white = this.colorData[3] ?? 0
-
-        const sum = red + green + blue + white
-
-        return sum > 0
-    }
-
-    toggle() {
-        if (this.isOn) {
-            this.sendCommand(0, 0, 0, 0)
-            return
-        }
-
-        // only turn on white LEDs if its exists
-        if (this.colorOrder.includes('W')) {
-            this.sendCommand(0, 0, 0, 1)
-            return
-        }
-
-        this.sendCommand(1, 1, 1, 1)
-    }
-
-    sendCommand(red: number, green: number, blue: number, white: number) {
-        const commandParts = []
-        commandParts.push('SET_LED')
-        commandParts.push(`LED="${this.name}"`)
-
-        if (this.colorOrder.includes('R')) commandParts.push(`RED=${red}`)
-        if (this.colorOrder.includes('G')) commandParts.push(`GREEN=${green}`)
-        if (this.colorOrder.includes('B')) commandParts.push(`BLUE=${blue}`)
-        if (this.colorOrder.includes('W')) commandParts.push(`WHITE=${white}`)
-
-        commandParts.push('SYNC=0')
-
-        const lines = []
-        const command = commandParts.join(' ')
-        for (let i = this.group.start; i <= this.group.end; i++) {
-            lines.push(`${command} INDEX=${i}`)
-        }
-
-        lines[lines.length - 1] += ' TRANSMIT=1'
-
-        const gcode = lines.join('\n')
+    sendCommand(red: number, green: number, blue: number, white: number): void {
+        const gcode = setLedScript(this.name, this.colorOrder, { red, green, blue, white }, this.group)
         this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
         this.$socket.emit('printer.gcode.script', { script: gcode })
     }
 }
 </script>
-
-<style scoped>
-._light-subheader {
-    height: auto;
-}
-</style>

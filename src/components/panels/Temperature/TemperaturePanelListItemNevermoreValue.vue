@@ -1,122 +1,80 @@
 <template>
-    <div v-if="isVisible">
-        <v-tooltip top :disabled="disableTooltip">
-            <template #activator="{ on, attrs }">
-                <span :style="cssStyle" v-bind="attrs" v-on="on">{{ formatValue }}</span>
-            </template>
-            <span>
-                {{ $t('Panels.TemperaturePanel.Max') }}: {{ formatValue_max }}
-                <br />
-                {{ $t('Panels.TemperaturePanel.Min') }}: {{ formatValue_min }}
+    <ss-tooltip v-if="isVisible" :disabled="disableTooltip">
+        <template #activator="{ on, attrs }">
+            <span class="tnv" :data-small="small ? '' : null" tabindex="0" v-bind="attrs" v-on="on">
+                {{ formatValue }}
             </span>
-        </v-tooltip>
-    </div>
+        </template>
+        {{ $t('Panels.TemperaturePanel.Max') }}: {{ formatValue_max }}
+        <br />
+        {{ $t('Panels.TemperaturePanel.Min') }}: {{ formatValue_min }}
+    </ss-tooltip>
 </template>
 
 <script lang="ts">
-import Component from 'vue-class-component'
-import { Mixins, Prop } from 'vue-property-decorator'
+/**
+ * One Nevermore reading as "intake > exhaust" with min/max in the tooltip
+ * (Mainsail TemperaturePanelListItemNevermoreValue).
+ */
+import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
+import SsTooltip from '@/components/ss/SsTooltip.vue'
 
-@Component
+@Component({ components: { SsTooltip } })
 export default class TemperaturePanelListItemNevermoreValue extends Mixins(BaseMixin) {
-    @Prop({ type: Object, required: true }) readonly printerObject!: { [key: string]: number }
-    @Prop({ type: String, required: true }) readonly objectName!: string
-    @Prop({ type: String, required: true }) readonly keyName!: string
-    @Prop({ type: Boolean, required: false, default: true }) readonly small!: boolean
-
-    get cssStyle() {
-        const style = { cursor: 'default', fontSize: '1em' }
-        if (this.small) style.fontSize = '0.8em'
-
-        return style
-    }
-
-    get value() {
-        const value = this.printerObject[this.keyName] ?? null
-        if (isNaN(value)) return null
-
-        return value
-    }
+    @Prop({ type: Object, required: true }) declare readonly printerObject: { [key: string]: number }
+    @Prop({ type: String, required: true }) declare readonly objectName: string
+    @Prop({ type: String, required: true }) declare readonly keyName: string
+    @Prop({ type: Boolean, required: false, default: true }) declare readonly small: boolean
 
     get intake_value(): number | null {
-        const name = `intake_${this.keyName}`
-
-        return this.printerObject[name] ?? null
+        return this.printerObject[`intake_${this.keyName}`] ?? null
     }
 
     get intake_value_min(): number | null {
-        const name = `intake_${this.keyName}_min`
-
-        return this.printerObject[name] ?? null
+        return this.printerObject[`intake_${this.keyName}_min`] ?? null
     }
 
     get intake_value_max(): number | null {
-        const name = `intake_${this.keyName}_max`
-
-        return this.printerObject[name] ?? null
+        return this.printerObject[`intake_${this.keyName}_max`] ?? null
     }
 
     get exhaust_value(): number | null {
-        const name = `exhaust_${this.keyName}`
-
-        return this.printerObject[name] ?? null
+        return this.printerObject[`exhaust_${this.keyName}`] ?? null
     }
 
     get exhaust_value_min(): number | null {
-        const name = `exhaust_${this.keyName}_min`
-
-        return this.printerObject[name] ?? null
+        return this.printerObject[`exhaust_${this.keyName}_min`] ?? null
     }
 
     get exhaust_value_max(): number | null {
-        const name = `exhaust_${this.keyName}_max`
-
-        return this.printerObject[name] ?? null
+        return this.printerObject[`exhaust_${this.keyName}_max`] ?? null
     }
 
     get unit(): string | null {
-        switch (this.keyName) {
-            case 'temperature':
-                return '°C'
-            case 'pressure':
-                return 'hPa'
-            case 'humidity':
-                return '%'
-        }
-
+        if (this.keyName === 'temperature') return '°C'
+        if (this.keyName === 'pressure') return 'hPa'
+        if (this.keyName === 'humidity') return '%'
         return null
     }
 
-    get digits() {
+    get digits(): number {
         return ['gas', 'pressure'].includes(this.keyName) ? 0 : 1
     }
 
-    get formatValue() {
+    get formatValue(): string {
         return this.getFormatedValue(this.intake_value, this.exhaust_value)
     }
 
-    get formatValue_min() {
+    get formatValue_min(): string {
         return this.getFormatedValue(this.intake_value_min, this.exhaust_value_min)
     }
 
-    get formatValue_max() {
+    get formatValue_max(): string {
         return this.getFormatedValue(this.intake_value_max, this.exhaust_value_max)
     }
 
-    getFormatedValue(intake: number | null, exhaust: number | null): string {
-        let intake_value = intake?.toFixed(this.digits)
-        let exhaust_value = exhaust?.toFixed(this.digits)
-        if (this.intake_value === null) intake_value = '--'
-        if (this.exhaust_value === null) exhaust_value = '--'
-
-        // return only the value, if unit is null
-        if (this.unit === null) return `${intake_value} > ${exhaust_value}`
-
-        return `${intake_value} ${this.unit} > ${exhaust_value} ${this.unit}`
-    }
-
-    get disableTooltip() {
+    get disableTooltip(): boolean {
         return (
             this.intake_value_min === null ||
             this.exhaust_value_min === null ||
@@ -125,17 +83,35 @@ export default class TemperaturePanelListItemNevermoreValue extends Mixins(BaseM
         )
     }
 
-    get guiSetting() {
+    get guiSetting(): boolean {
         return this.$store.getters['gui/getDatasetAdditionalSensorValue']({
             name: this.objectName,
             sensor: this.keyName,
         })
     }
 
-    get isVisible() {
+    get isVisible(): boolean {
         if (this.intake_value === null && this.exhaust_value === null) return false
-
         return this.guiSetting
+    }
+
+    getFormatedValue(intake: number | null, exhaust: number | null): string {
+        const intakeText = intake === null ? '--' : intake.toFixed(this.digits)
+        const exhaustText = exhaust === null ? '--' : exhaust.toFixed(this.digits)
+
+        if (this.unit === null) return `${intakeText} > ${exhaustText}`
+        return `${intakeText} ${this.unit} > ${exhaustText} ${this.unit}`
     }
 }
 </script>
+
+<style scoped>
+.tnv {
+    cursor: default;
+    font-size: 12.5px;
+}
+.tnv[data-small] {
+    color: var(--ss-text);
+    font-size: 11px;
+}
+</style>

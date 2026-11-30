@@ -1,98 +1,62 @@
 <template>
-    <v-menu :offset-y="true" :left="true" :close-on-content-click="false">
-        <template #activator="{ on, attrs }">
-            <v-btn icon tile v-bind="attrs" v-on="on">
-                <v-icon small>{{ mdiCog }}</v-icon>
-            </v-btn>
+    <ss-menu :items="items" :label="$t('Ss.Extruder.ShowParts')">
+        <template #activator="{ on, attrs, open }">
+            <ss-button
+                icon-only
+                variant="ghost"
+                :icon="icons.Settings"
+                :label="$t('Ss.Extruder.ShowParts')"
+                :active="open"
+                v-bind="attrs"
+                v-on="on" />
         </template>
-        <v-list>
-            <v-list-item v-if="toolchangeMacros.length" class="minHeight36">
-                <v-checkbox
-                    v-model="showTools"
-                    class="mt-0"
-                    hide-details
-                    :label="$t('Panels.ExtruderControlPanel.Tools')" />
-            </v-list-item>
-            <v-list-item class="minHeight36">
-                <v-checkbox
-                    v-model="showExtrusionFactor"
-                    class="mt-0"
-                    hide-details
-                    :label="$t('Panels.ExtruderControlPanel.ExtrusionFactor')" />
-            </v-list-item>
-            <v-list-item class="minHeight36">
-                <v-checkbox
-                    v-model="showPressureAdvance"
-                    class="mt-0"
-                    hide-details
-                    :label="$t('Panels.ExtruderControlPanel.PressureAdvance')" />
-            </v-list-item>
-            <v-list-item v-if="existsFirmwareRetraction" class="minHeight36">
-                <v-checkbox
-                    v-model="showFirmwareRetraction"
-                    class="mt-0"
-                    hide-details
-                    :label="$t('Panels.ExtruderControlPanel.FirmwareRetraction')" />
-            </v-list-item>
-            <v-list-item class="minHeight36">
-                <v-checkbox
-                    v-model="showExtruderControl"
-                    class="mt-0"
-                    hide-details
-                    :label="$t('Panels.ExtruderControlPanel.ExtruderControl')" />
-            </v-list-item>
-        </v-list>
-    </v-menu>
+    </ss-menu>
 </template>
 
 <script lang="ts">
-import Component from 'vue-class-component'
-import { Mixins } from 'vue-property-decorator'
+/**
+ * Which parts of the extruder panel show (Mainsail ExtruderPanelSettings):
+ * each item toggles a view.extruder setting and keeps the menu open. Tools
+ * only appear with tool change macros, firmware retraction only when
+ * Klipper has it.
+ */
+import { Component, Mixins } from 'vue-property-decorator'
+import { Settings } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
-import { mdiCog } from '@mdi/js'
 import ControlMixin from '@/components/mixins/control'
-@Component
+import SsButton from '@/components/ss/SsButton.vue'
+import SsMenu, { SsMenuItem } from '@/components/ss/SsMenu.vue'
+
+@Component({ components: { SsButton, SsMenu } })
 export default class ExtruderPanelSettings extends Mixins(BaseMixin, ControlMixin) {
-    mdiCog = mdiCog
+    icons = { Settings }
 
-    get showTools(): boolean {
-        return this.$store.state.gui.view.extruder.showTools ?? true
-    }
+    get items(): SsMenuItem[] {
+        const parts: { key: string; label: string; show: boolean }[] = [
+            { key: 'showTools', label: 'Panels.ExtruderControlPanel.Tools', show: this.toolchangeMacros.length > 0 },
+            { key: 'showExtrusionFactor', label: 'Panels.ExtruderControlPanel.ExtrusionFactor', show: true },
+            { key: 'showPressureAdvance', label: 'Panels.ExtruderControlPanel.PressureAdvance', show: true },
+            {
+                key: 'showFirmwareRetraction',
+                label: 'Panels.ExtruderControlPanel.FirmwareRetraction',
+                show: this.existsFirmwareRetraction,
+            },
+            { key: 'showExtruderControl', label: 'Panels.ExtruderControlPanel.ExtruderControl', show: true },
+        ]
+        const view = this.$store.state.gui.view.extruder ?? {}
 
-    set showTools(newVal: boolean) {
-        this.$store.dispatch('gui/saveSetting', { name: 'view.extruder.showTools', value: newVal })
-    }
-
-    get showExtrusionFactor(): boolean {
-        return this.$store.state.gui.view.extruder.showExtrusionFactor ?? true
-    }
-
-    set showExtrusionFactor(newVal: boolean) {
-        this.$store.dispatch('gui/saveSetting', { name: 'view.extruder.showExtrusionFactor', value: newVal })
-    }
-
-    get showPressureAdvance(): boolean {
-        return this.$store.state.gui.view.extruder.showPressureAdvance ?? true
-    }
-
-    set showPressureAdvance(newVal: boolean) {
-        this.$store.dispatch('gui/saveSetting', { name: 'view.extruder.showPressureAdvance', value: newVal })
-    }
-
-    get showFirmwareRetraction(): boolean {
-        return this.$store.state.gui.view.extruder.showFirmwareRetraction ?? true
-    }
-
-    set showFirmwareRetraction(newVal: boolean) {
-        this.$store.dispatch('gui/saveSetting', { name: 'view.extruder.showFirmwareRetraction', value: newVal })
-    }
-
-    get showExtruderControl(): boolean {
-        return this.$store.state.gui.view.extruder.showExtruderControl ?? true
-    }
-
-    set showExtruderControl(newVal: boolean) {
-        this.$store.dispatch('gui/saveSetting', { name: 'view.extruder.showExtruderControl', value: newVal })
+        return parts
+            .filter((part) => part.show)
+            .map((part) => {
+                const value: boolean = view[part.key] ?? true
+                return {
+                    label: this.$t(part.label).toString(),
+                    selected: value,
+                    keepOpen: true,
+                    action: () =>
+                        this.$store.dispatch('gui/saveSetting', { name: `view.extruder.${part.key}`, value: !value }),
+                }
+            })
     }
 }
 </script>

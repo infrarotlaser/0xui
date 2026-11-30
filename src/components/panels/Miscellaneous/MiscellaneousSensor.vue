@@ -1,45 +1,34 @@
 <template>
-    <v-container class="px-0 py-2">
-        <v-row>
-            <v-col class="pb-3">
-                <v-subheader class="_miscellaneous-sensor-subheader">
-                    <v-icon small class="mr-2">{{ unitToSymbol(unit) }}</v-icon>
-                    <span>{{ convertName(name) }}</span>
-                    <v-spacer />
-                    <span>{{ output }}</span>
-                </v-subheader>
-            </v-col>
-        </v-row>
-    </v-container>
+    <div class="frow">
+        <span class="frow__icon"><ss-icon :icon="unitToSymbol(unit)" :size="16" /></span>
+        <span class="frow__name">{{ convertName(name) }}</span>
+        <span class="frow__value">{{ output }}</span>
+    </div>
 </template>
 
 <script lang="ts">
-import { convertName, unitToSymbol } from '@/plugins/helpers'
+/** A Klipper sensor without its own panel, e.g. a load cell (Mainsail MiscellaneousSensor). */
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
-import {} from '@mdi/js'
+import { convertName, unitToSymbol } from '@/plugins/helpers'
+import SsIcon from '@/components/ss/SsIcon.vue'
 
-@Component()
+@Component({ components: { SsIcon } })
 export default class MiscellaneousSensor extends Mixins(BaseMixin) {
-    convertName = convertName
-    unitToSymbol = unitToSymbol
-
     @Prop({ type: String, required: true }) declare readonly name: string
     @Prop({ type: Number, required: true }) declare readonly value: number
     @Prop({ type: String, required: false }) declare readonly unit: string
 
-    get output() {
-        const value = isNaN(this.value) ? '--' : this.value
+    convertName = convertName
+    unitToSymbol = unitToSymbol
 
-        if (this.unit === null) return this.value
-
+    /** Upstream returned the raw value (NaN) when there was no unit; "--" either way here. */
+    get output(): string {
+        const value = this.value === null || isNaN(this.value) ? '--' : String(this.value)
+        if (this.unit === null || this.unit === undefined || this.unit === '') return value
         return `${value} ${this.unit}`
     }
 }
 </script>
 
-<style scoped>
-._miscellaneous-sensor-subheader {
-    height: auto;
-}
-</style>
+<style scoped src="@/components/panels/Miscellaneous/rows.css"></style>

@@ -1,0 +1,42 @@
+/* Shared by MacroPromptButton and MacroPromptFooterButton */
+.mpb {
+    --mpb-bg: var(--ss-raised);
+    --mpb-fg: var(--ss-text-strong);
+    --mpb-hover: var(--ss-raised-2);
+    min-height: var(--ss-control);
+    padding: 0 16px;
+    border: 0;
+    border-radius: var(--ss-r-md);
+    background: var(--mpb-bg);
+    color: var(--mpb-fg);
+    font: 500 13px var(--ss-font);
+    cursor: pointer;
+    transition:
+        background-color 0.12s ease,
+        transform var(--ss-d-snappy) var(--ss-e-snappy);
+}
+.mpb--tinted {
+    --mpb-bg: color-mix(in srgb, var(--mpb-c) 18%, var(--ss-raised));
+    --mpb-fg: color-mix(in srgb, var(--mpb-c) 45%, #fff);
+    --mpb-hover: color-mix(in srgb, var(--mpb-c) 28%, var(--ss-raised));
+}
+.mpb--solid {
+    --mpb-bg: var(--mpb-c);
+    --mpb-fg: var(--mpb-on, #fff);
+    --mpb-hover: color-mix(in srgb, var(--mpb-c) 86%, #fff);
+}
+.mpb--footer:not(.mpb--tinted):not(.mpb--solid) {
+    --mpb-bg: transparent;
+    --mpb-fg: var(--ss-text);
+    --mpb-hover: var(--ss-ink-2);
+}
+.mpb:hover {
+    background: var(--mpb-hover);
+}
+.mpb:active {
+    transform: scale(0.97);
+}
+.mpb:focus-visible {
+    outline: 2px solid var(--ss-accent);
+    outline-offset: 1px;
+}

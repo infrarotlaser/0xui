@@ -1,88 +1,84 @@
-<style scoped></style>
-
 <template>
-    <panel
+    <ss-panel
         v-if="klipperReadyForGui && macros.length > 0 && macrogroupStatus"
-        :icon="mdiCodeTags"
+        :icon="icons.CodeXml"
         :title="macrogroup.name"
-        :collapsible="true"
+        collapsible
         :card-class="'macrogroup_' + panelId + '_panel'">
-        <v-card-text class="py-2">
-            <v-row>
-                <v-col class="text-center">
-                    <macro-button
-                        v-for="(macro, index) in macros"
-                        :key="'macroparam_' + index"
-                        :macro="macro"
-                        :color="getColor(macro)"
-                        class="mx-1 my-1" />
-                </v-col>
-            </v-row>
-        </v-card-text>
-    </panel>
+        <div class="macros">
+            <macro-button
+                v-for="(macro, index) in macros"
+                :key="'macroparam_' + index"
+                :macro="macro"
+                :color="getColor(macro)" />
+        </div>
+    </ss-panel>
 </template>
 
 <script lang="ts">
+/**
+ * One macro group from the macro settings, expert mode (Mainsail
+ * MacrogroupPanel): shown only in the printer states the group allows, with
+ * each macro filtered by its own standby / paused / printing switches and
+ * sorted by its position. Colors come from the macro or, for "group", the
+ * group's color or custom color.
+ */
 import { Component, Mixins, Prop } from 'vue-property-decorator'
-import BaseMixin from '../mixins/base'
-import Panel from '@/components/ui/Panel.vue'
+import { CodeXml } from 'lucide'
+import BaseMixin from '@/components/mixins/base'
 import MacroButton from '@/components/inputs/MacroButton.vue'
+import SsPanel from '@/components/ss/SsPanel.vue'
 import { PrinterStateMacro } from '@/store/printer/types'
-import { GuiMacrosStateMacrogroupMacro } from '@/store/gui/macros/types'
-import { mdiCodeTags } from '@mdi/js'
-@Component({
-    components: { MacroButton, Panel },
-})
+import { GuiMacrosStateMacrogroup, GuiMacrosStateMacrogroupMacro } from '@/store/gui/macros/types'
+
+const STANDBY_STATES = ['standby', 'cancelled', 'complete', 'error']
+
+@Component({ components: { MacroButton, SsPanel } })
 export default class MacrogroupPanel extends Mixins(BaseMixin) {
-    mdiCodeTags = mdiCodeTags
+    @Prop({ required: true }) declare readonly panelId: string
 
-    @Prop({ required: true }) declare panelId: string
+    icons = { CodeXml }
 
-    get macrogroup() {
+    get macrogroup(): GuiMacrosStateMacrogroup {
         return this.$store.getters['gui/macros/getMacrogroup'](this.panelId)
     }
 
-    get allMacros() {
+    get allMacros(): PrinterStateMacro[] {
         return this.$store.getters['printer/getMacros'] ?? []
     }
 
-    get macros() {
-        let macros = this.macrogroup?.macros ?? []
-
-        macros = macros.filter((macro: GuiMacrosStateMacrogroupMacro) => {
-            if (
-                !this.allMacros.find(
-                    (existMacro: PrinterStateMacro) => existMacro.name.toLowerCase() === macro.name.toLowerCase()
-                )
-            )
+    get macros(): GuiMacrosStateMacrogroupMacro[] {
+        const macros = (this.macrogroup?.macros ?? []).filter((macro) => {
+            if (!this.allMacros.find((existMacro) => existMacro.name.toLowerCase() === macro.name.toLowerCase()))
                 return false
 
-            return (
-                (macro.showInStandby && ['standby', 'cancelled', 'complete', 'error'].includes(this.printer_state)) ||
-                (macro.showInPause && this.printer_state === 'paused') ||
-                (macro.showInPrinting && this.printer_state === 'printing')
-            )
+            return this.visibleIn(macro)
         })
 
-        return macros.sort((a: GuiMacrosStateMacrogroupMacro, b: GuiMacrosStateMacrogroupMacro) => a.pos - b.pos)
+        return [...macros].sort((a, b) => a.pos - b.pos)
     }
 
-    get macrogroupStatus() {
+    get macrogroupStatus(): boolean {
+        return !!this.macrogroup && this.visibleIn(this.macrogroup)
+    }
+
+    visibleIn(item: { showInStandby: boolean; showInPause: boolean; showInPrinting: boolean }): boolean {
         return (
-            (this.macrogroup.showInStandby &&
-                ['standby', 'cancelled', 'complete', 'error'].includes(this.printer_state)) ||
-            (this.macrogroup.showInPause && this.printer_state === 'paused') ||
-            (this.macrogroup.showInPrinting && this.printer_state === 'printing')
+            (item.showInStandby && STANDBY_STATES.includes(this.printer_state)) ||
+            (item.showInPause && this.printer_state === 'paused') ||
+            (item.showInPrinting && this.printer_state === 'printing')
         )
     }
 
-    getColor(macro: GuiMacrosStateMacrogroupMacro) {
+    getColor(macro: GuiMacrosStateMacrogroupMacro): string {
         if (macro.color === 'group') {
-            if (this.macrogroup.color === 'custom') return this.macrogroup.colorCustom
-            else return this.macrogroup.color
+            if (this.macrogroup.color === 'custom') return this.macrogroup.colorCustom ?? ''
+            return this.macrogroup.color
         }
 
         return macro.color
     }
 }
 </script>
+
+<style scoped src="@/components/panels/macros.css"></style>

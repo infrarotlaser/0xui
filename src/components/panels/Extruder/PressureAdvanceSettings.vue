@@ -1,65 +1,65 @@
 <template>
-    <v-row>
-        <v-col :class="{ 'col-6': !isSmall, 'col-12': isSmall }">
-            <number-input
-                :label="$t('Panels.ExtruderControlPanel.PressureAdvanceSettings.Advance')"
-                param="ADVANCE"
-                :target="pressureAdvance"
-                :default-value="defaultPressureAdvance"
-                :extruder="extruder"
-                :output-error-msg="true"
-                :has-spinner="true"
-                :min="0"
-                :max="null"
-                :step="0.001"
-                :dec="3"
-                unit="s"
-                @submit="sendCmd" />
-        </v-col>
-        <v-col :class="{ 'col-6': !isSmall, 'col-12': isSmall }">
-            <number-input
-                :label="$t('Panels.ExtruderControlPanel.PressureAdvanceSettings.SmoothTime')"
-                param="SMOOTH_TIME"
-                :target="smoothTime"
-                :default-value="defaultSmoothTime"
-                :extruder="extruder"
-                :output-error-msg="true"
-                :has-spinner="true"
-                :spinner-factor="10"
-                :min="0"
-                :max="0.2"
-                :step="0.001"
-                :dec="3"
-                unit="s"
-                @submit="sendCmd" />
-        </v-col>
-    </v-row>
+    <div class="pa">
+        <ss-number-field
+            :label="$t('Panels.ExtruderControlPanel.PressureAdvanceSettings.Advance')"
+            name="ADVANCE"
+            :value="pressureAdvance"
+            :default-value="defaultPressureAdvance"
+            :output-error-msg="true"
+            :has-spinner="true"
+            :min="0"
+            :max="null"
+            :step="0.001"
+            :dec="3"
+            unit="s"
+            @submit="sendCmd" />
+        <ss-number-field
+            :label="$t('Panels.ExtruderControlPanel.PressureAdvanceSettings.SmoothTime')"
+            name="SMOOTH_TIME"
+            :value="smoothTime"
+            :default-value="defaultSmoothTime"
+            :output-error-msg="true"
+            :has-spinner="true"
+            :spinner-factor="10"
+            :min="0"
+            :max="0.2"
+            :step="0.001"
+            :dec="3"
+            unit="s"
+            @submit="sendCmd" />
+    </div>
 </template>
 
 <script lang="ts">
+/**
+ * Pressure advance and smooth time of one extruder or extruder_stepper
+ * (Mainsail PressureAdvanceSettings): SET_PRESSURE_ADVANCE EXTRUDER=… ADVANCE=…
+ * or SMOOTH_TIME=…, debounced 500 ms per field (upstream shared one debounce,
+ * so a second field changed within 500 ms swallowed the first).
+ */
 import { Component, Mixins, Prop } from 'vue-property-decorator'
-import { Debounce } from 'vue-debounce-decorator'
 import BaseMixin from '@/components/mixins/base'
-import NumberInput from '@/components/inputs/NumberInput.vue'
-import Responsive from '@/components/ui/Responsive.vue'
+import SsNumberField from '@/components/ss/SsNumberField.vue'
+import { keyedDebounce } from '@/components/panels/Extruder/keyedDebounce'
 
 const PRECISION = 1000
 const DEFAULT_SMOOTH_TIME = 0.04
 
-@Component({
-    components: { NumberInput, Responsive },
-})
+@Component({ components: { SsNumberField } })
 export default class PressureAdvanceSettings extends Mixins(BaseMixin) {
-    @Prop({ default: false }) readonly isSmall!: boolean
-    @Prop({ required: true }) readonly extruder!: string
+    @Prop({ type: String, required: true }) declare readonly extruder: string
 
-    get extruderObject() {
+    debouncedSend = keyedDebounce<{ extruder: string; name: string; value: number }>(
+        (_key, { extruder, name, value }) => this.send(extruder, name, value),
+        500
+    )
+
+    get extruderObject(): Record<string, number> | undefined {
         return this.$store.state.printer?.[this.extruder] ?? undefined
     }
 
-    get extruderSettings() {
+    get extruderSettings(): Record<string, number> | undefined {
         const settings = this.$store.state.printer.configfile?.settings ?? {}
-
         return settings[this.extruder] ?? undefined
     }
 
@@ -67,15 +67,15 @@ export default class PressureAdvanceSettings extends Mixins(BaseMixin) {
         return this.roundToThreeDecimals(this.extruderObject?.pressure_advance ?? 0)
     }
 
-    get smoothTime() {
+    get smoothTime(): number {
         return this.roundToThreeDecimals(this.extruderObject?.smooth_time ?? DEFAULT_SMOOTH_TIME)
     }
 
-    get defaultPressureAdvance() {
+    get defaultPressureAdvance(): number {
         return this.roundToThreeDecimals(this.extruderSettings?.pressure_advance ?? 0)
     }
 
-    get defaultSmoothTime() {
+    get defaultSmoothTime(): number {
         return this.roundToThreeDecimals(
             this.extruderSettings?.pressure_advance_smooth_time ??
                 this.extruderSettings?.smooth_time ??
@@ -83,20 +83,43 @@ export default class PressureAdvanceSettings extends Mixins(BaseMixin) {
         )
     }
 
-    private roundToThreeDecimals(value: number): number {
+    beforeDestroy(): void {
+        this.debouncedSend.cancel()
+    }
+
+    roundToThreeDecimals(value: number): number {
         return Math.floor(value * PRECISION) / PRECISION
     }
 
-    @Debounce(500)
-    sendCmd(params: { name: string; value: number }) {
-        const extruder = this.extruder.startsWith('extruder_stepper ')
-            ? this.extruder.substring('extruder_stepper '.length)
-            : this.extruder
+    sendCmd(params: { name: string; value: number }): void {
+        // The extruder is captured now, so switching extruders within 500 ms can't redirect the command
+        this.debouncedSend(`${this.extruder}|${params.name}`, {
+            extruder: this.extruder,
+            name: params.name,
+            value: params.value,
+        })
+    }
 
-        const gcode = `SET_PRESSURE_ADVANCE EXTRUDER=${extruder} ${params.name}=${params.value}`
-
+    send(extruderName: string, name: string, value: number): void {
+        const extruder = extruderName.startsWith('extruder_stepper ')
+            ? extruderName.substring('extruder_stepper '.length)
+            : extruderName
+        const gcode = `SET_PRESSURE_ADVANCE EXTRUDER=${extruder} ${name}=${value}`
         this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
         this.$socket.emit('printer.gcode.script', { script: gcode })
     }
 }
 </script>
+
+<style scoped>
+.pa {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+@container (max-width: 350px) {
+    .pa {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+</style>

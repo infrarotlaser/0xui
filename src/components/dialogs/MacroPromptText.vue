@@ -1,22 +1,30 @@
 <template>
-    <v-row>
-        <v-col>
-            <p class="mb-0">{{ text }}</p>
-        </v-col>
-    </v-row>
+    <p class="mpt">{{ text }}</p>
 </template>
 
 <script lang="ts">
+/** A text line of a macro prompt (Mainsail MacroPromptText). */
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
-import { ServerStateEventPromptContent } from '@/store/server/types'
+import { ServerStateEventPrompt } from '@/store/server/types'
 
-@Component({})
+@Component
 export default class MacroPromptText extends Mixins(BaseMixin) {
-    @Prop({ type: Object, required: true }) readonly event!: ServerStateEventPromptContent
+    @Prop({ type: Object, required: true }) declare readonly event: ServerStateEventPrompt
 
-    get text() {
+    get text(): string {
         return this.event.message
     }
 }
 </script>
+
+<style scoped>
+.mpt {
+    margin: 0;
+    color: var(--ss-text);
+    font-size: 13.5px;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+}
+</style>

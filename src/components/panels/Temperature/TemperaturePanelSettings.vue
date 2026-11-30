@@ -1,83 +1,53 @@
 <template>
-    <v-menu :offset-y="true" :close-on-content-click="false" :title="$t('Panels.TemperaturePanel.SetupTemperatures')">
-        <template #activator="{ on, attrs }">
-            <v-btn icon tile v-bind="attrs" v-on="on">
-                <v-icon small>{{ mdiCog }}</v-icon>
-            </v-btn>
+    <ss-menu :items="items" :label="$t('Panels.TemperaturePanel.SetupTemperatures')">
+        <template #activator="{ on, attrs, open }">
+            <ss-button
+                icon-only
+                variant="ghost"
+                :icon="icons.Settings"
+                :label="$t('Panels.TemperaturePanel.SetupTemperatures')"
+                :active="open"
+                v-bind="attrs"
+                v-on="on" />
         </template>
-        <v-list>
-            <v-list-item class="minHeight36">
-                <v-checkbox
-                    v-model="boolTempchart"
-                    class="mt-0"
-                    hide-details
-                    :label="$t('Panels.TemperaturePanel.ShowChart')" />
-            </v-list-item>
-            <v-list-item class="minHeight36">
-                <v-checkbox
-                    v-model="hideMcuHostSensors"
-                    class="mt-0"
-                    hide-details
-                    :label="$t('Panels.TemperaturePanel.HideMcuHostSensors')" />
-            </v-list-item>
-            <v-list-item class="minHeight36">
-                <v-checkbox
-                    v-model="hideMonitors"
-                    class="mt-0"
-                    hide-details
-                    :label="$t('Panels.TemperaturePanel.HideMonitors')" />
-            </v-list-item>
-            <v-list-item class="minHeight36">
-                <v-checkbox
-                    v-model="autoscaleTempchart"
-                    class="mt-0"
-                    hide-details
-                    :label="$t('Panels.TemperaturePanel.AutoscaleChart')" />
-            </v-list-item>
-        </v-list>
-    </v-menu>
+    </ss-menu>
 </template>
 
 <script lang="ts">
-import Component from 'vue-class-component'
-import { Mixins } from 'vue-property-decorator'
+/**
+ * Temperature panel options (Mainsail TemperaturePanelSettings): show the
+ * chart, hide MCU/host sensors, hide monitors, autoscale the chart. Each is
+ * a view.tempchart setting; the menu stays open while toggling.
+ */
+import { Component, Mixins } from 'vue-property-decorator'
+import { Settings } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
-import { mdiCog } from '@mdi/js'
+import SsButton from '@/components/ss/SsButton.vue'
+import SsMenu, { SsMenuItem } from '@/components/ss/SsMenu.vue'
 
-@Component
+const OPTIONS: { key: string; label: string }[] = [
+    { key: 'boolTempchart', label: 'Panels.TemperaturePanel.ShowChart' },
+    { key: 'hideMcuHostSensors', label: 'Panels.TemperaturePanel.HideMcuHostSensors' },
+    { key: 'hideMonitors', label: 'Panels.TemperaturePanel.HideMonitors' },
+    { key: 'autoscale', label: 'Panels.TemperaturePanel.AutoscaleChart' },
+]
+
+@Component({ components: { SsButton, SsMenu } })
 export default class TemperaturePanelSettings extends Mixins(BaseMixin) {
-    mdiCog = mdiCog
+    icons = { Settings }
 
-    get boolTempchart(): boolean {
-        return this.$store.state.gui.view.tempchart.boolTempchart ?? false
-    }
-
-    set boolTempchart(newVal: boolean) {
-        this.$store.dispatch('gui/saveSetting', { name: 'view.tempchart.boolTempchart', value: newVal })
-    }
-
-    get autoscaleTempchart(): boolean {
-        return this.$store.state.gui.view.tempchart.autoscale ?? false
-    }
-
-    set autoscaleTempchart(newVal: boolean) {
-        this.$store.dispatch('gui/saveSetting', { name: 'view.tempchart.autoscale', value: newVal })
-    }
-
-    get hideMcuHostSensors(): boolean {
-        return this.$store.state.gui.view.tempchart.hideMcuHostSensors ?? false
-    }
-
-    set hideMcuHostSensors(newVal: boolean) {
-        this.$store.dispatch('gui/saveSetting', { name: 'view.tempchart.hideMcuHostSensors', value: newVal })
-    }
-
-    get hideMonitors(): boolean {
-        return this.$store.state.gui.view.tempchart.hideMonitors ?? false
-    }
-
-    set hideMonitors(newVal: boolean) {
-        this.$store.dispatch('gui/saveSetting', { name: 'view.tempchart.hideMonitors', value: newVal })
+    get items(): SsMenuItem[] {
+        const view = this.$store.state.gui.view.tempchart ?? {}
+        return OPTIONS.map((option) => {
+            const value: boolean = view[option.key] ?? false
+            return {
+                label: this.$t(option.label).toString(),
+                selected: value,
+                keepOpen: true,
+                action: () =>
+                    this.$store.dispatch('gui/saveSetting', { name: `view.tempchart.${option.key}`, value: !value }),
+            }
+        })
     }
 }
 </script>

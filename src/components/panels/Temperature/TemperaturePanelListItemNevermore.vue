@@ -1,14 +1,18 @@
 <template>
-    <tr>
-        <td class="icon">
-            <v-icon :color="iconColor" :class="iconClass" tabindex="-1" @click="showEditDialog = true">
-                {{ mdiFan }}
-            </v-icon>
-        </td>
-        <td class="name">
-            <span class="cursor-pointer" @click="showEditDialog = true">{{ formatName }}</span>
-        </td>
-        <td class="text-no-wrap text-center" colspan="3">
+    <div class="trow ti" role="row">
+        <button
+            type="button"
+            class="trow__icon ti__icon"
+            :style="{ color: iconColor }"
+            :aria-label="$t('Panels.TemperaturePanel.Settings') + ': ' + formatName"
+            @click="showEditDialog = true">
+            <ss-icon :icon="icons.Fan" :size="18" :class="{ 'icon-rotate': spinning }" />
+        </button>
+        <span class="ti__name" role="cell">
+            <button type="button" class="ti__namebtn" @click="showEditDialog = true">{{ formatName }}</button>
+            <small v-if="rpm !== null" class="ti__sub" :data-alert="rpmAlert ? '' : null">{{ rpm }} RPM</small>
+        </span>
+        <span class="trow__wide tn__values" role="cell">
             <temperature-panel-list-item-nevermore-value
                 :printer-object="printerObject"
                 :object-name="objectName"
@@ -20,101 +24,93 @@
                 :printer-object="printerObject"
                 :object-name="objectName"
                 :key-name="keyName" />
-            <div v-if="rpm !== null">
-                <small :class="rpmClass">{{ rpm }} RPM</small>
-            </div>
-        </td>
+        </span>
         <temperature-panel-list-item-edit
             v-model="showEditDialog"
             :object-name="objectName"
             :name="name"
             :format-name="formatName"
             additional-sensor-name="nevermore"
-            :icon="mdiFan"
+            :icon="icons.Fan"
             :color="color" />
-    </tr>
+    </div>
 </template>
 
 <script lang="ts">
-import Component from 'vue-class-component'
-import { Mixins, Prop } from 'vue-property-decorator'
+/**
+ * A Nevermore filter (Mainsail TemperaturePanelListItemNevermore): fan icon
+ * spinning while it runs, RPM, and intake > exhaust readings of gas,
+ * temperature, pressure and humidity. Click opens its chart settings.
+ */
+import { Component, Mixins, Prop } from 'vue-property-decorator'
+import { Fan } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
 import { convertName } from '@/plugins/helpers'
-import { mdiFan } from '@mdi/js'
 import { opacityHeaterActive, opacityHeaterInactive } from '@/store/variables'
+import TemperaturePanelListItemEdit from '@/components/panels/Temperature/TemperaturePanelListItemEdit.vue'
+import TemperaturePanelListItemNevermoreValue from '@/components/panels/Temperature/TemperaturePanelListItemNevermoreValue.vue'
+import SsIcon from '@/components/ss/SsIcon.vue'
 
-@Component
+@Component({ components: { SsIcon, TemperaturePanelListItemEdit, TemperaturePanelListItemNevermoreValue } })
 export default class TemperaturePanelListItemNevermore extends Mixins(BaseMixin) {
-    mdiFan = mdiFan
+    @Prop({ type: String, required: true }) declare readonly objectName: string
 
-    @Prop({ type: String, required: true }) readonly objectName!: string
-    @Prop({ type: Boolean, required: true }) readonly isResponsiveMobile!: boolean
-
+    icons = { Fan }
     showEditDialog = false
     nevermoreValues = ['temperature', 'pressure', 'humidity']
 
-    get printerObject() {
+    get printerObject(): Record<string, number> {
         return this.$store.state.printer[this.objectName] ?? {}
     }
 
-    get name() {
+    get name(): string {
         const splits = this.objectName.split(' ')
         return splits.length === 1 ? splits[0] : splits[1]
     }
 
-    get formatName() {
+    get formatName(): string {
         return convertName(this.name)
     }
 
-    get color() {
+    get color(): string {
         return this.$store.state.gui?.view?.tempchart?.datasetSettings?.[this.objectName]?.color ?? '#ffffff'
-    }
-
-    get iconColor() {
-        // set icon color to active, if no target exists (temperature_sensors) or a heater is active
-        if (this.state === null || this.state > 0) return `${this.color}${opacityHeaterActive}`
-
-        return `${this.color}${opacityHeaterInactive}`
-    }
-
-    get iconClass() {
-        const classes = ['_no-focus-style', 'cursor-pointer']
-
-        // add icon animation, when it is a fan and state > 0
-        const disableFanAnimation = this.$store.state.gui?.uiSettings.disableFanAnimation ?? false
-
-        if (!disableFanAnimation && (this.state ?? 0) > 0) classes.push('icon-rotate')
-
-        return classes
     }
 
     get state(): number | null {
         return this.printerObject.speed ?? null
     }
 
-    get rpm() {
-        const rpm = this.printerObject.rpm ?? null
-
-        // return null when rpm doesn't exist
-        if (rpm === null) return null
-
-        return parseInt(this.printerObject.rpm)
+    get iconColor(): string {
+        if (this.state === null || this.state > 0) return `${this.color}${opacityHeaterActive}`
+        return `${this.color}${opacityHeaterInactive}`
     }
 
-    get rpmClass() {
-        if (this.rpm === 0 && (this.printerObject.speed ?? 0) > 0) return 'red--text'
+    get spinning(): boolean {
+        const disableFanAnimation = this.$store.state.gui?.uiSettings.disableFanAnimation ?? false
+        return !disableFanAnimation && (this.state ?? 0) > 0
+    }
 
-        return ''
+    get rpm(): number | null {
+        const rpm = this.printerObject.rpm ?? null
+        return rpm === null ? null : parseInt(String(rpm))
+    }
+
+    get rpmAlert(): boolean {
+        return this.rpm === 0 && (this.printerObject.speed ?? 0) > 0
     }
 }
 </script>
 
+<style scoped src="@/components/panels/Temperature/trow.css"></style>
+<style scoped src="@/components/panels/Temperature/titem.css"></style>
 <style scoped>
-::v-deep .v-icon._no-focus-style:focus::after {
-    opacity: 0 !important;
-}
-
-::v-deep .cursor-pointer {
-    cursor: pointer;
+.tn__values {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 2px 12px;
+    color: var(--ss-text-strong);
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
 }
 </style>
