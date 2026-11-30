@@ -1,10 +1,10 @@
 <template>
     <div>
-        <v-card-text>
-            <h3 class="text-h5 mb-3">{{ $t('Settings.MiscellaneousTab.LightGroups', { name }) }}</h3>
+        <div class="set-body">
+            <h3 class="set-title">{{ $t('Settings.MiscellaneousTab.LightGroups', { name }) }}</h3>
             <template v-if="groups.length">
                 <div v-for="(group, index) in groups" :key="group.id">
-                    <v-divider v-if="index" class="my-2" />
+                    <div v-if="index" class="set-sep" />
                     <settings-miscellaneous-tab-light-groups-list-entry
                         :type="type"
                         :name="name"
@@ -13,12 +13,12 @@
                 </div>
             </template>
             <p v-else class="mb-0 text-center font-italic">{{ $t('Settings.MiscellaneousTab.NoGroupFound') }}</p>
-        </v-card-text>
-        <v-card-actions>
-            <v-spacer />
-            <v-btn text @click="close">{{ $t('Buttons.Close') }}</v-btn>
-            <v-btn text color="primary" @click="createGroup">{{ $t('Settings.MiscellaneousTab.AddGroup') }}</v-btn>
-        </v-card-actions>
+        </div>
+        <div class="set-actions">
+            <span class="set-spacer" />
+            <ss-button variant="ghost" @click="close">{{ $t('Buttons.Close') }}</ss-button>
+            <ss-button variant="primary" @click="createGroup">{{ $t('Settings.MiscellaneousTab.AddGroup') }}</ss-button>
+        </div>
     </div>
 </template>
 

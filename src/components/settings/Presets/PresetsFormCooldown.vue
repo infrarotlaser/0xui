@@ -1,36 +1,31 @@
 <template>
-    <v-card flat>
+    <div class="set-card">
         <v-form @submit.prevent="saveCooldown">
-            <v-card-title>{{ $t('Settings.PresetsTab.EditCooldown') }}</v-card-title>
-            <v-card-text>
+            <div class="set-title">{{ $t('Settings.PresetsTab.EditCooldown') }}</div>
+            <div class="set-body">
                 <settings-row :title="$t('Settings.PresetsTab.CustomGCode')">
                     <v-textarea v-model="gcode" outlined hide-details />
                 </settings-row>
-            </v-card-text>
-            <v-card-actions class="d-flex justify-end">
-                <v-btn text @click="closeForm">
-                    {{ $t('Buttons.Cancel') }}
-                </v-btn>
-                <v-btn color="primary" text type="submit">
-                    {{ $t('Settings.PresetsTab.UpdateCooldown') }}
-                </v-btn>
-            </v-card-actions>
+            </div>
+            <div class="set-actions d-flex justify-end">
+                <ss-button variant="ghost" @click="closeForm">{{ $t('Buttons.Cancel') }}</ss-button>
+                <ss-button variant="primary" type="submit">{{ $t('Settings.PresetsTab.UpdateCooldown') }}</ss-button>
+            </div>
         </v-form>
-    </v-card>
+    </div>
 </template>
 
 <script lang="ts">
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import SettingsRow from '@/components/settings/SettingsRow.vue'
-import { mdiDelete, mdiPencil } from '@mdi/js'
+import { Pencil, Trash2 } from 'lucide'
 
 @Component({
     components: { SettingsRow },
 })
 export default class PresetsFormCooldown extends Mixins(BaseMixin) {
-    mdiPencil = mdiPencil
-    mdiDelete = mdiDelete
+    icons = { Pencil, Trash2 }
 
     @Prop({ required: true }) readonly inputGcode!: string
 

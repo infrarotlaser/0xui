@@ -1,39 +1,31 @@
 <template>
-    <v-list-item>
-        <v-row>
-            <v-col class="col-auto px-0">
-                <v-icon class="handle pr-2">{{ mdiDragVertical }}</v-icon>
-                <v-icon>{{ icon }}</v-icon>
-            </v-col>
-            <v-col class="pr-0 text-truncate">
-                {{ panelname }}
-            </v-col>
-            <v-col class="col-auto pl-2">
-                <v-icon
-                    :color="checkboxColor"
-                    @click.stop="$emit('change-visible', name, !visible)"
-                    v-html="checkboxIcon" />
-            </v-col>
-        </v-row>
-    </v-list-item>
+    <div class="sdi" :data-hidden="visible ? null : ''">
+        <span class="handle sdi__handle" :aria-label="$t('Ss.Status.DragToReorder')">
+            <ss-icon :icon="icons.GripVertical" :size="16" />
+        </span>
+        <ss-icon :icon="icon" :size="16" class="sdi__icon" />
+        <span class="sdi__name">{{ panelname }}</span>
+        <ss-checkbox :value="visible" :label="panelname" @input="$emit('change-visible', name, $event)" />
+    </div>
 </template>
 
 <script lang="ts">
 import Component from 'vue-class-component'
 import { Mixins, Prop } from 'vue-property-decorator'
 import draggable from 'vuedraggable'
-import { mdiCheckboxBlankOutline, mdiCheckboxMarked, mdiDragVertical, mdiInformation } from '@mdi/js'
+import { GripVertical } from 'lucide'
+
 import DashboardMixin from '@/components/mixins/dashboard'
 
 @Component({
     components: { draggable },
 })
 export default class SettingsDashboardSortableItem extends Mixins(DashboardMixin) {
+    icons = { GripVertical }
+
     /**
      * Icons
      */
-    mdiInformation = mdiInformation
-    mdiDragVertical = mdiDragVertical
 
     @Prop({ type: String, required: true }) declare readonly name: string
     @Prop({ type: Boolean, required: true }) declare readonly visible: boolean
@@ -45,23 +37,42 @@ export default class SettingsDashboardSortableItem extends Mixins(DashboardMixin
     get icon() {
         return this.convertPanelnameToIcon(this.name)
     }
-
-    get checkboxColor() {
-        if (this.visible) return 'primary'
-
-        return 'grey lighten-1'
-    }
-
-    get checkboxIcon() {
-        if (this.visible) return mdiCheckboxMarked
-
-        return mdiCheckboxBlankOutline
-    }
 }
 </script>
 
 <style scoped>
-.handle {
-    cursor: move;
+.sdi {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 8px 0 4px;
+    border-radius: var(--ss-r-sm);
+    background: var(--ss-surface);
+    color: var(--ss-text-strong);
+    font-size: 13px;
+}
+.sdi[data-hidden] .sdi__name,
+.sdi[data-hidden] .sdi__icon {
+    opacity: 0.45;
+}
+.sdi__handle {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    color: var(--ss-icon-faint);
+    cursor: grab;
+    touch-action: none;
+}
+.sdi__icon {
+    flex: none;
+    color: var(--ss-icon);
+}
+.sdi__name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 </style>

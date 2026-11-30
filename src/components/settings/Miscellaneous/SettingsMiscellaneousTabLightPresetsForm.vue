@@ -1,7 +1,7 @@
 <template>
     <div>
-        <v-card-text>
-            <h3 class="text-h5 mb-3">{{ title }}</h3>
+        <div class="set-body">
+            <h3 class="set-title">{{ title }}</h3>
             <settings-row :title="$t('Settings.MiscellaneousTab.Name')">
                 <v-text-field
                     v-model="presetname"
@@ -10,7 +10,7 @@
                     dense
                     outlined />
             </settings-row>
-            <v-divider class="my-2" />
+            <div class="set-sep" />
             <settings-row :title="$t('Settings.MiscellaneousTab.Color')">
                 <v-row>
                     <v-col class="text-center">
@@ -86,15 +86,15 @@
                     </v-col>
                 </v-row>
             </settings-row>
-        </v-card-text>
-        <v-card-actions>
-            <v-spacer />
-            <v-btn text @click="close">{{ $t('Buttons.Cancel') }}</v-btn>
-            <v-btn v-if="presetId !== null" text color="primary" @click="updatePreset">
+        </div>
+        <div class="set-actions">
+            <span class="set-spacer" />
+            <ss-button variant="ghost" @click="close">{{ $t('Buttons.Cancel') }}</ss-button>
+            <ss-button v-if="presetId !== null" variant="primary" @click="updatePreset">
                 {{ $t('Settings.Update') }}
-            </v-btn>
-            <v-btn v-else text color="primary" @click="storePreset">{{ $t('Settings.Store') }}</v-btn>
-        </v-card-actions>
+            </ss-button>
+            <ss-button v-else variant="primary" @click="storePreset">{{ $t('Settings.Store') }}</ss-button>
+        </div>
     </div>
 </template>
 

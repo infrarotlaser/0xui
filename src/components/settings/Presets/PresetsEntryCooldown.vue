@@ -1,9 +1,8 @@
 <template>
     <settings-row :title="$t('Settings.PresetsTab.Cooldown')">
-        <v-btn small outlined class="ml-3" @click="editCooldown">
-            <v-icon left small>{{ mdiPencil }}</v-icon>
+        <ss-button size="sm" class="ml-3" :icon="icons.Pencil" @click="editCooldown">
             {{ $t('Settings.Edit') }}
-        </v-btn>
+        </ss-button>
     </settings-row>
 </template>
 
@@ -11,13 +10,13 @@
 import { Component, Mixins } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import SettingsRow from '@/components/settings/SettingsRow.vue'
-import { mdiPencil } from '@mdi/js'
+import { Pencil } from 'lucide'
 
 @Component({
     components: { SettingsRow },
 })
 export default class PresetsEntryCooldown extends Mixins(BaseMixin) {
-    mdiPencil = mdiPencil
+    icons = { Pencil }
 
     editCooldown() {
         this.$emit('edit')

@@ -1,336 +1,281 @@
 <template>
     <div>
-        <v-card flat>
-            <v-card-text>
-                <settings-row
-                    :title="$t('Settings.UiSettingsTab.Mode')"
-                    :sub-title="$t('Settings.UiSettingsTab.ModeDescription')">
-                    <v-select v-model="mode" :items="modes" class="mt-0" hide-details outlined dense />
-                </settings-row>
-                <v-divider class="my-2" />
-                <settings-row
-                    :title="$t('Settings.UiSettingsTab.Theme')"
-                    :sub-title="$t('Settings.UiSettingsTab.ThemeDescription')">
-                    <v-select v-model="themeName" :items="themes" class="mt-0" hide-details outlined dense />
-                </settings-row>
-                <v-divider class="my-2" />
+        <div class="set-card">
+            <div class="set-body">
                 <settings-row :title="$t('Settings.UiSettingsTab.Logo')">
-                    <v-btn
+                    <ss-button
                         v-if="logoColor.toLowerCase() !== defaultLogoColor.toLowerCase()"
-                        small
-                        text
+                        variant="ghost"
+                        size="sm"
                         class="minwidth-0"
-                        @click="logoColor = defaultLogoColor">
-                        <v-icon small>{{ mdiRestart }}</v-icon>
-                    </v-btn>
-                    <v-menu bottom left offset-y :close-on-content-click="false">
-                        <template #activator="{ on, attrs }">
-                            <v-btn v-bind="attrs" :color="logoColor" class="minwidth-0 px-5" small v-on="on" />
-                        </template>
-                        <v-color-picker
-                            :value="logoColor"
-                            hide-mode-switch
-                            mode="rgba"
-                            @update:color="updateLogoColor" />
-                    </v-menu>
+                        :icon="icons.RotateCcw"
+                        icon-only
+                        :label="$t('Ss.Reset')"
+                        @click="logoColor = defaultLogoColor"></ss-button>
+                    <settings-color-field
+                        :value="logoColor"
+                        :label="$t('Settings.UiSettingsTab.Logo')"
+                        @input="logoColor = $event" />
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row :title="$t('Settings.UiSettingsTab.Primary')">
-                    <v-btn
+                    <ss-button
                         v-if="primaryColor.toLowerCase() !== defaultPrimaryColor.toLowerCase()"
-                        small
-                        text
+                        variant="ghost"
+                        size="sm"
                         class="minwidth-0"
-                        @click="primaryColor = defaultPrimaryColor">
-                        <v-icon small>{{ mdiRestart }}</v-icon>
-                    </v-btn>
-                    <v-menu bottom left offset-y :close-on-content-click="false">
-                        <template #activator="{ on, attrs }">
-                            <v-btn v-bind="attrs" :color="primaryColor" class="minwidth-0 px-5" small v-on="on" />
-                        </template>
-                        <v-color-picker
-                            :value="primaryColor"
-                            hide-mode-switch
-                            mode="rgba"
-                            @update:color="updatePrimaryColor" />
-                    </v-menu>
+                        :icon="icons.RotateCcw"
+                        icon-only
+                        :label="$t('Ss.Reset')"
+                        @click="primaryColor = defaultPrimaryColor"></ss-button>
+                    <settings-color-field
+                        :value="primaryColor"
+                        :label="$t('Settings.UiSettingsTab.Primary')"
+                        @input="primaryColor = $event" />
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row
                     :title="$t('Settings.UiSettingsTab.GcodeThumbnails')"
                     :sub-title="$t('Settings.UiSettingsTab.GcodeThumbnailsDescription')"
                     :dynamic-slot-width="true">
-                    <v-btn
-                        outlined
-                        small
-                        color="primary"
+                    <ss-button
+                        variant="primary"
+                        size="sm"
                         href="https://docs.mainsail.xyz/overview/features/thumbnails"
                         target="_blank">
                         {{ $t('Settings.UiSettingsTab.Guide') }}
-                    </v-btn>
+                    </ss-button>
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row
                     :title="$t('Settings.UiSettingsTab.BoolBigThumbnail')"
                     :sub-title="$t('Settings.UiSettingsTab.BoolBigThumbnailDescription')"
                     :dynamic-slot-width="true">
-                    <v-switch v-model="boolBigThumbnail" hide-details class="mt-0" />
+                    <ss-toggle v-model="boolBigThumbnail" />
                 </settings-row>
                 <template v-if="boolBigThumbnail">
-                    <v-divider class="my-2" />
+                    <div class="set-sep" />
                     <settings-row
                         :title="$t('Settings.UiSettingsTab.PrintstatusThumbnailZoom')"
                         :sub-title="$t('Settings.UiSettingsTab.PrintstatusThumbnailZoomDescription')"
                         :dynamic-slot-width="true">
-                        <v-switch v-model="printstatusThumbnailZoom" hide-details class="mt-0" />
+                        <ss-toggle v-model="printstatusThumbnailZoom" />
                     </settings-row>
-                    <v-divider class="my-2" />
+                    <div class="set-sep" />
                     <settings-row :title="$t('Settings.UiSettingsTab.BigThumbnailBackground')">
-                        <v-btn
+                        <ss-button
                             v-if="bigThumbnailBackground.toLowerCase() !== defaultBigThumbnailBackground.toLowerCase()"
-                            small
-                            text
+                            variant="ghost"
+                            size="sm"
                             class="minwidth-0"
-                            @click="bigThumbnailBackground = defaultBigThumbnailBackground">
-                            <v-icon small>{{ mdiRestart }}</v-icon>
-                        </v-btn>
-                        <v-menu bottom left offset-y :close-on-content-click="false">
-                            <template #activator="{ on, attrs }">
-                                <v-btn
-                                    v-bind="attrs"
-                                    :color="bigThumbnailBackground"
-                                    class="minwidth-0 px-5"
-                                    small
-                                    v-on="on" />
-                            </template>
-                            <v-color-picker
-                                :value="bigThumbnailBackground"
-                                hide-mode-switch
-                                mode="rgba"
-                                @update:color="updateBigThumbnailBackground" />
-                        </v-menu>
+                            :icon="icons.RotateCcw"
+                            icon-only
+                            :label="$t('Ss.Reset')"
+                            @click="bigThumbnailBackground = defaultBigThumbnailBackground"></ss-button>
+                        <settings-color-field
+                            :value="bigThumbnailBackground"
+                            :label="$t('Settings.UiSettingsTab.BigThumbnailBackground')"
+                            @input="bigThumbnailBackground = $event" />
                     </settings-row>
                 </template>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row
                     :title="$t('Settings.UiSettingsTab.DisplayCANCEL_PRINT')"
                     :sub-title="$t('Settings.UiSettingsTab.DisplayCANCEL_PRINTDescription')"
                     :dynamic-slot-width="true">
-                    <v-switch v-model="displayCancelPrint" hide-details class="mt-0" />
+                    <ss-toggle v-model="displayCancelPrint" />
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row
                     :title="$t('Settings.UiSettingsTab.ProgressAsFavicon')"
                     :sub-title="$t('Settings.UiSettingsTab.ProgressAsFaviconDescription')"
                     :dynamic-slot-width="true">
-                    <v-switch v-model="progressAsFavicon" hide-details class="mt-0" />
+                    <ss-toggle v-model="progressAsFavicon" />
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row
                     :title="$t('Settings.UiSettingsTab.LockSliders')"
                     :sub-title="$t('Settings.UiSettingsTab.LockSlidersDescription')"
                     :dynamic-slot-width="true">
-                    <v-switch v-model="lockSliders" hide-details class="mt-0" />
+                    <ss-toggle v-model="lockSliders" />
                 </settings-row>
-                <v-divider class="my-2" />
-                <v-expand-transition>
-                    <settings-row
-                        v-show="lockSliders"
-                        :title="$t('Settings.UiSettingsTab.LockSlidersDelay')"
-                        :sub-title="$t('Settings.UiSettingsTab.LockSlidersDelayDescription')"
-                        :dynamic-slot-width="true">
-                        <v-text-field
-                            v-model="lockSlidersDelay"
-                            class="mt-0"
-                            :prepend-icon="mdiTimerOutline"
-                            :style="isMobile ? { 'max-width': '140px' } : {}"
-                            label="Timeout"
-                            type="number"
-                            :rules="[(t) => t >= 0]"
-                            min="0"
-                            step="0.5"
-                            suffix="s"
-                            hide-details
-                            outlined
-                            dense
-                            hide-spin-buttons />
-                    </settings-row>
-                </v-expand-transition>
-                <v-divider v-show="lockSliders" class="my-2" />
+                <div class="set-sep" />
+                <settings-row
+                    v-show="lockSliders"
+                    :title="$t('Settings.UiSettingsTab.LockSlidersDelay')"
+                    :sub-title="$t('Settings.UiSettingsTab.LockSlidersDelayDescription')"
+                    :dynamic-slot-width="true">
+                    <ss-text-field
+                        v-model="lockSlidersDelay"
+                        class="set-num"
+                        type="number"
+                        :min="0"
+                        :step="0.5"
+                        inputmode="decimal"
+                        :error="lockSlidersDelay < 0 ? $t('Ss.Settings.MustBePositive') : ''">
+                        <template #append><span class="set-unit">s</span></template>
+                    </ss-text-field>
+                </settings-row>
+                <div v-show="lockSliders" class="set-sep" />
                 <settings-row
                     :title="$t('Settings.UiSettingsTab.ConfirmOnEmergencyStop')"
                     :sub-title="$t('Settings.UiSettingsTab.ConfirmOnEmergencyStopDescription')"
                     :dynamic-slot-width="true">
-                    <v-switch v-model="confirmOnEmergencyStop" hide-details class="mt-0" />
+                    <ss-toggle v-model="confirmOnEmergencyStop" />
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row
                     :title="$t('Settings.UiSettingsTab.ConfirmOnCoolDown')"
                     :sub-title="$t('Settings.UiSettingsTab.ConfirmOnCoolDownDescription')"
                     :dynamic-slot-width="true">
-                    <v-switch v-model="confirmOnCoolDown" hide-details class="mt-0" />
+                    <ss-toggle v-model="confirmOnCoolDown" />
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row
                     :title="$t('Settings.UiSettingsTab.ConfirmOnPowerDeviceChange')"
                     :sub-title="$t('Settings.UiSettingsTab.ConfirmOnPowerDeviceChangeDescription')"
                     :dynamic-slot-width="true">
-                    <v-switch v-model="confirmOnPowerDeviceChange" hide-details class="mt-0" />
+                    <ss-toggle v-model="confirmOnPowerDeviceChange" />
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row
                     :title="$t('Settings.UiSettingsTab.ConfirmOnCancelJob')"
                     :sub-title="$t('Settings.UiSettingsTab.ConfirmOnCancelJobDescription')"
                     :dynamic-slot-width="true">
-                    <v-switch v-model="confirmOnCancelJob" hide-details class="mt-0" />
+                    <ss-toggle v-model="confirmOnCancelJob" />
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row
                     :title="$t('Settings.UiSettingsTab.NavigationStyle')"
                     :sub-title="$t('Settings.UiSettingsTab.NavigationStyleDescription')">
-                    <v-select
-                        v-model="navigationStyleSetting"
-                        :items="navigationStyles"
-                        class="mt-0"
-                        hide-details
-                        outlined
-                        dense />
+                    <ss-select v-model="navigationStyleSetting" :items="navigationStyles" class="set-ctl" />
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row
                     :title="$t('Settings.UiSettingsTab.DefaultNavigationState')"
                     :sub-title="$t('Settings.UiSettingsTab.DefaultNavigationStateDescription')">
-                    <v-select
+                    <ss-select
                         v-model="defaultNavigationStateSetting"
                         :items="defaultNavigationStateSettings"
-                        class="mt-0"
-                        hide-details
-                        outlined
-                        dense />
+                        class="set-ctl" />
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row
                     :title="$t('Settings.UiSettingsTab.BoolHideUploadAndPrintButton')"
                     :sub-title="$t('Settings.UiSettingsTab.BoolHideUploadAndPrintButtonDescription')"
                     :dynamic-slot-width="true">
-                    <v-switch v-model="boolHideUploadAndPrintButton" hide-details class="mt-0" />
+                    <ss-toggle v-model="boolHideUploadAndPrintButton" />
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row
                     :title="$t('Settings.UiSettingsTab.PowerDeviceName')"
                     :sub-title="$t('Settings.UiSettingsTab.PowerDeviceNameDescription')"
                     :dynamic-slot-width="true">
-                    <v-select
-                        v-model="powerDeviceName"
-                        :items="powerDeviceOptions"
-                        class="mt-0"
-                        hide-details
-                        outlined
-                        dense />
+                    <ss-select v-model="powerDeviceName" :items="powerDeviceOptions" class="set-ctl" />
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row
                     :title="$t('Settings.UiSettingsTab.HideSaveConfigButtonForBedMesh')"
                     :sub-title="$t('Settings.UiSettingsTab.HideSaveConfigButtonForBedMeshDescription')"
                     :dynamic-slot-width="true">
-                    <v-switch v-model="hideSaveConfigForBedMash" hide-details class="mt-0" />
+                    <ss-toggle v-model="hideSaveConfigForBedMash" />
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row
                     :title="$t('Settings.UiSettingsTab.DisableFanAnimation')"
                     :sub-title="$t('Settings.UiSettingsTab.DisableFanAnimationDescription')"
                     :dynamic-slot-width="true">
-                    <v-switch v-model="disableFanAnimation" hide-details class="mt-0" />
+                    <ss-toggle v-model="disableFanAnimation" />
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row
                     :title="$t('Settings.UiSettingsTab.ManualProbeDialog')"
                     :sub-title="$t('Settings.UiSettingsTab.ManualProbeDialogDescription')"
                     :dynamic-slot-width="true">
-                    <v-switch v-model="boolManualProbeDialog" hide-details class="mt-0" />
+                    <ss-toggle v-model="boolManualProbeDialog" />
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row
                     :title="$t('Settings.UiSettingsTab.BedScrewsDialog')"
                     :sub-title="$t('Settings.UiSettingsTab.BedScrewsDialogDescription')"
                     :dynamic-slot-width="true">
-                    <v-switch v-model="boolBedScrewsDialog" hide-details class="mt-0" />
+                    <ss-toggle v-model="boolBedScrewsDialog" />
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row
                     :title="$t('Settings.UiSettingsTab.ScrewsTiltAdjustDialog')"
                     :sub-title="$t('Settings.UiSettingsTab.ScrewsTiltAdjustDialogDescription')"
                     :dynamic-slot-width="true">
-                    <v-switch v-model="boolScrewsTiltAdjustDialog" hide-details class="mt-0" />
+                    <ss-toggle v-model="boolScrewsTiltAdjustDialog" />
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row
                     :title="$t('Settings.UiSettingsTab.TempchartHeight')"
                     :sub-title="$t('Settings.UiSettingsTab.TempchartHeightDescription')">
-                    <v-slider
-                        v-model.lazy="tempchartHeight"
-                        hide-details
+                    <settings-slider
+                        :value="tempchartHeight"
                         :min="100"
                         :max="500"
                         :step="1"
-                        :label="tempchartHeight + 'px'" />
+                        :label="$t('Settings.UiSettingsTab.TempchartHeight')"
+                        @change="tempchartHeight = $event">
+                        <template #default="{ value }">{{ value }} px</template>
+                    </settings-slider>
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row
                     :title="$t('Settings.UiSettingsTab.HideUpdateWarnings')"
                     :sub-title="$t('Settings.UiSettingsTab.HideUpdateWarningsDescription')"
                     :dynamic-slot-width="true">
-                    <v-switch v-model="hideUpdateWarnings" hide-details class="mt-0" />
+                    <ss-toggle v-model="hideUpdateWarnings" />
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row
                     :title="$t('Settings.UiSettingsTab.DashboardFilesLimit')"
                     :sub-title="$t('Settings.UiSettingsTab.DashboardFilesLimitDescription')">
-                    <v-slider
-                        v-model.lazy="dashboardFilesLimit"
-                        hide-details
+                    <settings-slider
+                        :value="dashboardFilesLimit"
                         :min="0"
                         :max="10"
                         :step="1"
-                        :label="
-                            $t('Settings.UiSettingsTab.DashboardFilesLimitLabel', { count: dashboardFilesLimit })
-                        " />
+                        :label="$t('Settings.UiSettingsTab.DashboardFilesLimit')"
+                        @change="dashboardFilesLimit = $event">
+                        <template #default="{ value }">
+                            {{ $t('Settings.UiSettingsTab.DashboardFilesLimitLabel', { count: value }) }}
+                        </template>
+                    </settings-slider>
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row
                     :title="$t('Settings.UiSettingsTab.DashboardFilesFilter')"
                     :sub-title="$t('Settings.UiSettingsTab.DashboardFilesFilterDescription')">
-                    <v-select
-                        v-model="dashboardFilesFilter"
-                        :items="dashboardFilesFilters"
-                        multiple
-                        hide-details
-                        dense
-                        outlined />
+                    <ss-select v-model="dashboardFilesFilter" :items="dashboardFilesFilters" multiple class="set-ctl" />
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row
                     :title="$t('Settings.UiSettingsTab.DashboardHistoryLimit')"
                     :sub-title="$t('Settings.UiSettingsTab.DashboardHistoryLimitDescription')">
-                    <v-slider
-                        v-model.lazy="dashboardHistoryLimit"
-                        hide-details
+                    <settings-slider
+                        :value="dashboardHistoryLimit"
                         :min="0"
                         :max="10"
                         :step="1"
-                        :label="
-                            $t('Settings.UiSettingsTab.DashboardHistoryLimitLabel', { count: dashboardHistoryLimit })
-                        " />
+                        :label="$t('Settings.UiSettingsTab.DashboardHistoryLimit')"
+                        @change="dashboardHistoryLimit = $event">
+                        <template #default="{ value }">
+                            {{ $t('Settings.UiSettingsTab.DashboardHistoryLimitLabel', { count: value }) }}
+                        </template>
+                    </settings-slider>
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row
                     :title="$t('Settings.UiSettingsTab.HideOtherInstances')"
                     :sub-title="$t('Settings.UiSettingsTab.HideOtherInstancesDescription')"
                     :dynamic-slot-width="true">
-                    <v-switch v-model="hideOtherInstances" hide-details class="mt-0" />
+                    <ss-toggle v-model="hideOtherInstances" />
                 </settings-row>
-            </v-card-text>
-        </v-card>
+            </div>
+        </div>
     </div>
 </template>
 
@@ -339,19 +284,21 @@ import Component from 'vue-class-component'
 import { Mixins, Watch } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import SettingsRow from '@/components/settings/SettingsRow.vue'
+import SettingsColorField from '@/components/settings/SettingsColorField.vue'
+import SettingsSlider from '@/components/settings/SettingsSlider.vue'
 import { defaultLogoColor, defaultPrimaryColor, defaultBigThumbnailBackground, themes } from '@/store/variables'
 import { Debounce } from 'vue-debounce-decorator'
-import { mdiRestart, mdiTimerOutline } from '@mdi/js'
+import { RotateCcw, Timer } from 'lucide'
+
 import { ServerPowerStateDevice } from '@/store/server/power/types'
 import ThemeMixin from '@/components/mixins/theme'
 import { clearColorObject, ColorPickerValue } from '@/plugins/helpers'
 
 @Component({
-    components: { SettingsRow },
+    components: { SettingsColorField, SettingsRow, SettingsSlider },
 })
 export default class SettingsUiSettingsTab extends Mixins(BaseMixin, ThemeMixin) {
-    mdiRestart = mdiRestart
-    mdiTimerOutline = mdiTimerOutline
+    icons = { RotateCcw, Timer }
 
     defaultBigThumbnailBackground = defaultBigThumbnailBackground
 

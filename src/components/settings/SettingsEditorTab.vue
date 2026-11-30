@@ -1,48 +1,42 @@
 <template>
     <div>
-        <v-card flat>
-            <v-card-text>
+        <div class="set-card">
+            <div class="set-body">
                 <settings-row
                     :title="$t('Settings.EditorTab.UseEscToClose')"
                     :sub-title="$t('Settings.EditorTab.UseEscToCloseDescription')"
                     :dynamic-slot-width="true">
-                    <v-switch v-model="escToClose" hide-details class="mt-0" />
+                    <ss-toggle v-model="escToClose" />
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row
                     :title="$t('Settings.EditorTab.ConfirmUnsavedChanges')"
                     :sub-title="$t('Settings.EditorTab.ConfirmUnsavedChangesDescription')"
                     :dynamic-slot-width="true">
-                    <v-switch v-model="confirmUnsavedChanges" hide-details class="mt-0" />
+                    <ss-toggle v-model="confirmUnsavedChanges" />
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row
                     :title="$t('Settings.EditorTab.KlipperDocsTooltips')"
                     :sub-title="$t('Settings.EditorTab.KlipperDocsTooltipsDescription')"
                     :dynamic-slot-width="true">
-                    <v-switch v-model="klipperDocsTooltips" hide-details class="mt-0" />
+                    <ss-toggle v-model="klipperDocsTooltips" />
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row
                     :title="$t('Settings.EditorTab.TabSize')"
                     :sub-title="$t('Settings.EditorTab.TabSizeDescription')"
                     :dynamic-slot-width="true">
-                    <v-select v-model="tabSize" :items="tabSizes" hide-details outlined dense attached />
+                    <ss-select v-model="tabSize" :items="tabSizes" class="set-ctl" />
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row
                     :title="$t('Settings.EditorTab.KlipperRestartMethod')"
                     :sub-title="$t('Settings.EditorTab.KlipperRestartMethodDescription')">
-                    <v-select
-                        v-model="klipperRestartMethod"
-                        :items="klipperRestartMethods"
-                        hide-details
-                        outlined
-                        dense
-                        attached />
+                    <ss-select v-model="klipperRestartMethod" :items="klipperRestartMethods" class="set-ctl" />
                 </settings-row>
-            </v-card-text>
-        </v-card>
+            </div>
+        </div>
     </div>
 </template>
 

@@ -1,13 +1,11 @@
 <template>
     <settings-row :title="outputName" :dynamic-slot-width="true">
-        <v-btn v-if="chainCount > 1" small outlined class="ml-3" @click="openGroups">
-            <v-icon left small>{{ mdiPencil }}</v-icon>
+        <ss-button v-if="chainCount > 1" size="sm" class="ml-3" :icon="icons.Pencil" @click="openGroups">
             {{ $t('Settings.MiscellaneousTab.Groups') }}
-        </v-btn>
-        <v-btn small outlined class="ml-3" @click="openPresets">
-            <v-icon left small>{{ mdiPalette }}</v-icon>
+        </ss-button>
+        <ss-button size="sm" class="ml-3" :icon="icons.Palette" @click="openPresets">
             {{ $t('Settings.MiscellaneousTab.Presets') }}
-        </v-btn>
+        </ss-button>
     </settings-row>
 </template>
 
@@ -15,7 +13,8 @@
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '../../mixins/base'
 import SettingsRow from '@/components/settings/SettingsRow.vue'
-import { mdiPalette, mdiPencil } from '@mdi/js'
+import { Palette, Pencil } from 'lucide'
+
 import { convertName } from '@/plugins/helpers'
 import MiscellaneousMixin from '@/components/mixins/miscellaneous'
 
@@ -23,8 +22,7 @@ import MiscellaneousMixin from '@/components/mixins/miscellaneous'
     components: { SettingsRow },
 })
 export default class SettingsMiscellaneousTabListLight extends Mixins(BaseMixin, MiscellaneousMixin) {
-    mdiPalette = mdiPalette
-    mdiPencil = mdiPencil
+    icons = { Palette, Pencil }
 
     convertName = convertName
 

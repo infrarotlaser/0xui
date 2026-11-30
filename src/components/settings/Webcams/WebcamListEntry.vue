@@ -1,23 +1,30 @@
 <template>
     <div>
-        <v-divider v-if="boolBorderTop" class="my-2" />
+        <div v-if="boolBorderTop" class="set-sep" />
         <settings-row :title="webcam.name" :icon="icon" :sub-title="subtitle">
             <template v-if="webcam.source === 'database'">
-                <v-btn
+                <ss-button
+                    size="sm"
                     class="minwidth-0 px-2"
-                    small
-                    outlined
-                    :color="webcam.enabled ? '' : 'secondary'"
-                    @click="toogleStatus">
-                    <v-icon small>{{ mdiLightbulbOutline }}</v-icon>
-                </v-btn>
-                <v-btn class="ml-3" small outlined @click="edit">
-                    <v-icon small left>{{ mdiPencil }}</v-icon>
+                    :icon="icons.Lightbulb"
+                    icon-only
+                    variant="ghost"
+                    :label="$t('Settings.WebcamsTab.Enable')"
+                    :active="!!webcam.enabled"
+                    :aria-pressed="String(!!webcam.enabled)"
+                    :class="{ 'set-off': !webcam.enabled }"
+                    @click="toogleStatus"></ss-button>
+                <ss-button size="sm" class="ml-3" :icon="icons.Pencil" @click="edit">
                     {{ $t('Settings.Edit') }}
-                </v-btn>
-                <v-btn small outlined class="ml-3 minwidth-0 px-2" color="error" @click="deleteWebcam">
-                    <v-icon small>{{ mdiDelete }}</v-icon>
-                </v-btn>
+                </ss-button>
+                <ss-button
+                    variant="danger"
+                    size="sm"
+                    class="ml-3 minwidth-0 px-2"
+                    :icon="icons.Trash2"
+                    icon-only
+                    :label="$t('Buttons.Delete')"
+                    @click="deleteWebcam"></ss-button>
             </template>
         </settings-row>
     </div>
@@ -28,7 +35,8 @@ import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import SettingsRow from '@/components/settings/SettingsRow.vue'
 import { GuiWebcamStateWebcam } from '@/store/gui/webcams/types'
-import { mdiDelete, mdiPencil, mdiLightbulbOutline } from '@mdi/js'
+import { Lightbulb, Pencil, Trash2 } from 'lucide'
+
 import WebcamMixin from '@/components/mixins/webcam'
 
 @Component({
@@ -37,9 +45,7 @@ import WebcamMixin from '@/components/mixins/webcam'
     },
 })
 export default class WebcamListEntry extends Mixins(BaseMixin, WebcamMixin) {
-    mdiPencil = mdiPencil
-    mdiDelete = mdiDelete
-    mdiLightbulbOutline = mdiLightbulbOutline
+    icons = { Lightbulb, Pencil, Trash2 }
 
     @Prop({ type: Object, default: () => {} }) private webcam!: GuiWebcamStateWebcam
     @Prop({ type: Boolean, default: false }) private boolBorderTop!: boolean

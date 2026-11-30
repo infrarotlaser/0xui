@@ -1,7 +1,7 @@
 <template>
     <div>
-        <v-card-text>
-            <h3 class="text-h5 mb-3">{{ $t('Settings.NavigationTab.Navigation') }}</h3>
+        <div class="set-body">
+            <h3 class="set-title">{{ $t('Settings.NavigationTab.Navigation') }}</h3>
             <draggable
                 v-model="sortableNaviPoints"
                 handle=".handle"
@@ -11,11 +11,9 @@
                 <settings-navigation-tab-item
                     v-for="(naviPoint, index) in sortableNaviPoints"
                     :key="index"
-                    class="my-2 mx-0"
-                    :style="draggableBgStyle"
                     :navi-point="naviPoint" />
             </draggable>
-        </v-card-text>
+        </div>
     </div>
 </template>
 

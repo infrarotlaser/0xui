@@ -1,57 +1,40 @@
 <template>
-    <v-card-text>
-        <v-row class="mt-6 mb-3 flex-column flex-md-row">
-            <v-col class="py-0 align-content-center mb-3 mb-md-0">
-                <h3 class="text-h5">{{ $t('Settings.MacrosTab.Macros') }}</h3>
-            </v-col>
-            <v-col class="py-0">
-                <v-text-field
-                    v-model="searchMacros"
-                    :append-icon="mdiMagnify"
-                    :label="$t('Settings.MacrosTab.Search')"
-                    single-line
-                    outlined
-                    clearable
-                    hide-details
-                    dense />
-            </v-col>
-        </v-row>
+    <div class="set-body">
+        <settings-search-field
+            v-model="searchMacros"
+            :title="$t('Settings.MacrosTab.Macros')"
+            :placeholder="$t('Settings.MacrosTab.Search')" />
         <template v-if="macros.length">
             <template v-for="(macro, index) in macros">
-                <v-divider v-if="index" :key="index + '_divider'" class="my-2" />
+                <div v-if="index" :key="index + '_divider'" class="set-sep" />
                 <settings-row
                     :key="index"
                     :title="macro.name"
                     :sub-title="macro.description"
                     :dynamic-slot-width="true">
-                    <v-switch
-                        :input-value="getMacroStatus(macro.name)"
-                        hide-details
-                        class="mt-0"
-                        @change="changeMacroStatus(macro.name)" />
+                    <ss-toggle :value="getMacroStatus(macro.name)" @change="changeMacroStatus(macro.name)" />
                 </settings-row>
             </template>
         </template>
-        <v-row v-else>
-            <v-col>
-                <p class="mb-0 text-center font-italic">{{ $t('Settings.MacrosTab.NOMacros') }}</p>
-            </v-col>
-        </v-row>
-    </v-card-text>
+        <p v-else class="set-empty">{{ $t('Settings.MacrosTab.NOMacros') }}</p>
+    </div>
 </template>
 
 <script lang="ts">
 import { Component, Mixins } from 'vue-property-decorator'
 import BaseMixin from '../mixins/base'
 import SettingsRow from '@/components/settings/SettingsRow.vue'
-import { mdiMagnify } from '@mdi/js'
+import SettingsSearchField from '@/components/settings/SettingsSearchField.vue'
+import { Search, X } from 'lucide'
+
 import { PrinterStateMacro } from '@/store/printer/types'
 
 @Component({
-    components: { SettingsRow },
+    components: { SettingsSearchField, SettingsRow },
 })
 export default class SettingsMacrosTabSimple extends Mixins(BaseMixin) {
-    mdiMagnify = mdiMagnify
+    icons = { Search, X }
+
     private searchMacros: string | null = null
 
     get macros() {

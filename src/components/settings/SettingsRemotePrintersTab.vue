@@ -1,48 +1,51 @@
 <template>
     <div>
-        <v-card v-if="!form.bool" flat>
-            <v-card-text>
-                <h3 class="text-h5 mb-3">{{ $t('Settings.RemotePrintersTab.RemotePrinters') }}</h3>
-                <v-alert v-if="!canAddPrinters" :icon="mdiAlertOutline" type="warning" text>
+        <div v-if="!form.bool" class="set-card">
+            <div class="set-body">
+                <h3 class="set-title">{{ $t('Settings.RemotePrintersTab.RemotePrinters') }}</h3>
+                <div v-if="!canAddPrinters" class="set-note" data-tone="warning" role="note">
                     {{ $t('Settings.RemotePrintersTab.UseConfigJson') }}
-                </v-alert>
+                </div>
                 <div v-for="(printer, index) in printers" :key="printer.id">
-                    <v-divider v-if="index" class="my-2" />
+                    <div v-if="index" class="set-sep" />
                     <settings-row
                         :title="formatPrinterName(printer)"
                         :loading="printer.socket.isConnecting"
-                        :icon="printer.socket.isConnected ? mdiCheckboxMarkedCircle : mdiCancel">
-                        <v-btn small outlined :disabled="!canAddPrinters" @click="editPrinter(printer)">
-                            <v-icon left small>{{ mdiPencil }}</v-icon>
-                            {{ $t('Settings.Edit') }}
-                        </v-btn>
-                        <v-btn
-                            small
-                            outlined
-                            class="ml-3 minwidth-0 px-2"
-                            color="error"
+                        :icon="printer.socket.isConnected ? icons.CircleCheck : icons.Ban">
+                        <ss-button
+                            size="sm"
                             :disabled="!canAddPrinters"
-                            @click="delPrinter(printer.id)">
-                            <v-icon small>{{ mdiDelete }}</v-icon>
-                        </v-btn>
+                            :icon="icons.Pencil"
+                            @click="editPrinter(printer)">
+                            {{ $t('Settings.Edit') }}
+                        </ss-button>
+                        <ss-button
+                            variant="danger"
+                            size="sm"
+                            class="ml-3 minwidth-0 px-2"
+                            :disabled="!canAddPrinters"
+                            :icon="icons.Trash2"
+                            icon-only
+                            :label="$t('Buttons.Delete')"
+                            @click="delPrinter(printer.id)"></ss-button>
                     </settings-row>
                 </div>
-            </v-card-text>
-            <v-card-actions class="d-flex justify-end">
-                <v-btn text color="primary" :disabled="!canAddPrinters" @click="createPrinter">
+            </div>
+            <div class="set-actions d-flex justify-end">
+                <ss-button variant="primary" :disabled="!canAddPrinters" @click="createPrinter">
                     {{ $t('Settings.RemotePrintersTab.AddPrinter') }}
-                </v-btn>
-            </v-card-actions>
-        </v-card>
-        <v-card v-else flat>
-            <v-card-title>
+                </ss-button>
+            </div>
+        </div>
+        <div v-else class="set-card">
+            <div class="set-title">
                 {{
                     form.id !== null
                         ? $t('Settings.RemotePrintersTab.EditPrinter')
                         : $t('Settings.RemotePrintersTab.AddPrinter')
                 }}
-            </v-card-title>
-            <v-card-text>
+            </div>
+            <div class="set-body">
                 <settings-row :title="$t('Settings.RemotePrintersTab.Hostname')">
                     <v-text-field
                         v-model="form.hostname"
@@ -56,7 +59,7 @@
                         dense
                         outlined />
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row :title="$t('Settings.RemotePrintersTab.Port')">
                     <v-text-field
                         v-model="form.port"
@@ -66,7 +69,7 @@
                         dense
                         outlined />
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row :title="$t('Settings.RemotePrintersTab.Path')">
                     <v-text-field
                         v-model="form.path"
@@ -76,24 +79,24 @@
                         dense />
                 </settings-row>
                 <template v-if="instancesDB !== 'moonraker'">
-                    <v-divider class="my-2" />
+                    <div class="set-sep" />
                     <settings-row
                         :title="$t('Settings.RemotePrintersTab.Name')"
                         :sub-title="$t('Settings.RemotePrintersTab.NameDescription')">
                         <v-text-field v-model="form.name" outlined hide-details="auto" dense />
                     </settings-row>
                 </template>
-            </v-card-text>
-            <v-card-actions class="d-flex justify-end">
-                <v-btn text @click="form.bool = false">{{ $t('Buttons.Cancel') }}</v-btn>
-                <v-btn v-if="form.id === null" text color="primary" @click="storePrinter">
+            </div>
+            <div class="set-actions d-flex justify-end">
+                <ss-button variant="ghost" @click="form.bool = false">{{ $t('Buttons.Cancel') }}</ss-button>
+                <ss-button v-if="form.id === null" variant="primary" @click="storePrinter">
                     {{ $t('Settings.RemotePrintersTab.AddPrinter') }}
-                </v-btn>
-                <v-btn v-else text color="primary" @click="updatePrinter">
+                </ss-button>
+                <ss-button v-else variant="primary" @click="updatePrinter">
                     {{ $t('Settings.RemotePrintersTab.UpdatePrinter') }}
-                </v-btn>
-            </v-card-actions>
-        </v-card>
+                </ss-button>
+            </div>
+        </div>
     </div>
 </template>
 
@@ -102,7 +105,7 @@ import { Component, Mixins } from 'vue-property-decorator'
 import BaseMixin from '../mixins/base'
 import SettingsRow from '@/components/settings/SettingsRow.vue'
 import { GuiRemoteprintersStatePrinter } from '@/store/gui/remoteprinters/types'
-import { mdiCancel, mdiCheckboxMarkedCircle, mdiDelete, mdiPencil, mdiAlertOutline } from '@mdi/js'
+import { Ban, CircleCheck, Pencil, Trash2, TriangleAlert } from 'lucide'
 
 interface printerForm {
     bool: boolean
@@ -118,11 +121,7 @@ interface printerForm {
     components: { SettingsRow },
 })
 export default class SettingsRemotePrintersTab extends Mixins(BaseMixin) {
-    mdiCheckboxMarkedCircle = mdiCheckboxMarkedCircle
-    mdiCancel = mdiCancel
-    mdiPencil = mdiPencil
-    mdiDelete = mdiDelete
-    mdiAlertOutline = mdiAlertOutline
+    icons = { Ban, CircleCheck, Pencil, Trash2, TriangleAlert }
 
     form: printerForm = {
         bool: false,

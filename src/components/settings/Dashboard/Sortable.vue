@@ -1,44 +1,35 @@
 <template>
-    <v-card class="mx-auto fill-height" max-width="300" tile>
-        <v-list class="fill-height" dense>
-            <v-list-item v-if="column < 2">
-                <v-row>
-                    <v-col class="col-auto pr-0 pl-8">
-                        <v-icon>{{ mdiInformation }}</v-icon>
-                    </v-col>
-                    <v-col class="pr-0 text-truncate">
-                        {{ $t('Panels.StatusPanel.Headline') }}
-                    </v-col>
-                    <v-col class="col-auto pl-0">
-                        <v-icon color="grey lighten-1">{{ mdiLock }}</v-icon>
-                    </v-col>
-                </v-row>
-            </v-list-item>
-            <draggable
-                v-model="layout"
-                handle=".handle"
-                class="v-list-item-group fill-height"
-                ghost-class="ghost"
-                :group="groupname"
-                :force-fallback="true">
-                <transition-group>
-                    <settings-dashboard-sortable-item
-                        v-for="element in layout"
-                        :key="`item-${element.name}`"
-                        :name="element.name"
-                        :visible="element.visible"
-                        @change-visible="changeVisible" />
-                </transition-group>
-            </draggable>
-        </v-list>
-    </v-card>
+    <div class="sds">
+        <div v-if="column < 2" class="sds__row sds__row--locked">
+            <ss-icon :icon="icons.Info" :size="16" class="sds__lead" />
+            <span class="sds__name">{{ $t('Panels.StatusPanel.Headline') }}</span>
+            <ss-icon :icon="icons.Lock" :size="14" class="sds__lock" />
+        </div>
+        <draggable
+            v-model="layout"
+            handle=".handle"
+            class="sds__list"
+            ghost-class="ghost"
+            :group="groupname"
+            :force-fallback="true">
+            <transition-group>
+                <settings-dashboard-sortable-item
+                    v-for="element in layout"
+                    :key="`item-${element.name}`"
+                    :name="element.name"
+                    :visible="element.visible"
+                    @change-visible="changeVisible" />
+            </transition-group>
+        </draggable>
+    </div>
 </template>
 
 <script lang="ts">
 import Component from 'vue-class-component'
 import { Mixins, Prop } from 'vue-property-decorator'
 import draggable from 'vuedraggable'
-import { mdiInformation, mdiLock } from '@mdi/js'
+import { Info, Lock } from 'lucide'
+
 import DashboardMixin from '@/components/mixins/dashboard'
 import SettingsDashboardSortableItem from '@/components/settings/Dashboard/SortableItem.vue'
 import { GuiStateLayoutoption } from '@/store/gui/types'
@@ -47,11 +38,11 @@ import { GuiStateLayoutoption } from '@/store/gui/types'
     components: { SettingsDashboardSortableItem, draggable },
 })
 export default class SettingsDashboardSortable extends Mixins(DashboardMixin) {
+    icons = { Info, Lock }
+
     /**
      * Icons
      */
-    mdiInformation = mdiInformation
-    mdiLock = mdiLock
 
     @Prop({ type: String, required: true }) declare readonly viewportName: string
     @Prop({ type: Number, required: false, default: 1 }) declare readonly column: number
@@ -91,13 +82,46 @@ export default class SettingsDashboardSortable extends Mixins(DashboardMixin) {
 </script>
 
 <style scoped>
-/deep/ .ghost {
-    opacity: 0.5;
-    background: #c8ebfb;
+.sds {
+    display: grid;
+    align-content: start;
+    gap: 2px;
+    min-height: 100%;
+    padding: 4px;
+    border-radius: var(--ss-r-md);
+    background: var(--ss-ink-1);
 }
-
-.v-list-item-group > span {
-    display: block;
-    height: 100%;
+.sds__list,
+.sds__list > span {
+    display: grid;
+    gap: 2px;
+    min-height: 40px;
+}
+.sds__row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 10px;
+    color: var(--ss-text);
+    font-size: 13px;
+}
+.sds__row--locked {
+    color: var(--ss-text-faint);
+}
+.sds__lead,
+.sds__lock {
+    flex: none;
+    color: var(--ss-icon-faint);
+}
+.sds__name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.sds :deep(.ghost) {
+    opacity: 0.4;
 }
 </style>

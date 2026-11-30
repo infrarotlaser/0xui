@@ -1,60 +1,52 @@
 <template>
     <div>
-        <v-card flat>
-            <v-card-text>
-                <h3 class="text-h5 mb-3">{{ $t('Settings.TimelapseTab.General') }}</h3>
+        <div class="set-card">
+            <div class="set-body">
+                <h3 class="set-title">{{ $t('Settings.TimelapseTab.General') }}</h3>
                 <settings-row
                     :title="$t('Settings.TimelapseTab.Enabled')"
                     :sub-title="$t('Settings.TimelapseTab.EnabledDescription')"
                     :dynamic-slot-width="true">
-                    <v-switch
-                        v-model="enabled"
-                        hide-details
-                        class="mt-0"
-                        :disabled="blockedsettings.includes('enabled')" />
+                    <ss-toggle v-model="enabled" :disabled="blockedsettings.includes('enabled')" />
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row
                     :title="$t('Settings.TimelapseTab.Autorender')"
                     :sub-title="$t('Settings.TimelapseTab.AutorenderDescription')"
                     :dynamic-slot-width="true">
-                    <v-switch
-                        v-model="autorender"
-                        hide-details
-                        class="mt-0"
-                        :disabled="blockedsettings.includes('autorender')" />
+                    <ss-toggle v-model="autorender" :disabled="blockedsettings.includes('autorender')" />
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row
                     :title="$t('Settings.TimelapseTab.Camera')"
                     :sub-title="$t('Settings.TimelapseTab.CameraDescriptionWithSnapshotUrl')">
-                    <v-alert v-if="blockedsettings.includes('snapshoturl')" dense text type="warning" class="mb-0">
+                    <div
+                        v-if="blockedsettings.includes('snapshoturl')"
+                        class="set-note"
+                        data-tone="warning"
+                        role="note">
                         {{ $t('Settings.TimelapseTab.CameraWarningAlreadySet') }}
                         <small>({{ $t('Settings.TimelapseTab.CameraWarningAlreadySetSmall') }})</small>
-                    </v-alert>
-                    <v-select
+                    </div>
+                    <ss-select
                         v-else
                         v-model="camera"
                         :items="cameraOptions"
-                        hide-details
-                        outlined
-                        dense
-                        :disabled="blockedsettings.includes('camera') || availableSnapshotWebcams.length === 0" />
+                        :disabled="blockedsettings.includes('camera') || availableSnapshotWebcams.length === 0"
+                        class="set-ctl" />
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row
                     :title="$t('Settings.TimelapseTab.Mode')"
                     :sub-title="$t('Settings.TimelapseTab.ModeDescription')">
-                    <v-select
+                    <ss-select
                         v-model="mode"
                         :items="modeOptions"
-                        hide-details
-                        outlined
-                        dense
-                        :disabled="blockedsettings.includes('modeOptions')" />
+                        :disabled="blockedsettings.includes('modeOptions')"
+                        class="set-ctl" />
                 </settings-row>
                 <template v-if="mode === 'hyperlapse'">
-                    <v-divider class="my-2" />
+                    <div class="set-sep" />
                     <settings-row
                         :title="$t('Settings.TimelapseTab.HyperlapseCycle')"
                         :sub-title="$t('Settings.TimelapseTab.HyperlapseCycleDescription')">
@@ -69,29 +61,21 @@
                             hide-spin-buttons />
                     </settings-row>
                 </template>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row
                     :title="$t('Settings.TimelapseTab.PreviewImage')"
                     :sub-title="$t('Settings.TimelapseTab.PreviewImageDescription')"
                     :dynamic-slot-width="true">
-                    <v-switch
-                        v-model="previewimage"
-                        hide-details
-                        class="mt-0"
-                        :disabled="blockedsettings.includes('previewimage')" />
+                    <ss-toggle v-model="previewimage" :disabled="blockedsettings.includes('previewimage')" />
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row
                     :title="$t('Settings.TimelapseTab.SaveFrames')"
                     :sub-title="$t('Settings.TimelapseTab.SaveFramesDescription')"
                     :dynamic-slot-width="true">
-                    <v-switch
-                        v-model="saveframes"
-                        hide-details
-                        class="mt-0"
-                        :disabled="blockedsettings.includes('saveframes')" />
+                    <ss-toggle v-model="saveframes" :disabled="blockedsettings.includes('saveframes')" />
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row
                     :title="$t('Settings.TimelapseTab.StreamDelayCompensation')"
                     :sub-title="$t('Settings.TimelapseTab.StreamDelayCompensationDescription')">
@@ -109,44 +93,34 @@
                         ]"
                         :disabled="blockedsettings.includes('stream_delay_compensation')" />
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row
                     :title="$t('Settings.TimelapseTab.GcodeVerbose')"
                     :sub-title="$t('Settings.TimelapseTab.GcodeVerboseDescription')"
                     :dynamic-slot-width="true">
-                    <v-switch
-                        v-model="gcode_verbose"
-                        hide-details
-                        class="mt-0"
-                        :disabled="blockedsettings.includes('gcode_verbose')" />
+                    <ss-toggle v-model="gcode_verbose" :disabled="blockedsettings.includes('gcode_verbose')" />
                 </settings-row>
-                <v-divider class="my-2" />
-                <h3 class="text-h5 mt-6 mb-3">{{ $t('Settings.TimelapseTab.Parkhead') }}</h3>
+                <div class="set-sep" />
+                <h3 class="set-title mt-6 mb-3">{{ $t('Settings.TimelapseTab.Parkhead') }}</h3>
                 <settings-row
                     :title="$t('Settings.TimelapseTab.Parkhead')"
                     :sub-title="$t('Settings.TimelapseTab.ParkheadDescription')"
                     :dynamic-slot-width="true">
-                    <v-switch
-                        v-model="parkhead"
-                        hide-details
-                        class="mt-0"
-                        :disabled="blockedsettings.includes('parkhead')" />
+                    <ss-toggle v-model="parkhead" :disabled="blockedsettings.includes('parkhead')" />
                 </settings-row>
                 <template v-if="parkhead">
-                    <v-divider class="my-2" />
+                    <div class="set-sep" />
                     <settings-row
                         :title="$t('Settings.TimelapseTab.Parkpos')"
                         :sub-title="$t('Settings.TimelapseTab.ParkposDescription')">
-                        <v-select
+                        <ss-select
                             v-model="parkpos"
                             :items="parkposOptions"
-                            hide-details
-                            outlined
-                            dense
-                            :disabled="blockedsettings.includes('parkposOptions')" />
+                            :disabled="blockedsettings.includes('parkposOptions')"
+                            class="set-ctl" />
                     </settings-row>
                     <template v-if="['x_only', 'custom'].includes(parkpos)">
-                        <v-divider class="my-2" />
+                        <div class="set-sep" />
                         <settings-row
                             :title="$t('Settings.TimelapseTab.PosX')"
                             :sub-title="$t('Settings.TimelapseTab.PosXDescription')">
@@ -171,7 +145,7 @@
                         </settings-row>
                     </template>
                     <template v-if="['y_only', 'custom'].includes(parkpos)">
-                        <v-divider class="my-2" />
+                        <div class="set-sep" />
                         <settings-row
                             :title="$t('Settings.TimelapseTab.PosY')"
                             :sub-title="$t('Settings.TimelapseTab.PosYDescription')">
@@ -196,7 +170,7 @@
                         </settings-row>
                     </template>
                     <template v-if="['x_only', 'y_only', 'custom'].includes(parkpos)">
-                        <v-divider class="my-2" />
+                        <div class="set-sep" />
                         <settings-row
                             :title="$t('Settings.TimelapseTab.PosDZ')"
                             :sub-title="$t('Settings.TimelapseTab.PosDZDescription')">
@@ -215,7 +189,7 @@
                                 hide-spin-buttons />
                         </settings-row>
                     </template>
-                    <v-divider class="my-2" />
+                    <div class="set-sep" />
                     <settings-row
                         :title="$t('Settings.TimelapseTab.TravelSpeed')"
                         :sub-title="$t('Settings.TimelapseTab.TravelSpeedDescription')">
@@ -233,19 +207,15 @@
                             :disabled="blockedsettings.includes('park_travel_speed')"
                             hide-spin-buttons />
                     </settings-row>
-                    <v-divider class="my-2" />
+                    <div class="set-sep" />
                     <settings-row
                         :title="$t('Settings.TimelapseTab.FwRetract')"
                         :sub-title="$t('Settings.TimelapseTab.FwRetractDescription')"
                         :dynamic-slot-width="true">
-                        <v-switch
-                            v-model="fw_retract"
-                            hide-details
-                            class="mt-0"
-                            :disabled="blockedsettings.includes('fw_retract')" />
+                        <ss-toggle v-model="fw_retract" :disabled="blockedsettings.includes('fw_retract')" />
                     </settings-row>
                     <template v-if="!fw_retract">
-                        <v-divider class="my-2" />
+                        <div class="set-sep" />
                         <settings-row
                             :title="$t('Settings.TimelapseTab.RetractSpeed')"
                             :sub-title="$t('Settings.TimelapseTab.RetractSpeedDescription')">
@@ -263,7 +233,7 @@
                                 :disabled="blockedsettings.includes('park_retract_speed')"
                                 hide-spin-buttons />
                         </settings-row>
-                        <v-divider class="my-2" />
+                        <div class="set-sep" />
                         <settings-row
                             :title="$t('Settings.TimelapseTab.RetractDistance')"
                             :sub-title="$t('Settings.TimelapseTab.RetractDistanceDescription')">
@@ -281,7 +251,7 @@
                                 :disabled="blockedsettings.includes('park_retract_distance')"
                                 hide-spin-buttons />
                         </settings-row>
-                        <v-divider class="my-2" />
+                        <div class="set-sep" />
                         <settings-row
                             :title="$t('Settings.TimelapseTab.UnretractSpeed')"
                             :sub-title="$t('Settings.TimelapseTab.UnretractSpeedDescription')">
@@ -299,7 +269,7 @@
                                 :disabled="blockedsettings.includes('park_extrude_speed')"
                                 hide-spin-buttons />
                         </settings-row>
-                        <v-divider class="my-2" />
+                        <div class="set-sep" />
                         <settings-row
                             :title="$t('Settings.TimelapseTab.UnretractDistance')"
                             :sub-title="$t('Settings.TimelapseTab.UnretractDistanceDescription')">
@@ -318,7 +288,7 @@
                                 hide-spin-buttons />
                         </settings-row>
                     </template>
-                    <v-divider class="my-2" />
+                    <div class="set-sep" />
                     <settings-row
                         :title="$t('Settings.TimelapseTab.ParkTime')"
                         :sub-title="$t('Settings.TimelapseTab.ParkTimeDescription')">
@@ -337,20 +307,16 @@
                             :disabled="blockedsettings.includes('park_time')" />
                     </settings-row>
                 </template>
-                <v-divider class="my-2" />
-                <h3 class="text-h5 mt-6 mb-3">{{ $t('Settings.TimelapseTab.RenderingOptions') }}</h3>
+                <div class="set-sep" />
+                <h3 class="set-title mt-6 mb-3">{{ $t('Settings.TimelapseTab.RenderingOptions') }}</h3>
                 <settings-row
                     :title="$t('Settings.TimelapseTab.VariableFps')"
                     :sub-title="$t('Settings.TimelapseTab.VariableFpsDescription')"
                     :dynamic-slot-width="true">
-                    <v-switch
-                        v-model="variable_fps"
-                        hide-details
-                        class="mt-0"
-                        :disabled="blockedsettings.includes('variable_fps')" />
+                    <ss-toggle v-model="variable_fps" :disabled="blockedsettings.includes('variable_fps')" />
                 </settings-row>
                 <template v-if="variable_fps">
-                    <v-divider class="my-2" />
+                    <div class="set-sep" />
                     <settings-row
                         :title="$t('Settings.TimelapseTab.Targetlength')"
                         :sub-title="$t('Settings.TimelapseTab.TargetlengthDescription')">
@@ -368,7 +334,7 @@
                             :disabled="blockedsettings.includes('targetlength')"
                             hide-spin-buttons />
                     </settings-row>
-                    <v-divider class="my-2" />
+                    <div class="set-sep" />
                     <settings-row
                         :title="$t('Settings.TimelapseTab.VariableFpsMin')"
                         :sub-title="$t('Settings.TimelapseTab.VariableFpsMinDescription')">
@@ -386,7 +352,7 @@
                             :disabled="blockedsettings.includes('variable_fps_min')"
                             hide-spin-buttons />
                     </settings-row>
-                    <v-divider class="my-2" />
+                    <div class="set-sep" />
                     <settings-row
                         :title="$t('Settings.TimelapseTab.VariableFpsMax')"
                         :sub-title="$t('Settings.TimelapseTab.VariableFpsMaxDescription')">
@@ -406,7 +372,7 @@
                     </settings-row>
                 </template>
                 <template v-else>
-                    <v-divider class="my-2" />
+                    <div class="set-sep" />
                     <settings-row
                         :title="$t('Settings.TimelapseTab.OutputFramerate')"
                         :sub-title="$t('Settings.TimelapseTab.OutputFramerateDescription')">
@@ -425,7 +391,7 @@
                             hide-spin-buttons />
                     </settings-row>
                 </template>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row
                     :title="$t('Settings.TimelapseTab.duplicatelastframe')"
                     :sub-title="$t('Settings.TimelapseTab.duplicatelastframeDescription')">
@@ -442,7 +408,7 @@
                         :disabled="blockedsettings.includes('duplicatelastframe')"
                         hide-spin-buttons />
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row
                     :title="$t('Settings.TimelapseTab.ConstantRateFactor')"
                     :sub-title="$t('Settings.TimelapseTab.ConstantRateFactorDescription')">
@@ -459,7 +425,7 @@
                         :disabled="blockedsettings.includes('constant_rate_factor')"
                         hide-spin-buttons />
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row
                     :title="$t('Settings.TimelapseTab.Pixelformat')"
                     :sub-title="$t('Settings.TimelapseTab.PixelformatDescription')">
@@ -471,7 +437,7 @@
                         dense
                         :disabled="blockedsettings.includes('pixelformat')" />
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row
                     :title="$t('Settings.TimelapseTab.TimeFormatCode')"
                     :sub-title="$t('Settings.TimelapseTab.TimeFormatCodeDescription')">
@@ -483,7 +449,7 @@
                         dense
                         :disabled="blockedsettings.includes('time_format_code')" />
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row
                     :title="$t('Settings.TimelapseTab.Extraoutputparams')"
                     :sub-title="$t('Settings.TimelapseTab.ExtraoutputparamsDescription')">
@@ -495,8 +461,8 @@
                         dense
                         :disabled="blockedsettings.includes('extraoutputparams')" />
                 </settings-row>
-            </v-card-text>
-        </v-card>
+            </div>
+        </div>
     </div>
 </template>
 

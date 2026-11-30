@@ -1,26 +1,26 @@
 <template>
     <div>
-        <v-card v-if="!boolForm" flat>
-            <v-card-text>
-                <h3 class="text-h5 mb-3">{{ $t('Settings.WebcamsTab.Webcams') }}</h3>
+        <div v-if="!boolForm" class="set-card">
+            <div class="set-body">
+                <h3 class="set-title">{{ $t('Settings.WebcamsTab.Webcams') }}</h3>
                 <webcam-list-entry
                     v-for="(webcam, index) in webcams"
                     :key="webcam.name"
                     :webcam="webcam"
                     :bool-border-top="index > 0"
                     @edit-webcam="editWebcam" />
-            </v-card-text>
-            <v-card-actions>
-                <v-btn v-if="existCrowsnestConf" text color="primary" @click="openCrowsnestConf">
+            </div>
+            <div class="set-actions">
+                <ss-button v-if="existCrowsnestConf" variant="primary" @click="openCrowsnestConf">
                     {{ $t('Settings.WebcamsTab.EditCrowsnestConf') }}
-                </v-btn>
-                <v-spacer />
-                <v-btn text color="primary" @click="createWebcam">{{ $t('Settings.WebcamsTab.AddWebcam') }}</v-btn>
-            </v-card-actions>
-        </v-card>
-        <v-card v-else flat>
+                </ss-button>
+                <span class="set-spacer" />
+                <ss-button variant="primary" @click="createWebcam">{{ $t('Settings.WebcamsTab.AddWebcam') }}</ss-button>
+            </div>
+        </div>
+        <div v-else class="set-card">
             <webcam-form :webcam="formWebcam" :type="typeForm" @close="closeForm" />
-        </v-card>
+        </div>
     </div>
 </template>
 
@@ -28,7 +28,8 @@
 import { Component, Mixins } from 'vue-property-decorator'
 import BaseMixin from '../mixins/base'
 import SettingsRow from '@/components/settings/SettingsRow.vue'
-import { mdiDelete, mdiPencil } from '@mdi/js'
+import { Pencil, Trash2 } from 'lucide'
+
 import WebcamMixin from '@/components/mixins/webcam'
 import { FileStateFile } from '@/store/files/types'
 import WebcamForm from '@/components/settings/Webcams/WebcamForm.vue'
@@ -45,8 +46,7 @@ const DEFAULT_ASPECT_RATIO = '16:9'
     },
 })
 export default class SettingsWebcamsTab extends Mixins(BaseMixin, WebcamMixin) {
-    mdiPencil = mdiPencil
-    mdiDelete = mdiDelete
+    icons = { Pencil, Trash2 }
 
     private boolForm = false
     private typeForm: 'create' | 'edit' = 'create'

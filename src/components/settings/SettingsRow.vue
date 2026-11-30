@@ -1,77 +1,112 @@
 <template>
-    <v-row :dense="dense">
-        <v-col :class="firstColClasses">
-            <v-row class="d-flex flex-row">
-                <v-col v-if="loading" class="col-auto d-flex justify-center align-center pr-0">
-                    <v-progress-circular indeterminate color="primary" :size="24" />
-                </v-col>
-                <v-col v-else-if="icon" class="col-auto d-flex justify-center align-center pr-0">
-                    <v-icon>{{ icon }}</v-icon>
-                </v-col>
-                <v-col class="col d-flex justify-center flex-column">
-                    <span class="settings-row-title">{{ title }}</span>
-                    <span v-if="subTitle" class="settings-row-subtitle">{{ subTitle }}</span>
-                </v-col>
-            </v-row>
-        </v-col>
-        <v-col :class="secondColClasses">
+    <div
+        class="set-row"
+        :class="{
+            'set-row--dense': dense,
+            'set-row--auto': dynamicSlotWidth,
+            'set-row--stack': mobileSecondRow,
+        }">
+        <div class="set-row__text">
+            <ss-spinner v-if="loading" :size="18" class="set-row__lead" />
+            <ss-icon v-else-if="icon" :icon="icon" :size="18" class="set-row__lead" />
+            <div class="set-row__copy">
+                <span class="set-row__title">{{ title }}</span>
+                <span v-if="subTitle" class="set-row__sub">{{ subTitle }}</span>
+            </div>
+        </div>
+        <div class="set-row__control">
             <slot />
-        </v-col>
-    </v-row>
+        </div>
+    </div>
 </template>
 
 <script lang="ts">
+/**
+ * One settings row (Mainsail SettingsRow): title and description on the
+ * left, the control on the right. Same props: `dynamic-slot-width` lets the
+ * control take its natural width, `mobile-second-row` puts the control under
+ * the text on narrow dialogs, `dense` tightens it, `icon` / `loading` lead.
+ */
 import { Component, Mixins, Prop } from 'vue-property-decorator'
-import BaseMixin from '../mixins/base'
 import { TranslateResult } from 'vue-i18n'
+import BaseMixin from '@/components/mixins/base'
+import SsIcon, { SsIconSource } from '@/components/ss/SsIcon.vue'
+import SsSpinner from '@/components/ss/SsSpinner.vue'
 
-@Component
+@Component({ components: { SsIcon, SsSpinner } })
 export default class SettingsRow extends Mixins(BaseMixin) {
-    @Prop({ required: false, default: false }) readonly loading!: boolean
-    @Prop({ required: false, default: '' }) readonly icon!: string
-    @Prop({ required: true }) readonly title!: string | TranslateResult
-    @Prop({ required: false }) readonly subTitle!: string | TranslateResult
-    @Prop({ required: false, default: false }) readonly dynamicSlotWidth!: boolean
-    @Prop({ required: false, default: false }) readonly mobileSecondRow!: boolean
-    @Prop({ default: false }) readonly dense!: boolean
-
-    get firstColClasses() {
-        const dense = this.dense ? ' py-1' : ''
-        const defaultClasses = ' d-flex justify-center' + dense
-
-        if (this.dynamicSlotWidth) return 'col' + defaultClasses
-        else if (this.mobileSecondRow) return 'col-12 col-md-6' + defaultClasses
-
-        return 'col-6' + defaultClasses
-    }
-
-    get secondColClasses() {
-        const dense = this.dense ? ' py-1' : ' settings-row-slot'
-        const defaultClasses = ' d-flex justify-end align-center' + dense
-
-        if (this.dynamicSlotWidth) return 'col-auto' + defaultClasses
-        else if (this.mobileSecondRow) return 'col-12 col-md-6 pt-0 pt-md-3' + defaultClasses
-
-        return 'col-6' + defaultClasses
-    }
+    @Prop({ required: false, default: false }) declare readonly loading: boolean
+    @Prop({ type: [Array, String], required: false, default: '' }) declare readonly icon: SsIconSource
+    @Prop({ required: true }) declare readonly title: string | TranslateResult
+    @Prop({ required: false }) declare readonly subTitle: string | TranslateResult
+    @Prop({ required: false, default: false }) declare readonly dynamicSlotWidth: boolean
+    @Prop({ required: false, default: false }) declare readonly mobileSecondRow: boolean
+    @Prop({ default: false }) declare readonly dense: boolean
 }
 </script>
 
 <style scoped>
-.settings-row-title {
-    display: block;
-    width: 100%;
-    font-weight: bold;
+.set-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px 20px;
+    align-items: center;
+    min-height: 60px;
+    padding: 10px 0;
+    font-family: var(--ss-font);
 }
-
-.settings-row-subtitle {
-    display: block;
-    font-size: 0.8em;
+.set-row--auto {
+    grid-template-columns: minmax(0, 1fr) auto;
+}
+.set-row--dense {
+    min-height: 44px;
+    padding: 4px 0;
+}
+.set-row__text {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+.set-row__lead {
+    flex: none;
+    color: var(--ss-icon);
+}
+.set-row__copy {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+}
+.set-row__title {
+    color: var(--ss-text-strong);
+    font-size: 13.5px;
+    font-weight: 500;
     line-height: 1.3;
-    margin-top: 3px;
 }
-
-.settings-row-slot {
-    min-height: 64px;
+.set-row__sub {
+    color: var(--ss-text-faint);
+    font-size: 12px;
+    line-height: 1.4;
+}
+.set-row__control {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    min-width: 0;
+}
+.set-row__control > :deep(.set-ctl),
+.set-row__control > :deep(.v-input) {
+    flex: 1 1 180px;
+    max-width: 100%;
+}
+@container (max-width: 560px) {
+    .set-row--stack {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .set-row--stack .set-row__control {
+        justify-content: flex-start;
+    }
 }
 </style>

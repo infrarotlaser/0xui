@@ -5,20 +5,20 @@
             v-else-if="boolFormCooldown"
             :input-gcode="cooldownGcode"
             @close="boolFormCooldown = false" />
-        <v-card v-else flat>
-            <v-card-text>
-                <h3 class="text-h5 mb-3">{{ $t('Settings.PresetsTab.PreheatPresets') }}</h3>
+        <div v-else class="set-card">
+            <div class="set-body">
+                <h3 class="set-title">{{ $t('Settings.PresetsTab.PreheatPresets') }}</h3>
                 <div v-for="(preset, key) in presets" :key="preset.index">
-                    <v-divider v-if="key" class="my-2" />
+                    <div v-if="key" class="set-sep" />
                     <presets-entry :preset="preset" @edit="edit" />
                 </div>
-                <v-divider v-if="presets.length" class="my-2" />
+                <div v-if="presets.length" class="set-sep" />
                 <presets-entry-cooldown @edit="boolFormCooldown = true" />
-            </v-card-text>
-            <v-card-actions class="d-flex justify-end">
-                <v-btn text color="primary" @click="createPreset">{{ $t('Settings.PresetsTab.AddPreset') }}</v-btn>
-            </v-card-actions>
-        </v-card>
+            </div>
+            <div class="set-actions d-flex justify-end">
+                <ss-button variant="primary" @click="createPreset">{{ $t('Settings.PresetsTab.AddPreset') }}</ss-button>
+            </div>
+        </div>
     </div>
 </template>
 
@@ -27,7 +27,8 @@ import { Component, Mixins } from 'vue-property-decorator'
 import BaseMixin from '../mixins/base'
 import SettingsRow from '@/components/settings/SettingsRow.vue'
 import { GuiPresetsStatePreset } from '@/store/gui/presets/types'
-import { mdiDelete, mdiPencil } from '@mdi/js'
+import { Pencil, Trash2 } from 'lucide'
+
 import PresetsEntry from '@/components/settings/Presets/PresetsEntry.vue'
 import PresetsEntryCooldown from '@/components/settings/Presets/PresetsEntryCooldown.vue'
 import PresetsForm from '@/components/settings/Presets/PresetsForm.vue'
@@ -36,8 +37,7 @@ import PresetsForm from '@/components/settings/Presets/PresetsForm.vue'
     components: { PresetsForm, PresetsEntryCooldown, PresetsEntry, SettingsRow },
 })
 export default class SettingsPresetsTab extends Mixins(BaseMixin) {
-    mdiPencil = mdiPencil
-    mdiDelete = mdiDelete
+    icons = { Pencil, Trash2 }
 
     boolForm = false
     boolFormCooldown = false

@@ -1,11 +1,13 @@
 <template>
-    <v-card flat>
+    <div class="set-card">
         <v-form v-model="valid" @submit.prevent="savePreset">
-            <v-card-title>{{ title }}</v-card-title>
-            <v-card-text>
+            <div class="set-title">{{ title }}</div>
+            <div class="set-body">
                 <v-row v-if="boolInvalidMin" class="mt-3">
                     <v-col class="py-0">
-                        <v-alert dense text type="error">{{ $t('Settings.PresetsTab.PresetInfo') }}</v-alert>
+                        <div class="set-note" data-tone="danger" role="note">
+                            {{ $t('Settings.PresetsTab.PresetInfo') }}
+                        </div>
                     </v-col>
                 </v-row>
                 <settings-row :title="$t('Settings.PresetsTab.Name')">
@@ -18,9 +20,9 @@
                         outlined />
                 </settings-row>
                 <div v-for="(value, key) of preset.values" :key="key">
-                    <v-divider class="my-2" />
+                    <div class="set-sep" />
                     <settings-row :title="converNameObject(key)">
-                        <v-checkbox v-model="value.bool" hide-details class="shrink mt-0" />
+                        <ss-checkbox v-model="value.bool" />
                         <v-text-field
                             v-model.number="value.value"
                             hide-details="auto"
@@ -33,21 +35,17 @@
                             @focus="$event.target.select()" />
                     </settings-row>
                 </div>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row :title="$t('Settings.PresetsTab.CustomGCode')">
                     <v-textarea v-model="preset.gcode" outlined hide-details />
                 </settings-row>
-            </v-card-text>
-            <v-card-actions class="d-flex justify-end">
-                <v-btn text @click="closeForm">
-                    {{ $t('Buttons.Cancel') }}
-                </v-btn>
-                <v-btn color="primary" text type="submit" :disabled="!valid">
-                    {{ storeButtonText }}
-                </v-btn>
-            </v-card-actions>
+            </div>
+            <div class="set-actions d-flex justify-end">
+                <ss-button variant="ghost" @click="closeForm">{{ $t('Buttons.Cancel') }}</ss-button>
+                <ss-button variant="primary" type="submit" :disabled="!valid">{{ storeButtonText }}</ss-button>
+            </div>
         </v-form>
-    </v-card>
+    </div>
 </template>
 
 <script lang="ts">
@@ -56,14 +54,13 @@ import BaseMixin from '@/components/mixins/base'
 import SettingsRow from '@/components/settings/SettingsRow.vue'
 import { GuiPresetsStatePreset } from '@/store/gui/presets/types'
 import { convertName } from '@/plugins/helpers'
-import { mdiDelete, mdiPencil } from '@mdi/js'
+import { Pencil, Trash2 } from 'lucide'
 
 @Component({
     components: { SettingsRow },
 })
 export default class PresetsForm extends Mixins(BaseMixin) {
-    mdiPencil = mdiPencil
-    mdiDelete = mdiDelete
+    icons = { Pencil, Trash2 }
 
     @Prop({ required: true }) readonly preset!: GuiPresetsStatePreset
 

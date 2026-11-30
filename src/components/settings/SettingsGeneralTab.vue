@@ -1,57 +1,51 @@
 <template>
     <div>
-        <v-card flat>
-            <v-card-text>
+        <div class="set-card">
+            <div class="set-body">
                 <settings-row :title="$t('Settings.GeneralTab.PrinterName')">
-                    <v-text-field v-model="printerName" hide-details outlined dense></v-text-field>
+                    <ss-text-field v-model="printerName" class="set-ctl" />
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row :title="$t('Settings.GeneralTab.Language')">
-                    <v-select v-model="currentLanguage" :items="availableLanguages" hide-details outlined dense />
+                    <ss-select v-model="currentLanguage" :items="availableLanguages" class="set-ctl" />
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row :title="$t('Settings.GeneralTab.DateFormat')">
-                    <v-select v-model="dateFormat" :items="dateFormatItems" hide-details outlined dense />
+                    <ss-select v-model="dateFormat" :items="dateFormatItems" class="set-ctl" />
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row :title="$t('Settings.GeneralTab.TimeFormat')">
-                    <v-select v-model="timeFormat" :items="timeFormatItems" hide-details outlined dense />
+                    <ss-select v-model="timeFormat" :items="timeFormatItems" class="set-ctl" />
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row
                     :title="$t('Settings.GeneralTab.CalcPrintProgress')"
                     :sub-title="$t('Settings.GeneralTab.CalcPrintProgressDescription')">
-                    <v-select v-model="calcPrintProgress" :items="calcPrintProgressItems" hide-details dense outlined />
+                    <ss-select v-model="calcPrintProgress" :items="calcPrintProgressItems" class="set-ctl" />
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row
                     :title="$t('Settings.GeneralTab.CalcEstimateTime')"
                     :sub-title="$t('Settings.GeneralTab.CalcEstimateTimeDescription')">
-                    <v-select
-                        v-model="calcEstimateTime"
-                        :items="calcEstimateItems"
-                        multiple
-                        hide-details
-                        dense
-                        outlined />
+                    <ss-select v-model="calcEstimateTime" :items="calcEstimateItems" multiple class="set-ctl" />
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row
                     :title="$t('Settings.GeneralTab.CalcEtaTime')"
                     :sub-title="$t('Settings.GeneralTab.CalcEtaTimeDescription')">
-                    <v-select v-model="calcEtaTime" :items="calcEtaTimeItems" multiple hide-details dense outlined />
+                    <ss-select v-model="calcEtaTime" :items="calcEtaTimeItems" multiple class="set-ctl" />
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row :title="$t('Settings.GeneralTab.MainsailSettingsMoonrakerDb')" :dynamic-slot-width="true">
                     <settings-general-tab-backup-database />
                     <settings-general-tab-restore-database />
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row :title="$t('Settings.GeneralTab.FactoryReset')" :dynamic-slot-width="true">
                     <settings-general-tab-reset-database />
                 </settings-row>
-            </v-card-text>
-        </v-card>
+            </div>
+        </div>
     </div>
 </template>
 

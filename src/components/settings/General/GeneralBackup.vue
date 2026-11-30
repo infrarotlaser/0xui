@@ -1,41 +1,26 @@
 <template>
     <div>
-        <v-btn :loading="loadings.includes('backupDbButton')" small @click="openDialog">
+        <ss-button size="sm" :loading="loadings.includes('backupDbButton')" @click="openDialog">
             {{ $t('Settings.GeneralTab.Backup') }}
-        </v-btn>
-        <v-dialog v-model="showDialog" persistent :width="360">
-            <panel
-                :title="$t('Settings.GeneralTab.Backup')"
-                card-class="mainsail-backup-dialog"
-                :margin-bottom="false"
-                :icon="mdiHelpCircle">
-                <template #buttons>
-                    <v-btn icon tile @click="closeDialog">
-                        <v-icon>{{ mdiCloseThick }}</v-icon>
-                    </v-btn>
-                </template>
-                <v-card-text>
-                    <v-row>
-                        <v-col>
-                            <p class="mb-0">{{ $t('Settings.GeneralTab.BackupDialog') }}</p>
-                        </v-col>
-                    </v-row>
-                    <v-row>
-                        <checkbox-list
-                            :options="backupableNamespaces"
-                            select-all
-                            @update:selectedCheckboxes="onSelectBackupCheckboxes" />
-                    </v-row>
-                    <v-row>
-                        <v-col class="text-center">
-                            <v-btn color="red" :loading="loadings.includes('backupMainsail')" @click="backupMainsail">
-                                {{ $t('Settings.GeneralTab.Backup') }}
-                            </v-btn>
-                        </v-col>
-                    </v-row>
-                </v-card-text>
-            </panel>
-        </v-dialog>
+        </ss-button>
+        <ss-dialog
+            v-model="showDialog"
+            persistent
+            :width="380"
+            :title="$t('Settings.GeneralTab.Backup')"
+            card-class="mainsail-backup-dialog">
+            <p class="set-dlg__text">{{ $t('Settings.GeneralTab.BackupDialog') }}</p>
+            <settings-checkbox-list
+                :options="backupableNamespaces"
+                select-all
+                @update:selectedCheckboxes="onSelectBackupCheckboxes" />
+            <template #actions>
+                <ss-button variant="ghost" @click="closeDialog">{{ $t('Buttons.Cancel') }}</ss-button>
+                <ss-button variant="primary" :loading="loadings.includes('backupMainsail')" @click="backupMainsail">
+                    {{ $t('Settings.GeneralTab.Backup') }}
+                </ss-button>
+            </template>
+        </ss-dialog>
     </div>
 </template>
 
@@ -44,19 +29,16 @@ import Component from 'vue-class-component'
 import { Mixins } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import SettingsRow from '@/components/settings/SettingsRow.vue'
-import Panel from '@/components/ui/Panel.vue'
-import { mdiCloseThick, mdiHelpCircle } from '@mdi/js'
-import CheckboxList from '@/components/inputs/CheckboxList.vue'
+import SsDialog from '@/components/ss/SsDialog.vue'
+import SettingsCheckboxList from '@/components/settings/General/SettingsCheckboxList.vue'
+
 import { TranslateResult } from 'vue-i18n'
 import SettingsGeneralDatabase from '@/components/mixins/settingsGeneralDatabase'
 
 @Component({
-    components: { Panel, SettingsRow, CheckboxList },
+    components: { SettingsRow, SettingsCheckboxList, SsDialog },
 })
 export default class SettingsGeneralTabBackupDatabase extends Mixins(BaseMixin, SettingsGeneralDatabase) {
-    mdiHelpCircle = mdiHelpCircle
-    mdiCloseThick = mdiCloseThick
-
     showDialog = false
     backupableNamespaces: { value: string; label: string | TranslateResult }[] = []
     backupCheckboxes: string[] = []
@@ -86,3 +68,9 @@ export default class SettingsGeneralTabBackupDatabase extends Mixins(BaseMixin, 
     }
 }
 </script>
+
+<style scoped>
+.set-dlg__text {
+    margin: 0 0 12px;
+}
+</style>

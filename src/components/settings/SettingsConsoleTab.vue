@@ -2,104 +2,89 @@
 
 <template>
     <div>
-        <v-card v-if="!form.bool" flat>
-            <v-card-text>
-                <div class="d-flex align-center">
-                    <v-icon style="opacity: 0.7">{{ mdiConsoleLine }}</v-icon>
-                    <v-card-title class="mx-n2">
-                        {{ $t('Settings.ConsoleTab.Console') }}
-                    </v-card-title>
-                    <v-divider class="ml-3"></v-divider>
-                </div>
+        <div v-if="!form.bool" class="set-card">
+            <div class="set-body">
+                <h3 class="set-title">
+                    <ss-icon :icon="icons.SquareTerminal" :size="16" />
+                    {{ $t('Settings.ConsoleTab.Console') }}
+                </h3>
                 <settings-row :title="$t('Settings.ConsoleTab.Direction').toString()">
-                    <v-select
-                        v-model="consoleDirection"
-                        :items="availableDirections"
-                        hide-details
-                        outlined
-                        dense
-                        attach></v-select>
+                    <ss-select v-model="consoleDirection" :items="availableDirections" class="set-ctl" />
                 </settings-row>
-                <v-divider class="my-2"></v-divider>
+                <div class="set-sep" />
                 <settings-row :title="$t('Settings.ConsoleTab.EntryStyle').toString()">
-                    <v-select
-                        v-model="entryStyle"
-                        :items="availableEntryStyles"
-                        hide-details
-                        outlined
-                        dense
-                        attach></v-select>
+                    <ss-select v-model="entryStyle" :items="availableEntryStyles" class="set-ctl" />
                 </settings-row>
-                <v-divider class="my-2"></v-divider>
+                <div class="set-sep" />
                 <settings-row :title="$t('Settings.ConsoleTab.Height').toString()">
-                    <v-slider
-                        v-model="consoleHeightTmp"
-                        hide-details
+                    <settings-slider
+                        :value="consoleHeightTmp"
                         :min="200"
                         :max="900"
                         :step="10"
-                        :label="consoleHeightTmp + 'px'"
-                        @change="updateConsoleHeight"></v-slider>
+                        :label="$t('Settings.ConsoleTab.Height')"
+                        @change="onConsoleHeight">
+                        <template #default="{ value }">{{ value }} px</template>
+                    </settings-slider>
                 </settings-row>
-                <div class="d-flex align-center">
-                    <v-icon style="opacity: 0.7">{{ mdiFilter }}</v-icon>
-                    <v-card-title class="mx-n2">
-                        {{ $t('Settings.ConsoleTab.Filters') }}
-                    </v-card-title>
-                    <v-divider class="ml-3"></v-divider>
-                </div>
+                <h3 class="set-title">
+                    <ss-icon :icon="icons.Funnel" :size="16" />
+                    {{ $t('Settings.ConsoleTab.Filters') }}
+                </h3>
                 <settings-row :title="$t('Settings.ConsoleTab.HideTemperatures').toString()" :dynamic-slot-width="true">
-                    <v-switch v-model="hideWaitTemperatures" hide-details class="mt-0"></v-switch>
+                    <ss-toggle v-model="hideWaitTemperatures" />
                 </settings-row>
                 <template v-if="moonrakerComponents.includes('timelapse')">
-                    <v-divider class="my-2"></v-divider>
+                    <div class="set-sep" />
                     <settings-row
                         :title="$t('Settings.ConsoleTab.HideTimelapse').toString()"
                         :dynamic-slot-width="true">
-                        <v-switch v-model="hideTimelapse" hide-details class="mt-0"></v-switch>
+                        <ss-toggle v-model="hideTimelapse" />
                     </settings-row>
                 </template>
-                <v-divider class="my-2"></v-divider>
+                <div class="set-sep" />
                 <div v-for="(filter, index) in consoleFilters" :key="index">
-                    <v-divider v-if="index" class="my-2"></v-divider>
+                    <div v-if="index" class="set-sep" />
                     <settings-row :title="filter.name">
-                        <v-btn
-                            small
-                            outlined
+                        <ss-button
+                            size="sm"
                             class="minwidth-0 px-2"
-                            :color="filter.bool ? 'white' : 'grey'"
-                            @click="toggleFilter(filter)">
-                            <v-icon small>{{ filter.bool ? mdiFilter : mdiFilterOff }}</v-icon>
-                        </v-btn>
-                        <v-btn small outlined class="ml-3" @click="editFilter(filter)">
-                            <v-icon left small>{{ mdiPencil }}</v-icon>
+                            :icon="filter.bool ? icons.Funnel : icons.FunnelX"
+                            icon-only
+                            variant="ghost"
+                            :label="$t('Ss.Settings.ToggleFilter')"
+                            :active="!!filter.bool"
+                            :aria-pressed="String(!!filter.bool)"
+                            :class="{ 'set-off': !filter.bool }"
+                            @click="toggleFilter(filter)"></ss-button>
+                        <ss-button size="sm" class="ml-3" :icon="icons.Pencil" @click="editFilter(filter)">
                             {{ $t('Settings.Edit') }}
-                        </v-btn>
-                        <v-btn
-                            small
-                            outlined
+                        </ss-button>
+                        <ss-button
+                            variant="danger"
+                            size="sm"
                             class="ml-3 minwidth-0 px-2"
-                            color="error"
-                            @click="deleteFilter(filter.id)">
-                            <v-icon small>{{ mdiDelete }}</v-icon>
-                        </v-btn>
+                            :icon="icons.Trash2"
+                            icon-only
+                            :label="$t('Buttons.Delete')"
+                            @click="deleteFilter(filter.id)"></ss-button>
                     </settings-row>
                 </div>
-            </v-card-text>
-            <v-card-actions class="d-flex justify-end">
-                <v-btn text color="primary" @click="createFilter">{{ $t('Settings.ConsoleTab.AddFilter') }}</v-btn>
-            </v-card-actions>
-        </v-card>
-        <v-card v-else flat>
+            </div>
+            <div class="set-actions d-flex justify-end">
+                <ss-button variant="primary" @click="createFilter">{{ $t('Settings.ConsoleTab.AddFilter') }}</ss-button>
+            </div>
+        </div>
+        <div v-else class="set-card">
             <v-form v-model="form.valid" @submit.prevent="saveFilter">
-                <v-card-title>
+                <div class="set-title">
                     {{
                         form.id === null
                             ? $t('Settings.ConsoleTab.CreateHeadline')
                             : $t('Settings.ConsoleTab.EditHeadline')
                     }}
-                </v-card-title>
-                <v-card-text>
+                </div>
+                <div class="set-body">
                     <settings-row :title="$t('Settings.ConsoleTab.Name').toString()">
                         <v-text-field
                             v-model="form.name"
@@ -108,25 +93,23 @@
                             dense
                             outlined></v-text-field>
                     </settings-row>
-                    <v-divider class="my-2"></v-divider>
+                    <div class="set-sep" />
                     <settings-row :title="$t('Settings.ConsoleTab.Regex').toString()">
                         <v-textarea v-model="form.regex" outlined hide-details="auto"></v-textarea>
                     </settings-row>
-                </v-card-text>
-                <v-card-actions class="d-flex justify-end">
-                    <v-btn text @click="form.bool = false">
-                        {{ $t('Buttons.Cancel') }}
-                    </v-btn>
-                    <v-btn color="primary" text type="submit">
+                </div>
+                <div class="set-actions d-flex justify-end">
+                    <ss-button variant="ghost" @click="form.bool = false">{{ $t('Buttons.Cancel') }}</ss-button>
+                    <ss-button variant="primary" type="submit">
                         {{
                             form.id === null
                                 ? $t('Settings.ConsoleTab.StoreButton')
                                 : $t('Settings.ConsoleTab.UpdateButton')
                         }}
-                    </v-btn>
-                </v-card-actions>
+                    </ss-button>
+                </div>
             </v-form>
-        </v-card>
+        </div>
     </div>
 </template>
 
@@ -134,8 +117,10 @@
 import { Component, Mixins, Watch } from 'vue-property-decorator'
 import BaseMixin from '../mixins/base'
 import SettingsRow from '@/components/settings/SettingsRow.vue'
+import SettingsSlider from '@/components/settings/SettingsSlider.vue'
 import { Debounce } from 'vue-debounce-decorator'
-import { mdiFilter, mdiPencil, mdiFilterOff, mdiDelete, mdiConsoleLine } from '@mdi/js'
+import { Funnel, FunnelX, Pencil, SquareTerminal, Trash2 } from 'lucide'
+
 import { GuiConsoleStateFilter } from '@/store/gui/console/types'
 
 interface consoleForm {
@@ -149,14 +134,10 @@ interface consoleForm {
 type ConsoleFilter = Omit<GuiConsoleStateFilter, 'id'> & { id: string }
 
 @Component({
-    components: { SettingsRow },
+    components: { SettingsRow, SettingsSlider },
 })
 export default class SettingsConsoleTab extends Mixins(BaseMixin) {
-    mdiFilter = mdiFilter
-    mdiFilterOff = mdiFilterOff
-    mdiPencil = mdiPencil
-    mdiDelete = mdiDelete
-    mdiConsoleLine = mdiConsoleLine
+    icons = { Funnel, FunnelX, Pencil, SquareTerminal, Trash2 }
 
     private form: consoleForm = {
         bool: false,
@@ -234,6 +215,11 @@ export default class SettingsConsoleTab extends Mixins(BaseMixin) {
     @Watch('consoleHeight')
     consoleHeightChanged(newVal: number) {
         this.consoleHeightTmp = newVal
+    }
+
+    onConsoleHeight(newVal: number): void {
+        this.consoleHeightTmp = newVal
+        this.updateConsoleHeight(newVal)
     }
 
     @Debounce(500)

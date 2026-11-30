@@ -1,9 +1,9 @@
 <template>
-    <v-card-text>
-        <h3 class="text-h5 mb-3">{{ $t('Settings.MiscellaneousTab.Miscellaneous') }}</h3>
+    <div class="set-body">
+        <h3 class="set-title">{{ $t('Settings.MiscellaneousTab.Miscellaneous') }}</h3>
         <template v-if="filteredLights.length">
             <template v-for="(light, index) in filteredLights">
-                <v-divider v-if="index" :key="'divider_' + index" class="my-2" />
+                <div v-if="index" :key="'divider_' + index" class="set-sep" />
                 <settings-miscellaneous-tab-list-light
                     :key="index"
                     :type="light.type"
@@ -12,7 +12,7 @@
             </template>
         </template>
         <p v-else class="mb-0 text-center font-italic">{{ $t('Settings.MiscellaneousTab.NoDevicesFound') }}</p>
-    </v-card-text>
+    </div>
 </template>
 
 <script lang="ts">

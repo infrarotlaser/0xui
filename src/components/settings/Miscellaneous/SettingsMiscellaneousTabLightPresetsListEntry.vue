@@ -1,12 +1,14 @@
 <template>
     <settings-row :title="preset.name" :sub-title="subTitle" :dynamic-slot-width="true">
-        <v-btn small outlined class="ml-3" @click="editPreset">
-            <v-icon left small>{{ mdiPencil }}</v-icon>
-            {{ $t('Settings.Edit') }}
-        </v-btn>
-        <v-btn small outlined class="ml-3 minwidth-0 px-2" color="error" @click="deletePreset">
-            <v-icon small>{{ mdiDelete }}</v-icon>
-        </v-btn>
+        <ss-button size="sm" class="ml-3" :icon="icons.Pencil" @click="editPreset">{{ $t('Settings.Edit') }}</ss-button>
+        <ss-button
+            variant="danger"
+            size="sm"
+            class="ml-3 minwidth-0 px-2"
+            :icon="icons.Trash2"
+            icon-only
+            :label="$t('Buttons.Delete')"
+            @click="deletePreset"></ss-button>
     </settings-row>
 </template>
 
@@ -14,15 +16,15 @@
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import SettingsRow from '@/components/settings/SettingsRow.vue'
-import { mdiDelete, mdiPencil } from '@mdi/js'
+import { Pencil, Trash2 } from 'lucide'
+
 import { GuiMiscellaneousStateEntryPreset } from '@/store/gui/miscellaneous/types'
 
 @Component({
     components: { SettingsRow },
 })
 export default class SettingsMiscellaneousTabLightPresetsListEntry extends Mixins(BaseMixin) {
-    mdiDelete = mdiDelete
-    mdiPencil = mdiPencil
+    icons = { Pencil, Trash2 }
 
     @Prop({ type: String, required: true }) declare type: string
     @Prop({ type: String, required: true }) declare name: string

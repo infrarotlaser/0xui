@@ -1,14 +1,12 @@
 <template>
-    <v-row class="my-2 mx-0" :style="draggableBgStyle">
-        <v-col class="col-auto pr-0 d-flex py-2">
-            <v-icon class="handle">{{ mdiDragVertical }}</v-icon>
-        </v-col>
-        <v-col class="py-2">
-            <settings-row :title="title" :sub-title="subtitle" :dynamic-slot-width="true">
-                <v-icon :color="checkboxColor" @click="changeVisibility" v-html="checkboxIcon" />
-            </settings-row>
-        </v-col>
-    </v-row>
+    <div class="sni">
+        <span class="handle sni__handle" :aria-label="$t('Ss.Status.DragToReorder')">
+            <ss-icon :icon="icons.GripVertical" :size="16" />
+        </span>
+        <settings-row :title="title" :sub-title="subtitle" :dynamic-slot-width="true" dense class="sni__row">
+            <ss-checkbox :value="naviPoint.visible" :label="title" @input="changeVisibility" />
+        </settings-row>
+    </div>
 </template>
 
 <script lang="ts">
@@ -18,13 +16,13 @@ import NavigationMixin, { NaviPoint } from '@/components/mixins/navigation'
 import ThemeMixin from '@/components/mixins/theme'
 import SettingsRow from '@/components/settings/SettingsRow.vue'
 import draggable from 'vuedraggable'
-import { mdiDragVertical, mdiCheckboxMarked, mdiCheckboxBlankOutline } from '@mdi/js'
+import { GripVertical } from 'lucide'
 
 @Component({
     components: { SettingsRow, draggable },
 })
 export default class SettingsNavigationTab extends Mixins(NavigationMixin, BaseMixin, ThemeMixin) {
-    mdiDragVertical = mdiDragVertical
+    icons = { GripVertical }
 
     @Prop({ type: Object, required: true }) naviPoint!: NaviPoint
 
@@ -38,20 +36,32 @@ export default class SettingsNavigationTab extends Mixins(NavigationMixin, BaseM
         return undefined
     }
 
-    get checkboxColor() {
-        if (this.naviPoint.visible) return 'primary'
-
-        return 'grey lighten-1'
-    }
-
-    get checkboxIcon() {
-        if (this.naviPoint.visible) return mdiCheckboxMarked
-
-        return mdiCheckboxBlankOutline
-    }
-
     changeVisibility() {
         this.$store.dispatch('gui/navigation/changeVisibility', this.naviPoint)
     }
 }
 </script>
+
+<style scoped>
+.sni {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 6px 0;
+    padding: 0 10px 0 4px;
+    border-radius: var(--ss-r-md);
+    background: var(--ss-ink-1);
+}
+.sni__handle {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    color: var(--ss-icon-faint);
+    cursor: grab;
+    touch-action: none;
+}
+.sni__row {
+    flex: 1;
+    min-width: 0;
+}
+</style>

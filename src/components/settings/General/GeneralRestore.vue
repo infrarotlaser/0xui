@@ -1,42 +1,28 @@
 <template>
     <div>
-        <input ref="uploadBackupFile" type="file" :accept="['.json']" class="d-none" @change="uploadRestore" />
-        <v-btn small :loading="loadings.includes('restoreUploadButton')" class="ml-3" @click="restoreDb">
+        <input ref="uploadBackupFile" type="file" accept=".json" hidden @change="uploadRestore" />
+        <ss-button size="sm" :loading="loadings.includes('restoreUploadButton')" class="ml-3" @click="restoreDb">
             {{ $t('Settings.GeneralTab.Restore') }}
-        </v-btn>
-        <v-dialog :value="showDialog" persistent :width="360">
-            <panel
-                :title="$t('Settings.GeneralTab.Restore')"
-                card-class="mainsail-restore-dialog"
-                :margin-bottom="false"
-                :icon="mdiHelpCircle">
-                <template #buttons>
-                    <v-btn icon tile @click="closeDialog">
-                        <v-icon>{{ mdiCloseThick }}</v-icon>
-                    </v-btn>
-                </template>
-                <v-card-text>
-                    <v-row>
-                        <v-col>
-                            <p class="mb-0">{{ $t('Settings.GeneralTab.RestoreDialog') }}</p>
-                        </v-col>
-                    </v-row>
-                    <v-row>
-                        <checkbox-list
-                            :options="restoreableNamespaces"
-                            select-all
-                            @update:selectedCheckboxes="onSelectRestoreCheckboxes" />
-                    </v-row>
-                    <v-row>
-                        <v-col class="text-center">
-                            <v-btn color="red" :loading="loadings.includes('restoreMainsail')" @click="restoreDbAction">
-                                {{ $t('Settings.GeneralTab.Restore') }}
-                            </v-btn>
-                        </v-col>
-                    </v-row>
-                </v-card-text>
-            </panel>
-        </v-dialog>
+        </ss-button>
+        <ss-dialog
+            :value="showDialog"
+            persistent
+            :width="380"
+            :title="$t('Settings.GeneralTab.Restore')"
+            card-class="mainsail-restore-dialog"
+            @input="!$event && closeDialog()">
+            <p class="set-dlg__text">{{ $t('Settings.GeneralTab.RestoreDialog') }}</p>
+            <settings-checkbox-list
+                :options="restoreableNamespaces"
+                select-all
+                @update:selectedCheckboxes="onSelectRestoreCheckboxes" />
+            <template #actions>
+                <ss-button variant="ghost" @click="closeDialog">{{ $t('Buttons.Cancel') }}</ss-button>
+                <ss-button variant="primary" :loading="loadings.includes('restoreDbAction')" @click="restoreDbAction">
+                    {{ $t('Settings.GeneralTab.Restore') }}
+                </ss-button>
+            </template>
+        </ss-dialog>
     </div>
 </template>
 
@@ -45,21 +31,18 @@ import Component from 'vue-class-component'
 import { Mixins, Ref } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import SettingsRow from '@/components/settings/SettingsRow.vue'
-import Panel from '@/components/ui/Panel.vue'
-import { mdiCloseThick, mdiHelpCircle } from '@mdi/js'
-import CheckboxList from '@/components/inputs/CheckboxList.vue'
+import SsDialog from '@/components/ss/SsDialog.vue'
+import SettingsCheckboxList from '@/components/settings/General/SettingsCheckboxList.vue'
+
 import { TranslateResult } from 'vue-i18n'
 import SettingsGeneralDatabase from '@/components/mixins/settingsGeneralDatabase'
 import SettingsGeneralTabBackupDatabase from '@/components/settings/General/GeneralBackup.vue'
 import Vue from 'vue'
 
 @Component({
-    components: { SettingsGeneralTabBackupDatabase, Panel, SettingsRow, CheckboxList },
+    components: { SettingsGeneralTabBackupDatabase, SettingsRow, SettingsCheckboxList, SsDialog },
 })
 export default class SettingsGeneralTabRestoreDatabase extends Mixins(BaseMixin, SettingsGeneralDatabase) {
-    mdiHelpCircle = mdiHelpCircle
-    mdiCloseThick = mdiCloseThick
-
     @Ref() readonly uploadBackupFile!: HTMLInputElement
 
     showDialog = false
@@ -131,3 +114,9 @@ export default class SettingsGeneralTabRestoreDatabase extends Mixins(BaseMixin,
     }
 }
 </script>
+
+<style scoped>
+.set-dlg__text {
+    margin: 0 0 12px;
+}
+</style>

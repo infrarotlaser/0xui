@@ -1,25 +1,25 @@
 <template>
     <div>
-        <v-card flat>
-            <v-card-text>
+        <div class="set-card">
+            <div class="set-body">
                 <div class="d-flex align-center">
-                    <v-icon style="opacity: 0.7">{{ mdiGrid }}</v-icon>
-                    <v-card-title class="mx-n2">
+                    <ss-icon :icon="icons.Grid3x3" :size="18" style="opacity: 0.7" />
+                    <div class="set-title mx-n2">
                         {{ $t('Settings.HeightmapTab.Heightmap') }}
-                    </v-card-title>
-                    <v-divider class="ml-3" />
+                    </div>
+                    <div class="set-sep" />
                 </div>
                 <settings-row
                     :title="$t('Settings.HeightmapTab.DefaultOrientation')"
                     :sub-title="$t('Settings.HeightmapTab.DefaultOrientationDescription')">
-                    <v-select v-model="defaultOrientation" :items="availableOrientations" hide-details outlined dense />
+                    <ss-select v-model="defaultOrientation" :items="availableOrientations" class="set-ctl" />
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row :title="$t('Settings.HeightmapTab.ColorSchemes')">
-                    <v-select v-model="colorScheme" :items="availableColorSchemes" hide-details outlined dense />
+                    <ss-select v-model="colorScheme" :items="availableColorSchemes" class="set-ctl" />
                 </settings-row>
-            </v-card-text>
-        </v-card>
+            </div>
+        </div>
     </div>
 </template>
 
@@ -29,7 +29,7 @@ import { Mixins, Watch } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import SettingsRow from '@/components/settings/SettingsRow.vue'
 import Panel from '@/components/ui/Panel.vue'
-import { mdiGrid } from '@mdi/js'
+import { Grid3x3 } from 'lucide'
 
 @Component({
     components: {
@@ -38,7 +38,7 @@ import { mdiGrid } from '@mdi/js'
     },
 })
 export default class SettingsHeightmapTab extends Mixins(BaseMixin) {
-    mdiGrid = mdiGrid
+    icons = { Grid3x3 }
 
     get availableOrientations() {
         return [

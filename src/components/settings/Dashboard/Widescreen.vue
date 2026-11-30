@@ -1,6 +1,6 @@
 <template>
-    <v-card flat>
-        <v-card-text>
+    <div class="set-card">
+        <div class="set-body">
             <v-row>
                 <v-col class="col-12 col-md-4">
                     <settings-dashboard-sortable viewport-name="widescreen" :column="1" />
@@ -14,11 +14,13 @@
             </v-row>
             <v-row>
                 <v-col class="text-center">
-                    <v-btn color="error" @click="resetLayout">{{ $t('Settings.DashboardTab.ResetLayout') }}</v-btn>
+                    <ss-button variant="danger" @click="resetLayout">
+                        {{ $t('Settings.DashboardTab.ResetLayout') }}
+                    </ss-button>
                 </v-col>
             </v-row>
-        </v-card-text>
-    </v-card>
+        </div>
+    </div>
 </template>
 
 <script lang="ts">

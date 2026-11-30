@@ -1,146 +1,77 @@
 <template>
     <div>
-        <v-card flat>
-            <v-card-text>
+        <div class="set-card">
+            <div class="set-body">
                 <settings-row :title="$t('Settings.GCodeViewerTab.ShowAxes')">
-                    <v-switch v-model="showAxes" class="mt-0" hide-details></v-switch>
+                    <ss-toggle v-model="showAxes" />
                 </settings-row>
-                <v-divider class="my-2"></v-divider>
+                <div class="set-sep" />
                 <settings-row :title="$t('Settings.GCodeViewerTab.BackgroundColor')">
-                    <v-menu :close-on-content-click="false" bottom left offset-y>
-                        <template #activator="{ on, attrs }">
-                            <v-btn
-                                :color="backgroundColor"
-                                class="minwidth-0 px-5"
-                                small
-                                v-bind="attrs"
-                                v-on="on"></v-btn>
-                        </template>
-                        <v-color-picker
-                            :value="backgroundColor"
-                            hide-mode-switch
-                            mode="rgba"
-                            @update:color="updateColorValue('backgroundColor', $event)"></v-color-picker>
-                    </v-menu>
+                    <settings-color-field
+                        :value="backgroundColor"
+                        :label="$t('Settings.GCodeViewerTab.BackgroundColor')"
+                        @input="updateColorValue('backgroundColor', $event)" />
                 </settings-row>
-                <v-divider class="my-2"></v-divider>
+                <div class="set-sep" />
                 <settings-row :title="$t('Settings.GCodeViewerTab.GridColor')">
-                    <v-menu :close-on-content-click="false" bottom left offset-y>
-                        <template #activator="{ on, attrs }">
-                            <v-btn :color="gridColor" class="minwidth-0 px-5" small v-bind="attrs" v-on="on"></v-btn>
-                        </template>
-                        <v-color-picker
-                            :value="gridColor"
-                            hide-mode-switch
-                            mode="rgba"
-                            @update:color="updateColorValue('gridColor', $event)"></v-color-picker>
-                    </v-menu>
+                    <settings-color-field
+                        :value="gridColor"
+                        :label="$t('Settings.GCodeViewerTab.GridColor')"
+                        @input="updateColorValue('gridColor', $event)" />
                 </settings-row>
-                <v-divider class="my-2"></v-divider>
+                <div class="set-sep" />
                 <settings-row :title="$t('Settings.GCodeViewerTab.ProgressColor')">
-                    <v-menu :close-on-content-click="false" bottom left offset-y>
-                        <template #activator="{ on, attrs }">
-                            <v-btn
-                                :color="progressColor"
-                                class="minwidth-0 px-5"
-                                small
-                                v-bind="attrs"
-                                v-on="on"></v-btn>
-                        </template>
-                        <v-color-picker
-                            :value="progressColor"
-                            hide-mode-switch
-                            mode="rgba"
-                            @update:color="updateColorValue('progressColor', $event)"></v-color-picker>
-                    </v-menu>
+                    <settings-color-field
+                        :value="progressColor"
+                        :label="$t('Settings.GCodeViewerTab.ProgressColor')"
+                        @input="updateColorValue('progressColor', $event)" />
                 </settings-row>
-                <v-divider class="my-2"></v-divider>
+                <div class="set-sep" />
                 <settings-row :title="$t('Settings.GCodeViewerTab.ExtruderColor')">
-                    <v-row no-gutters>
-                        <v-menu
-                            v-for="(extruderColor, index) in extruderColors"
-                            :key="index"
-                            :close-on-content-click="false"
-                            bottom
-                            left
-                            offset-y>
-                            <template #activator="{ on, attrs }">
-                                <v-col align="right" class="mt-1" cols="12">
-                                    <span class="mr-2">{{ index }}</span>
-                                    <v-btn
-                                        :color="extruderColors[index]"
-                                        class="minwidth-0 px-5"
-                                        small
-                                        v-bind="attrs"
-                                        v-on="on"></v-btn>
-                                </v-col>
-                            </template>
-                            <v-color-picker
+                    <div class="gcv__ext">
+                        <span v-for="(extruderColor, index) in extruderColors" :key="index" class="gcv__extitem">
+                            <span class="gcv__idx">{{ index }}</span>
+                            <settings-color-field
                                 :value="extruderColors[index]"
-                                hide-mode-switch
-                                mode="rgba"
-                                @update:color="colorsUpdated($event, index)"></v-color-picker>
-                        </v-menu>
-                    </v-row>
+                                :label="`${$t('Settings.GCodeViewerTab.ExtruderColor')} ${index}`"
+                                @input="colorsUpdated($event, index)" />
+                        </span>
+                    </div>
                 </settings-row>
-                <v-divider class="my-2"></v-divider>
+                <div class="set-sep" />
                 <settings-row :title="$t('Settings.GCodeViewerTab.MinFeed')">
-                    <v-menu :close-on-content-click="false" bottom left offset-y>
-                        <template #activator="{ on, attrs }">
-                            <v-btn
-                                :color="minFeedColor"
-                                class="minwidth-0 px-5 mr-3"
-                                small
-                                v-bind="attrs"
-                                v-on="on"></v-btn>
-                        </template>
-                        <v-color-picker
-                            :value="minFeedColor"
-                            hide-mode-switch
-                            mode="rgba"
-                            @update:color="updateColorValue('minFeedColor', $event)"></v-color-picker>
-                    </v-menu>
-                    <v-text-field
+                    <settings-color-field
+                        :value="minFeedColor"
+                        :label="$t('Settings.GCodeViewerTab.MinFeed')"
+                        @input="updateColorValue('minFeedColor', $event)" />
+                    <ss-text-field
                         v-model="minFeed"
-                        :rules="[(v) => v > 0 || 'Minimum speed is 1']"
-                        dense
-                        hide-details="auto"
-                        outlined
-                        suffix="mm/s"
+                        class="set-num"
                         type="number"
-                        hide-spin-buttons
-                        @blur="feedBlur"></v-text-field>
+                        :min="1"
+                        :error="minFeed > 0 ? '' : $t('Ss.Settings.MinFeedError')"
+                        @blur="feedBlur">
+                        <template #append><span class="set-unit">mm/s</span></template>
+                    </ss-text-field>
                 </settings-row>
-                <v-divider class="my-2"></v-divider>
+                <div class="set-sep" />
                 <settings-row :title="$t('Settings.GCodeViewerTab.MaxFeed')">
-                    <v-menu :close-on-content-click="false" bottom left offset-y>
-                        <template #activator="{ on, attrs }">
-                            <v-btn
-                                :color="maxFeedColor"
-                                class="minwidth-0 px-5 mr-3"
-                                small
-                                v-bind="attrs"
-                                v-on="on"></v-btn>
-                        </template>
-                        <v-color-picker
-                            :value="maxFeedColor"
-                            hide-mode-switch
-                            mode="rgba"
-                            @update:color="updateColorValue('maxFeedColor', $event)"></v-color-picker>
-                    </v-menu>
-                    <v-text-field
+                    <settings-color-field
+                        :value="maxFeedColor"
+                        :label="$t('Settings.GCodeViewerTab.MaxFeed')"
+                        @input="updateColorValue('maxFeedColor', $event)" />
+                    <ss-text-field
                         v-model="maxFeed"
-                        :rules="[(v) => v > 0 || 'Minimum speed is 1']"
-                        dense
-                        hide-details="auto"
-                        outlined
-                        suffix="mm/s"
+                        class="set-num"
                         type="number"
-                        hide-spin-buttons
-                        @blur="feedBlur"></v-text-field>
+                        :min="1"
+                        :error="maxFeed > 0 ? '' : $t('Ss.Settings.MinFeedError')"
+                        @blur="feedBlur">
+                        <template #append><span class="set-unit">mm/s</span></template>
+                    </ss-text-field>
                 </settings-row>
-            </v-card-text>
-        </v-card>
+            </div>
+        </div>
     </div>
 </template>
 
@@ -148,12 +79,13 @@
 import { Component, Mixins } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import SettingsRow from '@/components/settings/SettingsRow.vue'
+import SettingsColorField from '@/components/settings/SettingsColorField.vue'
 import { Debounce } from 'vue-debounce-decorator'
 import Vue from 'vue'
 import { clearColorObject, ColorPickerValue } from '@/plugins/helpers'
 
 @Component({
-    components: { SettingsRow },
+    components: { SettingsColorField, SettingsRow },
 })
 export default class SettingsGCodeViewerTab extends Mixins(BaseMixin) {
     get showAxes(): boolean {
@@ -242,3 +174,21 @@ export default class SettingsGCodeViewerTab extends Mixins(BaseMixin) {
     }
 }
 </script>
+
+<style scoped>
+.gcv__ext {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px 14px;
+}
+.gcv__extitem {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.gcv__idx {
+    color: var(--ss-text-faint);
+    font: 12px var(--ss-mono);
+}
+</style>

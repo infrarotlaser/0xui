@@ -1,12 +1,12 @@
 <template>
-    <v-card flat>
-        <v-card-text v-if="showGeneral">
-            <h3 class="text-h5 mb-3">{{ $t('Settings.MacrosTab.General') }}</h3>
+    <div class="set-card">
+        <div v-if="showGeneral" class="set-body">
+            <h3 class="set-title">{{ $t('Settings.MacrosTab.General') }}</h3>
             <settings-row :title="$t('Settings.MacrosTab.Management')">
-                <v-select v-model="mode" :items="modes" outlined dense hide-details attach></v-select>
+                <ss-select v-model="mode" :items="modes" class="set-ctl" />
             </settings-row>
-            <v-divider class="my-2"></v-divider>
-        </v-card-text>
+            <div class="set-sep" />
+        </div>
         <template v-if="mode === 'expert'">
             <settings-macros-tab-expert
                 @update:showGeneral="updateShowGeneral"
@@ -15,7 +15,7 @@
         <template v-else>
             <settings-macros-tab-simple></settings-macros-tab-simple>
         </template>
-    </v-card>
+    </div>
 </template>
 
 <script lang="ts">

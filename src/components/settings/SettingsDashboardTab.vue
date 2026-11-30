@@ -5,44 +5,19 @@
 </style>
 
 <template>
-    <v-card flat>
-        <v-card-text>
-            <v-row>
-                <v-col class="text-center">
-                    <v-btn-toggle v-model="currentViewport" class="mx-auto" mandatory>
-                        <v-btn value="mobile">
-                            <span class="hidden-sm-and-down">{{ $t('Settings.DashboardTab.Mobile') }}</span>
-                            <v-icon right class="hidden-sm-and-down">{{ mdiCellphone }}</v-icon>
-                            <v-icon class="hidden-md-and-up">{{ mdiCellphone }}</v-icon>
-                        </v-btn>
-
-                        <v-btn value="tablet">
-                            <span class="hidden-sm-and-down">{{ $t('Settings.DashboardTab.Tablet') }}</span>
-                            <v-icon right class="hidden-sm-and-down">{{ mdiTablet }}</v-icon>
-                            <v-icon class="hidden-md-and-up">{{ mdiTablet }}</v-icon>
-                        </v-btn>
-
-                        <v-btn value="desktop">
-                            <span class="hidden-sm-and-down">{{ $t('Settings.DashboardTab.Desktop') }}</span>
-                            <v-icon right class="hidden-sm-and-down">{{ mdiMonitorDashboard }}</v-icon>
-                            <v-icon class="hidden-md-and-up">{{ mdiMonitorDashboard }}</v-icon>
-                        </v-btn>
-
-                        <v-btn value="widescreen">
-                            <span class="hidden-sm-and-down">{{ $t('Settings.DashboardTab.Widescreen') }}</span>
-                            <v-icon right class="hidden-sm-and-down">{{ mdiMonitorScreenshot }}</v-icon>
-                            <v-icon class="hidden-md-and-up">{{ mdiMonitorScreenshot }}</v-icon>
-                        </v-btn>
-                    </v-btn-toggle>
-                </v-col>
-            </v-row>
-            <v-row>
-                <v-col class="dashboard-rows-container">
-                    <component :is="currentTab"></component>
-                </v-col>
-            </v-row>
-        </v-card-text>
-    </v-card>
+    <div class="set-card">
+        <div class="set-body">
+            <div class="sdt__viewports">
+                <ss-segmented
+                    v-model="currentViewport"
+                    :options="viewportOptions"
+                    :label="$t('Settings.DashboardTab.Dashboard')" />
+            </div>
+            <div class="dashboard-rows-container">
+                <component :is="currentTab"></component>
+            </div>
+        </div>
+    </div>
 </template>
 
 <script lang="ts">
@@ -53,7 +28,7 @@ import SettingsDashboardTabMobile from '@/components/settings/Dashboard/Mobile.v
 import SettingsDashboardTabTablet from '@/components/settings/Dashboard/Tablet.vue'
 import SettingsDashboardTabDesktop from '@/components/settings/Dashboard/Desktop.vue'
 import SettingsDashboardTabWidescreen from '@/components/settings/Dashboard/Widescreen.vue'
-import { mdiCellphone, mdiMonitorScreenshot, mdiMonitorDashboard, mdiTablet } from '@mdi/js'
+import { LayoutDashboard, Monitor, Smartphone, Tablet } from 'lucide'
 
 @Component({
     components: {
@@ -64,10 +39,7 @@ import { mdiCellphone, mdiMonitorScreenshot, mdiMonitorDashboard, mdiTablet } fr
     },
 })
 export default class SettingsDashboardTab extends Mixins(BaseMixin) {
-    mdiCellphone = mdiCellphone
-    mdiTablet = mdiTablet
-    mdiMonitorDashboard = mdiMonitorDashboard
-    mdiMonitorScreenshot = mdiMonitorScreenshot
+    icons = { LayoutDashboard, Monitor, Smartphone, Tablet }
 
     private currentViewport = 'desktop'
 
@@ -79,8 +51,25 @@ export default class SettingsDashboardTab extends Mixins(BaseMixin) {
         else this.currentViewport = 'desktop'
     }
 
+    get viewportOptions() {
+        return [
+            { value: 'mobile', label: this.$t('Settings.DashboardTab.Mobile').toString() },
+            { value: 'tablet', label: this.$t('Settings.DashboardTab.Tablet').toString() },
+            { value: 'desktop', label: this.$t('Settings.DashboardTab.Desktop').toString() },
+            { value: 'widescreen', label: this.$t('Settings.DashboardTab.Widescreen').toString() },
+        ]
+    }
+
     get currentTab() {
         return 'settings-dashboard-tab-' + this.currentViewport
     }
 }
 </script>
+
+<style scoped>
+.sdt__viewports {
+    display: flex;
+    justify-content: center;
+    margin: 8px 0 14px;
+}
+</style>

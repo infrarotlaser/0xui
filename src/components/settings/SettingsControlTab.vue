@@ -1,46 +1,46 @@
 <template>
-    <v-card flat>
-        <v-card-text>
+    <div class="set-card">
+        <div class="set-body">
             <v-form ref="formControlExtruder">
                 <!-- TOOLHEAD CONTROL SETTINGS -->
                 <div class="d-flex align-center">
-                    <v-icon style="opacity: 0.7">{{ mdiGamepad }}</v-icon>
-                    <v-card-title class="mx-n2">
+                    <ss-icon :icon="icons.Gamepad2" :size="18" style="opacity: 0.7" />
+                    <div class="set-title mx-n2">
                         {{ $t('Panels.ToolheadControlPanel.Headline') }}
-                    </v-card-title>
-                    <v-divider class="ml-3" />
+                    </div>
+                    <div class="set-sep" />
                 </div>
                 <settings-row :title="$t('Settings.ControlTab.Style')">
-                    <v-select v-model="controlStyle" :items="controlStyles" outlined dense hide-details attach />
+                    <ss-select v-model="controlStyle" :items="controlStyles" class="set-ctl" />
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <template v-if="['circle', 'cross'].includes(controlStyle) && actionOptions.length > 1">
                     <settings-row :title="$t('Settings.ControlTab.OverwriteActionButton')">
-                        <v-select v-model="actionButton" :items="actionOptions" outlined dense hide-details attach />
+                        <ss-select v-model="actionButton" :items="actionOptions" class="set-ctl" />
                     </settings-row>
-                    <v-divider class="my-2" />
+                    <div class="set-sep" />
                 </template>
                 <settings-row :title="$t('Settings.ControlTab.HideDuringPrint')" :dynamic-slot-width="true">
-                    <v-switch v-model="hideDuringPrint" hide-details class="mt-0" />
+                    <ss-toggle v-model="hideDuringPrint" />
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row :title="$t('Settings.ControlTab.EnableXYHoming')" :dynamic-slot-width="true">
-                    <v-switch v-model="enableXYHoming" hide-details class="mt-0" />
+                    <ss-toggle v-model="enableXYHoming" />
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <template v-if="['circle', 'cross'].includes(controlStyle)">
                     <settings-row :title="$t('Settings.ControlTab.InvertXMovement')" :dynamic-slot-width="true">
-                        <v-switch v-model="reverseX" hide-details class="mt-0" />
+                        <ss-toggle v-model="reverseX" />
                     </settings-row>
-                    <v-divider class="my-2" />
+                    <div class="set-sep" />
                     <settings-row :title="$t('Settings.ControlTab.InvertYMovement')" :dynamic-slot-width="true">
-                        <v-switch v-model="reverseY" hide-details class="mt-0" />
+                        <ss-toggle v-model="reverseY" />
                     </settings-row>
-                    <v-divider class="my-2" />
+                    <div class="set-sep" />
                     <settings-row :title="$t('Settings.ControlTab.InvertZMovement')" :dynamic-slot-width="true">
-                        <v-switch v-model="reverseZ" hide-details class="mt-0" />
+                        <ss-toggle v-model="reverseZ" />
                     </settings-row>
-                    <v-divider class="my-2" />
+                    <div class="set-sep" />
                 </template>
                 <settings-row :title="$t('Settings.ControlTab.SpeedXY')">
                     <v-text-field
@@ -54,7 +54,7 @@
                         hide-spin-buttons
                         @blur="blurFeedrateXY" />
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row :title="$t('Settings.ControlTab.SpeedZ')">
                     <v-text-field
                         v-model="feedrateZ"
@@ -67,7 +67,7 @@
                         hide-spin-buttons
                         @blur="blurFeedrateZ" />
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <!-- CONTROL STYLE CROSS SPECIFICS -->
                 <template v-if="controlStyle === 'cross'">
                     <settings-row :title="$t('Settings.ControlTab.MoveDistancesInMm')" :mobile-second-row="true">
@@ -90,7 +90,7 @@
                             outlined
                             hide-spin-buttons />
                     </settings-row>
-                    <v-divider class="my-2" />
+                    <div class="set-sep" />
                 </template>
                 <!-- CONTROL STYLE CIRCLE SPECIFICS -->
                 <template v-else-if="controlStyle === 'circle'">
@@ -112,7 +112,7 @@
                             outlined
                             hide-spin-buttons />
                     </settings-row>
-                    <v-divider class="my-2" />
+                    <div class="set-sep" />
                     <settings-row :title="$t('Settings.ControlTab.MoveDistancesZInMm')" :mobile-second-row="true">
                         <v-combobox
                             v-model="stepsCircleZ"
@@ -131,7 +131,7 @@
                             outlined
                             hide-spin-buttons />
                     </settings-row>
-                    <v-divider class="my-2" />
+                    <div class="set-sep" />
                 </template>
                 <!-- CONTROL STYLE BARS SPECIFICS -->
                 <template v-else>
@@ -155,7 +155,7 @@
                             outlined
                             hide-spin-buttons />
                     </settings-row>
-                    <v-divider class="my-2" />
+                    <div class="set-sep" />
                     <settings-row :title="$t('Settings.ControlTab.MoveDistancesZInMm')" :mobile-second-row="true">
                         <v-combobox
                             v-model="stepsZ"
@@ -176,21 +176,15 @@
                             outlined
                             hide-spin-buttons />
                     </settings-row>
-                    <v-divider class="my-2" />
+                    <div class="set-sep" />
                 </template>
                 <template v-if="klipperReadyForGui && endstop_pin !== null">
                     <settings-row
                         :title="$t('Settings.ControlTab.ZOffsetSaveOption')"
                         :sub-title="$t('Settings.ControlTab.ZOffsetSaveOptionDescription')">
-                        <v-select
-                            v-model="offsetZSaveOption"
-                            :items="offsetZSaveOptions"
-                            class="mt-0"
-                            hide-details
-                            outlined
-                            dense />
+                        <ss-select v-model="offsetZSaveOption" :items="offsetZSaveOptions" class="set-ctl" />
                     </settings-row>
-                    <v-divider class="my-2" />
+                    <div class="set-sep" />
                 </template>
                 <settings-row :title="$t('Settings.ControlTab.ZOffsetIncrements')" :mobile-second-row="true">
                     <v-combobox
@@ -212,11 +206,11 @@
                 </settings-row>
                 <!-- EXTRUDER CONTROL SETTINGS -->
                 <div class="d-flex align-center">
-                    <v-icon style="opacity: 0.7">{{ mdiPrinter3dNozzle }}</v-icon>
-                    <v-card-title class="mx-n2">
+                    <ss-icon :icon="icons.ArrowDownToDot" :size="18" style="opacity: 0.7" />
+                    <div class="set-title mx-n2">
                         {{ $t('Panels.ExtruderControlPanel.Headline') }}
-                    </v-card-title>
-                    <v-divider class="ml-3" />
+                    </div>
+                    <div class="set-sep" />
                 </div>
                 <settings-row :title="$t('Settings.ControlTab.MoveDistancesEInMm')" :mobile-second-row="true">
                     <v-combobox
@@ -236,7 +230,7 @@
                         outlined
                         hide-spin-buttons />
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row :title="$t('Settings.ControlTab.SpeedEInMms')" :mobile-second-row="true">
                     <v-combobox
                         v-model="feedratesE"
@@ -255,16 +249,16 @@
                         outlined
                         hide-spin-buttons />
                 </settings-row>
-                <v-divider class="my-2" />
+                <div class="set-sep" />
                 <settings-row
                     :title="$t('Settings.ControlTab.EstimatedExtrusionInfo')"
                     :sub-title="$t('Settings.ControlTab.EstimatedExtrusionInfoDescription')"
                     :dynamic-slot-width="true">
-                    <v-switch v-model="showEstimatedExtrusionInfo" hide-details class="mt-0" />
+                    <ss-toggle v-model="showEstimatedExtrusionInfo" />
                 </settings-row>
             </v-form>
-        </v-card-text>
-    </v-card>
+        </div>
+    </div>
 </template>
 
 <script lang="ts">
@@ -272,15 +266,15 @@ import { Component, Mixins, Ref } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import ControlMixin from '@/components/mixins/control'
 import SettingsRow from '@/components/settings/SettingsRow.vue'
-import { mdiPrinter3dNozzle, mdiGamepad } from '@mdi/js'
+import { ArrowDownToDot, Gamepad2 } from 'lucide'
+
 import ZoffsetMixin from '@/components/mixins/zoffset'
 
 @Component({
     components: { SettingsRow },
 })
 export default class SettingsControlTab extends Mixins(BaseMixin, ControlMixin, ZoffsetMixin) {
-    mdiGamepad = mdiGamepad
-    mdiPrinter3dNozzle = mdiPrinter3dNozzle
+    icons = { ArrowDownToDot, Gamepad2 }
 
     @Ref() readonly formControlExtruder!: HTMLFormElement
 

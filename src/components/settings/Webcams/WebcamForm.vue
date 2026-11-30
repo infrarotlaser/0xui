@@ -1,45 +1,23 @@
 <template>
     <v-form ref="webcamForm" v-model="valid" v-observe-visibility="visibilityChanged" @submit.prevent="submit">
-        <v-card-title>{{ title }}</v-card-title>
-        <v-card-text>
+        <div class="set-title">{{ title }}</div>
+        <div class="set-body">
             <v-row>
                 <v-col class="col-12 col-sm-6">
                     <v-row>
                         <v-col class="d-flex">
-                            <v-item-group>
-                                <v-menu v-model="selectIcon" :offset-y="true" title="Icon">
-                                    <template #activator="{ on, attrs }">
-                                        <v-btn
-                                            class="px-2 mr-2 _transition _menu-button"
-                                            color="transparent"
-                                            v-bind="attrs"
-                                            elevation="0"
-                                            :ripple="false"
-                                            v-on="on">
-                                            <v-icon>{{ convertWebcamIcon(webcam.icon) }}</v-icon>
-                                            <v-icon :class="classIconButtonArrow" class="pl-1 mr-n2">
-                                                {{ mdiMenuDown }}
-                                            </v-icon>
-                                        </v-btn>
-                                    </template>
-                                    <v-list dense class="py-0">
-                                        <v-list-item
-                                            v-for="icon of iconItems"
-                                            :key="icon.value"
-                                            link
-                                            @click="webcam.icon = icon.value">
-                                            <v-list-item-icon class="mr-2">
-                                                <v-icon small class="mt-1">
-                                                    {{ convertWebcamIcon(icon.value) }}
-                                                </v-icon>
-                                            </v-list-item-icon>
-                                            <v-list-item-content>
-                                                <v-list-item-title v-text="icon.text" />
-                                            </v-list-item-content>
-                                        </v-list-item>
-                                    </v-list>
-                                </v-menu>
-                            </v-item-group>
+                            <ss-menu :items="iconMenuItems" :label="$t('Ss.Settings.Icon')" align="start">
+                                <template #activator="{ on, attrs, open }">
+                                    <ss-button
+                                        class="wf__iconbtn"
+                                        :icon="convertWebcamIcon(webcam.icon)"
+                                        :icon-right="icons.ChevronDown"
+                                        :label="$t('Ss.Settings.Icon')"
+                                        :active="open"
+                                        v-bind="attrs"
+                                        v-on="on" />
+                                </template>
+                            </ss-menu>
                             <v-text-field
                                 v-model="webcam.name"
                                 :label="$t('Settings.WebcamsTab.Name')"
@@ -74,13 +52,11 @@
                     </v-row>
                     <v-row>
                         <v-col class="py-2">
-                            <v-select
+                            <ss-select
                                 v-model="webcam.service"
                                 :items="serviceItems"
-                                hide-details
-                                outlined
-                                dense
-                                :label="$t('Settings.WebcamsTab.Service')" />
+                                :label="$t('Settings.WebcamsTab.Service')"
+                                class="set-ctl" />
                         </v-col>
                     </v-row>
                     <v-row v-if="hasTargetFps || hasRotate">
@@ -102,31 +78,21 @@
                                 :label="$t('Settings.WebcamsTab.TargetFPS')" />
                         </v-col>
                         <v-col v-if="hasRotate" class="py-2 col-6">
-                            <v-select
+                            <ss-select
                                 v-model="webcam.rotation"
                                 :items="rotationItems"
-                                outlined
-                                dense
-                                hide-details
-                                :label="$t('Settings.WebcamsTab.Rotate')" />
+                                :label="$t('Settings.WebcamsTab.Rotate')"
+                                class="set-ctl" />
                         </v-col>
                     </v-row>
                     <v-row v-if="hasFpsCounter">
                         <v-col class="pt-1 pb-3">
-                            <v-checkbox
-                                v-model="hideFps"
-                                class="mt-1"
-                                hide-details
-                                :label="$t('Settings.WebcamsTab.HideFps')" />
+                            <ss-checkbox v-model="hideFps">{{ $t('Settings.WebcamsTab.HideFps') }}</ss-checkbox>
                         </v-col>
                     </v-row>
                     <v-row v-if="hasAudioOption">
                         <v-col class="pt-1 pb-3">
-                            <v-checkbox
-                                v-model="enableAudio"
-                                class="mt-1"
-                                hide-details
-                                :label="$t('Settings.WebcamsTab.EnableAudio')" />
+                            <ss-checkbox v-model="enableAudio">{{ $t('Settings.WebcamsTab.EnableAudio') }}</ss-checkbox>
                         </v-col>
                     </v-row>
                     <v-row>
@@ -138,18 +104,14 @@
                     </v-row>
                     <v-row class="mt-0">
                         <v-col class="py-0">
-                            <v-checkbox
-                                v-model="webcam.flip_horizontal"
-                                class="mt-1"
-                                hide-details
-                                :label="$t('Settings.WebcamsTab.Horizontally')" />
+                            <ss-checkbox v-model="webcam.flip_horizontal">
+                                {{ $t('Settings.WebcamsTab.Horizontally') }}
+                            </ss-checkbox>
                         </v-col>
                         <v-col class="py-0">
-                            <v-checkbox
-                                v-model="webcam.flip_vertical"
-                                class="mt-1"
-                                hide-details
-                                :label="$t('Settings.WebcamsTab.Vertically')" />
+                            <ss-checkbox v-model="webcam.flip_vertical">
+                                {{ $t('Settings.WebcamsTab.Vertically') }}
+                            </ss-checkbox>
                         </v-col>
                     </v-row>
                     <template v-if="nozzleCrosshairAvialable">
@@ -162,44 +124,33 @@
                         </v-row>
                         <v-row class="mt-0">
                             <v-col class="py-0">
-                                <v-checkbox
-                                    v-model="nozzleCrosshair"
-                                    class="mt-1"
-                                    hide-details
-                                    :label="$t('Settings.WebcamsTab.Enable')" />
+                                <ss-checkbox v-model="nozzleCrosshair">
+                                    {{ $t('Settings.WebcamsTab.Enable') }}
+                                </ss-checkbox>
                             </v-col>
                             <v-col v-if="nozzleCrosshair" class="py-0">
-                                <v-menu bottom left offset-y :close-on-content-click="false">
-                                    <template #activator="{ on, attrs }">
-                                        <v-btn
-                                            v-bind="attrs"
-                                            :color="nozzleCrosshairColor"
-                                            class="minwidth-0 px-5"
-                                            small
-                                            v-on="on" />
-                                    </template>
-                                    <v-color-picker
+                                <span class="wf__color">
+                                    <settings-color-field
                                         :value="nozzleCrosshairColor"
-                                        hide-mode-switch
-                                        mode="rgba"
-                                        @update:color="updateLogoColor" />
-                                </v-menu>
-                                <div class="v-label v-label--active text-subtitle-1 d-inline-block ml-2 mt-2">
-                                    {{ $t('Settings.WebcamsTab.Color') }}
-                                </div>
+                                        :label="$t('Settings.WebcamsTab.Color')"
+                                        @input="updateLogoColor" />
+                                    <span>{{ $t('Settings.WebcamsTab.Color') }}</span>
+                                </span>
                             </v-col>
                         </v-row>
                         <v-row v-if="nozzleCrosshair">
                             <v-col>
-                                <v-slider
-                                    v-model="nozzleCrosshairSize"
-                                    :max="1"
-                                    :min="0.01"
-                                    :step="0.01"
-                                    thumb-label
-                                    thumb-size="24"
-                                    hide-details
-                                    :label="$t('Settings.WebcamsTab.Size')" />
+                                <div class="wf__size">
+                                    <span>{{ $t('Settings.WebcamsTab.Size') }}</span>
+                                    <ss-slider
+                                        v-model="nozzleCrosshairSize"
+                                        :max="1"
+                                        :min="0.01"
+                                        :step="0.01"
+                                        :label="$t('Settings.WebcamsTab.Size')"
+                                        class="wf__slider" />
+                                    <span class="wf__val">{{ Math.round(nozzleCrosshairSize * 100) }} %</span>
+                                </div>
                             </v-col>
                         </v-row>
                     </template>
@@ -208,11 +159,11 @@
                     <webcam-wrapper v-if="showPreviewWebcam" :webcam="previewWebcam" page="settings" />
                 </v-col>
             </v-row>
-        </v-card-text>
-        <v-card-actions class="d-flex justify-end">
-            <v-btn text @click="closeForm">{{ $t('Buttons.Cancel') }}</v-btn>
-            <v-btn color="primary" text type="submit" :disabled="!valid">{{ actionButtonText }}</v-btn>
-        </v-card-actions>
+        </div>
+        <div class="set-actions d-flex justify-end">
+            <ss-button variant="ghost" @click="closeForm">{{ $t('Buttons.Cancel') }}</ss-button>
+            <ss-button variant="primary" type="submit" :disabled="!valid">{{ actionButtonText }}</ss-button>
+        </div>
     </v-form>
 </template>
 
@@ -220,19 +171,20 @@
 import { Component, Mixins, Prop, Watch } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import SettingsRow from '@/components/settings/SettingsRow.vue'
-import { mdiDelete, mdiPencil, mdiMenuDown } from '@mdi/js'
+import SettingsColorField from '@/components/settings/SettingsColorField.vue'
+import { ChevronDown, Pencil, Trash2 } from 'lucide'
+
 import WebcamMixin from '@/components/mixins/webcam'
 import { GuiWebcamStateWebcam } from '@/store/gui/webcams/types'
 
 @Component({
     components: {
+        SettingsColorField,
         SettingsRow,
     },
 })
 export default class WebcamForm extends Mixins(BaseMixin, WebcamMixin) {
-    mdiPencil = mdiPencil
-    mdiDelete = mdiDelete
-    mdiMenuDown = mdiMenuDown
+    icons = { ChevronDown, Pencil, Trash2 }
 
     @Prop({ type: Object, required: true }) private webcam!: GuiWebcamStateWebcam
     @Prop({ type: String, default: 'create' }) readonly type!: 'create' | 'edit'
@@ -322,6 +274,15 @@ export default class WebcamForm extends Mixins(BaseMixin, WebcamMixin) {
             { value: 'jmuxer-stream', text: this.$t('Settings.WebcamsTab.JMuxerStream') },
             { value: 'webrtc-janus', text: this.$t('Settings.WebcamsTab.WebrtcJanus') },
         ]
+    }
+
+    get iconMenuItems() {
+        return this.iconItems.map((icon: { value: string; text: string }) => ({
+            label: String(icon.text),
+            icon: this.convertWebcamIcon(icon.value),
+            selected: this.webcam.icon === icon.value,
+            action: () => (this.webcam.icon = icon.value),
+        }))
     }
 
     get iconItems() {
@@ -547,5 +508,28 @@ export default class WebcamForm extends Mixins(BaseMixin, WebcamMixin) {
 
 ._webcam-settings-name-field ::v-deep .v-text-field__details {
     margin-bottom: -12px !important;
+}
+.wf__color {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--ss-text);
+    font-size: 13px;
+}
+.wf__size {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--ss-text);
+    font-size: 13px;
+}
+.wf__slider {
+    flex: 1;
+}
+.wf__val {
+    min-width: 5ch;
+    color: var(--ss-text-strong);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
 }
 </style>
