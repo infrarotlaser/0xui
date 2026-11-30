@@ -1,54 +1,41 @@
 <template>
-    <v-dialog v-model="showDialog" :max-width="600" persistent @keydown.esc="closeDialog">
-        <panel
-            :title="$t('History.JobDetails').toString()"
-            :icon="mdiUpdate"
-            card-class="history-detail-dialog"
-            :margin-bottom="false">
-            <template #buttons>
-                <v-btn icon tile @click="closeDialog">
-                    <v-icon>{{ mdiCloseThick }}</v-icon>
-                </v-btn>
-            </template>
-            <v-card-text class="pa-0">
-                <overlay-scrollbars style="height: 350px" class="px-6">
-                    <template v-for="(entry, index) in entries">
-                        <v-divider v-if="index > 0" :key="'history_detail_entry_divider_' + index" class="my-3" />
-                        <v-row :key="'history_detail_entry_' + index">
-                            <v-col>{{ entry.name }}</v-col>
-                            <v-col class="text-right">{{ entry.value }}</v-col>
-                        </v-row>
-                    </template>
-                </overlay-scrollbars>
-            </v-card-text>
-        </panel>
-    </v-dialog>
+    <ss-dialog
+        v-model="showDialog"
+        :title="$t('History.JobDetails').toString()"
+        :width="560"
+        card-class="history-detail-dialog">
+        <template #icon><ss-icon :icon="icons.FileClock" :size="18" class="hdd__icon" /></template>
+        <dl class="hdd">
+            <div v-for="(entry, index) in entries" :key="'history_detail_entry_' + index" class="hdd__row">
+                <dt>{{ entry.name }}</dt>
+                <dd>{{ entry.value }}</dd>
+            </div>
+        </dl>
+    </ss-dialog>
 </template>
 
 <script lang="ts">
+/**
+ * Everything Moonraker knows about one print job (Mainsail
+ * HistoryListPanelDetailsDialog): file, status, times, filament, first
+ * layer, slicer and the history fields of [sensor] sections.
+ */
 import { Component, Mixins, Prop, VModel } from 'vue-property-decorator'
+import { FileClock } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
-import SettingsRow from '@/components/settings/SettingsRow.vue'
-import Panel from '@/components/ui/Panel.vue'
 import { ServerHistoryStateJob } from '@/store/server/history/types'
-import { mdiCloseThick, mdiUpdate } from '@mdi/js'
 import { formatFilesize, formatPrintTime } from '@/plugins/helpers'
+import SsDialog from '@/components/ss/SsDialog.vue'
+import SsIcon from '@/components/ss/SsIcon.vue'
 
-@Component({
-    components: {
-        Panel,
-        SettingsRow,
-    },
-})
+@Component({ components: { SsDialog, SsIcon } })
 export default class HistoryListPanelDetailsDialog extends Mixins(BaseMixin) {
-    mdiCloseThick = mdiCloseThick
-    mdiUpdate = mdiUpdate
+    @VModel({ type: Boolean }) showDialog!: boolean
+    @Prop({ type: Object, required: true }) declare readonly job: ServerHistoryStateJob
 
+    icons = { FileClock }
     formatFilesize = formatFilesize
     formatPrintTime = formatPrintTime
-
-    @VModel({ type: Boolean }) showDialog!: boolean
-    @Prop({ type: Object, required: true }) readonly job!: ServerHistoryStateJob
 
     get entries() {
         const entries: { name: string; value: string | null; exists: boolean }[] = [
@@ -111,8 +98,9 @@ export default class HistoryListPanelDetailsDialog extends Mixins(BaseMixin) {
             },
             {
                 name: this.$t('History.FilamentUsed').toString(),
-                value: `${Math.round(this.job.metadata?.filament_used ?? 0)} mm`,
-                exists: this.job.metadata && 'filament_used' in this.job.metadata,
+                // upstream read metadata.filament_used, which file metadata doesn't have
+                value: `${Math.round(this.job.filament_used ?? 0)} mm`,
+                exists: (this.job.filament_used ?? 0) > 0,
             },
             {
                 name: this.$t('History.FirstLayerExtTemp').toString(),
@@ -153,7 +141,7 @@ export default class HistoryListPanelDetailsDialog extends Mixins(BaseMixin) {
 
         if ('auxiliary_data' in this.job) {
             this.job.auxiliary_data?.forEach((data) => {
-                let value = data.value.toString()
+                let value = data.value?.toString() ?? ''
                 if (!Array.isArray(data.value)) {
                     value = `${Math.round(data.value * 1000) / 1000} ${data.units}`
                 }
@@ -170,18 +158,42 @@ export default class HistoryListPanelDetailsDialog extends Mixins(BaseMixin) {
         return entries.filter((entry) => entry.exists)
     }
 
-    closeDialog() {
+    closeDialog(): void {
         this.showDialog = false
     }
 }
 </script>
 
 <style scoped>
-::v-deep .os-content .row:first-child {
-    margin-top: 1em !important;
+.hdd {
+    display: grid;
+    max-height: min(60vh, 460px);
+    margin: 0;
+    overflow-y: auto;
+    font-family: var(--ss-font);
 }
-
-::v-deep .os-content .row:last-child {
-    margin-bottom: 1em !important;
+.hdd__row {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--ss-line-faint);
+    font-size: 13px;
+}
+.hdd__row:last-child {
+    border-bottom: 0;
+}
+.hdd__row dt {
+    color: var(--ss-text);
+}
+.hdd__row dd {
+    margin: 0;
+    color: var(--ss-text-strong);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+.hdd__icon {
+    color: var(--ss-icon);
 }
 </style>

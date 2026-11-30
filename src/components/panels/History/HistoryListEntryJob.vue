@@ -2,114 +2,48 @@
     <tr
         :key="item.job_id"
         v-longpress:600="showContextMenu"
-        :class="cssClasses"
+        class="hj"
+        :data-missing="item.exists ? null : ''"
         @contextmenu="showContextMenu($event)"
         @click="detailsDialogBool = true">
-        <td class="pr-0">
-            <v-simple-checkbox v-ripple :value="isSelected" class="pa-0 mr-0" @click.stop="select(!isSelected)" />
+        <td class="ss-dt__sel hj__sel" @click.stop>
+            <ss-checkbox :value="isSelected" :label="item.filename" @input="select($event)" />
         </td>
-        <td class="px-0 text-center" style="width: 32px">
-            <template v-if="!item.exists">
-                <v-icon class="text--disabled">{{ mdiFileCancel }}</v-icon>
-            </template>
-            <template v-else-if="smallThumbnail && bigThumbnail">
-                <v-tooltip top>
-                    <template #activator="{ on, attrs }">
-                        <vue-load-image>
-                            <img
-                                slot="image"
-                                :alt="item.filename"
-                                :src="smallThumbnail"
-                                width="32"
-                                height="32"
-                                v-bind="attrs"
-                                v-on="on" />
-                            <div slot="preloader">
-                                <v-progress-circular indeterminate color="primary" />
-                            </div>
-                            <div slot="error">
-                                <v-icon>{{ mdiFile }}</v-icon>
-                            </div>
-                        </vue-load-image>
-                    </template>
-                    <span><img :alt="item.filename" :src="bigThumbnail" width="250" /></span>
-                </v-tooltip>
-            </template>
-            <template v-else-if="smallThumbnail">
-                <vue-load-image>
-                    <img slot="image" :alt="item.filename" :src="smallThumbnail" width="32" height="32" />
-                    <div slot="preloader">
-                        <v-progress-circular indeterminate color="primary" />
-                    </div>
-                    <div slot="error">
-                        <v-icon>{{ mdiFile }}</v-icon>
-                    </div>
-                </vue-load-image>
-            </template>
-            <template v-else>
-                <v-icon>{{ mdiFile }}</v-icon>
-            </template>
+        <td class="hj__thumb">
+            <span v-if="!item.exists" class="hj__icon" :title="$t('Ss.History.FileMissing')">
+                <ss-icon :icon="icons.FileX2" :size="18" />
+            </span>
+            <ss-file-thumb v-else :small="smallThumbnail" :big="bigThumbnail" :alt="item.filename" />
         </td>
-        <td>{{ item.filename }}</td>
-        <td class="text-right text-no-wrap">
-            <template v-if="'note' in item && item.note">
-                <v-tooltip top>
-                    <template #activator="{ on, attrs }">
-                        <v-icon small class="mr-2" v-bind="attrs" v-on="on">
-                            {{ mdiNoteTextOutline }}
-                        </v-icon>
-                    </template>
-                    <span v-html="item.note.replaceAll('\n', '<br />')" />
-                </v-tooltip>
-            </template>
-            <v-tooltip top>
+        <td class="hj__name">{{ item.filename }}</td>
+        <td class="hj__status">
+            <ss-tooltip v-if="'note' in item && item.note" :max-width="320">
                 <template #activator="{ on, attrs }">
-                    <span v-bind="attrs" v-on="on">
-                        <v-icon small :color="statusColor" :disabled="!item.exists">
-                            {{ statusIcon }}
-                        </v-icon>
+                    <span class="hj__note" tabindex="0" v-bind="attrs" v-on="on">
+                        <ss-icon :icon="icons.StickyNote" :size="15" />
                     </span>
                 </template>
-                <span>{{ statusName }}</span>
-            </v-tooltip>
+                <span class="hj__notetext">{{ item.note }}</span>
+            </ss-tooltip>
+            <ss-tooltip :text="statusName">
+                <template #activator="{ on, attrs }">
+                    <span class="hj__state" :data-tone="status.tone" tabindex="0" v-bind="attrs" v-on="on">
+                        <ss-icon :icon="status.icon" :size="16" />
+                    </span>
+                </template>
+            </ss-tooltip>
         </td>
-        <td v-for="col in tableFields" :key="col.value" class="text-no-wrap" v-html="outputValue(col, item)" />
-        <!-- Context menu -->
-        <v-menu v-model="contextMenuBool" :position-x="contextMenuX" :position-y="contextMenuY" absolute offset-y>
-            <v-list>
-                <v-list-item @click="detailsDialogBool = true">
-                    <v-icon class="mr-1">{{ mdiTextBoxSearch }}</v-icon>
-                    {{ $t('History.Details') }}
-                </v-list-item>
-                <v-list-item v-if="item.note" @click="editNote">
-                    <v-icon class="mr-1">{{ mdiNoteEditOutline }}</v-icon>
-                    {{ $t('History.EditNote') }}
-                </v-list-item>
-                <v-list-item v-else @click="createNote">
-                    <v-icon class="mr-1">{{ mdiNotePlusOutline }}</v-icon>
-                    {{ $t('History.AddNote') }}
-                </v-list-item>
-                <v-list-item
-                    v-if="item.exists && file"
-                    :disabled="printerIsPrinting || !klipperReadyForGui"
-                    @click="startPrintDialogBool = true">
-                    <v-icon class="mr-1">{{ mdiPrinter }}</v-icon>
-                    {{ $t('History.Reprint') }}
-                </v-list-item>
-                <v-list-item v-if="item.exists && isJobQueueAvailable" @click="addToQueue">
-                    <v-icon class="mr-1">{{ mdiPlaylistPlus }}</v-icon>
-                    {{ $t('Files.AddToQueue') }}
-                </v-list-item>
-                <v-list-item v-if="item.exists && isJobQueueAvailable" @click="addBatchToQueueDialogBool = true">
-                    <v-icon class="mr-1">{{ mdiPlaylistPlus }}</v-icon>
-                    {{ $t('Files.AddBatchToQueue') }}
-                </v-list-item>
-                <v-list-item class="red--text" @click="deleteJob">
-                    <v-icon class="mr-1" color="error">{{ mdiDelete }}</v-icon>
-                    {{ $t('Buttons.Delete') }}
-                </v-list-item>
-            </v-list>
-        </v-menu>
+        <td v-for="col in tableFields" :key="col.value" class="hj__cell">
+            <template v-if="col.value === 'slicer'">
+                <span class="hj__slicer">{{ outputValue(col, item) }}</span>
+                <small v-if="item.metadata && item.metadata.slicer_version" class="hj__sub">
+                    {{ item.metadata.slicer_version }}
+                </small>
+            </template>
+            <template v-else>{{ outputValue(col, item) }}</template>
+        </td>
+
+        <ss-menu v-model="contextMenuBool" :items="menuItems" :position="contextMenuPos" :label="item.filename" />
         <history-list-panel-details-dialog v-model="detailsDialogBool" :job="item" />
         <history-list-panel-note-dialog v-model="noteDialogBool" :type="noteDialogType" :job="item" />
         <add-batch-to-queue-dialog v-model="addBatchToQueueDialogBool" :show-toast="true" :filename="item.filename" />
@@ -120,76 +54,63 @@
             :current-path="currentPath" />
     </tr>
 </template>
+
 <script lang="ts">
+/**
+ * One print job row of the history list (Mainsail HistoryListEntryJob):
+ * thumbnail, file name, note and result, then the visible columns. Click
+ * opens the details; right-click or long-press opens details, note,
+ * reprint, add to queue, batch and delete. Text is rendered as text (upstream
+ * used v-html for the note and values).
+ */
 import { Component, Mixins, Prop } from 'vue-property-decorator'
+import { FileX2, ListPlus, NotebookPen, Printer, StickyNote, TextSearch, Trash2 } from 'lucide'
 import type { LongpressEvent } from '@/directives/longpress'
-import HistoryListPanelDetailsDialog from '@/components/dialogs/HistoryListPanelDetailsDialog.vue'
-import Panel from '@/components/ui/Panel.vue'
 import BaseMixin from '@/components/mixins/base'
-import StartPrintDialog from '@/components/dialogs/StartPrintDialog.vue'
 import { FileStateFileThumbnail, FileStateGcodefile } from '@/store/files/types'
-import { ServerHistoryStateJob } from '@/store/server/history/types'
-import { thumbnailBigMin, thumbnailSmallMax, thumbnailSmallMin } from '@/store/variables'
-import {
-    mdiCloseThick,
-    mdiDelete,
-    mdiFile,
-    mdiFileCancel,
-    mdiNoteEditOutline,
-    mdiNotePlusOutline,
-    mdiNoteTextOutline,
-    mdiPlaylistPlus,
-    mdiPrinter,
-    mdiTextBoxSearch,
-} from '@mdi/js'
+import { HistoryListPanelCol, ServerHistoryStateJob } from '@/store/server/history/types'
+import { thumbnailBigMin } from '@/store/variables'
+import { escapePath, formatFilesize, formatPrintTime } from '@/plugins/helpers'
 import { CLOSE_CONTEXT_MENU, EventBus } from '@/plugins/eventBus'
-import {
-    convertPrintStatusIcon,
-    convertPrintStatusIconColor,
-    escapePath,
-    formatFilesize,
-    formatPrintTime,
-} from '@/plugins/helpers'
-import { HistoryListPanelCol } from '@/store/server/history/types'
-import HistoryListPanelNoteDialog from '@/components/dialogs/HistoryListPanelNoteDialog.vue'
+import { isSmallThumbnail, printStatusIcon } from '@/components/panels/Status/listHelpers'
 import AddBatchToQueueDialog from '@/components/dialogs/AddBatchToQueueDialog.vue'
+import HistoryListPanelDetailsDialog from '@/components/dialogs/HistoryListPanelDetailsDialog.vue'
+import HistoryListPanelNoteDialog from '@/components/dialogs/HistoryListPanelNoteDialog.vue'
+import StartPrintDialog from '@/components/dialogs/StartPrintDialog.vue'
+import SsCheckbox from '@/components/ss/SsCheckbox.vue'
+import SsFileThumb from '@/components/ss/SsFileThumb.vue'
+import SsIcon from '@/components/ss/SsIcon.vue'
+import SsMenu, { SsMenuItem } from '@/components/ss/SsMenu.vue'
+import SsTooltip from '@/components/ss/SsTooltip.vue'
+import type { SsContextPoint } from '@/components/ss/SsListRow.vue'
 
 @Component({
     components: {
         AddBatchToQueueDialog,
-        HistoryListPanelNoteDialog,
         HistoryListPanelDetailsDialog,
-        Panel,
+        HistoryListPanelNoteDialog,
+        SsCheckbox,
+        SsFileThumb,
+        SsIcon,
+        SsMenu,
+        SsTooltip,
         StartPrintDialog,
     },
 })
-export default class HistoryListPanel extends Mixins(BaseMixin) {
-    mdiCloseThick = mdiCloseThick
-    mdiDelete = mdiDelete
-    mdiFile = mdiFile
-    mdiFileCancel = mdiFileCancel
-    mdiNoteEditOutline = mdiNoteEditOutline
-    mdiNotePlusOutline = mdiNotePlusOutline
-    mdiNoteTextOutline = mdiNoteTextOutline
-    mdiPrinter = mdiPrinter
-    mdiTextBoxSearch = mdiTextBoxSearch
-    mdiPlaylistPlus = mdiPlaylistPlus
+export default class HistoryListEntryJob extends Mixins(BaseMixin) {
+    @Prop({ type: Object, required: true }) declare readonly item: ServerHistoryStateJob
+    @Prop({ type: Array, required: true }) declare readonly tableFields: HistoryListPanelCol[]
+    @Prop({ type: Boolean, required: true }) declare readonly isSelected: boolean
+
+    icons = { FileX2, StickyNote }
 
     detailsDialogBool = false
-
     contextMenuBool = false
-    contextMenuX = 0
-    contextMenuY = 0
-
+    contextMenuPos: SsContextPoint = { x: 0, y: 0 }
     noteDialogBool = false
     noteDialogType: 'create' | 'edit' = 'create'
-
     addBatchToQueueDialogBool = false
     startPrintDialogBool = false
-
-    @Prop({ type: Object, required: true }) readonly item!: ServerHistoryStateJob
-    @Prop({ type: Array, required: true }) readonly tableFields!: HistoryListPanelCol[]
-    @Prop({ type: Boolean, required: true }) readonly isSelected!: boolean
 
     get file(): FileStateGcodefile | undefined {
         return this.$store.getters['files/getFile']('gcodes/' + this.item.filename) ?? undefined
@@ -200,89 +121,102 @@ export default class HistoryListPanel extends Mixins(BaseMixin) {
         return lastSlash > 0 ? '/' + this.item.filename.slice(0, lastSlash) : ''
     }
 
-    get smallThumbnail() {
-        if ((this.item.metadata?.thumbnails?.length ?? 0) < 1) return false
-
-        const thumbnail = this.item.metadata?.thumbnails?.find(
-            (thumb) =>
-                thumb.width >= thumbnailSmallMin &&
-                thumb.width <= thumbnailSmallMax &&
-                thumb.height >= thumbnailSmallMin &&
-                thumb.height <= thumbnailSmallMax
-        )
-
-        return thumbnail ? this.createThumbnailUrl(thumbnail) : false
+    get smallThumbnail(): string | null {
+        const thumb = this.item.metadata?.thumbnails?.find(isSmallThumbnail)
+        return thumb ? this.createThumbnailUrl(thumb) : null
     }
 
-    get bigThumbnail() {
-        if ((this.item.metadata?.thumbnails?.length ?? 0) < 1) return false
-
-        const thumbnail = this.item.metadata?.thumbnails?.find((thumb) => thumb.width >= thumbnailBigMin)
-
-        return thumbnail ? this.createThumbnailUrl(thumbnail) : false
+    get bigThumbnail(): string | null {
+        const thumb = this.item.metadata?.thumbnails?.find((t) => t.width >= thumbnailBigMin)
+        return thumb ? this.createThumbnailUrl(thumb) : null
     }
 
-    get statusIcon() {
-        return convertPrintStatusIcon(this.item.status)
+    get status() {
+        return printStatusIcon(this.item.status)
     }
 
-    get statusColor() {
-        return convertPrintStatusIconColor(this.item.status)
+    get statusName(): string {
+        if (!this.$te(`History.StatusValues.${this.item.status}`, 'en')) return this.item.status.replace(/_/g, ' ')
+        return this.$t(`History.StatusValues.${this.item.status}`).toString()
     }
 
-    get statusName() {
-        // check if translation exists
-        if (!this.$t(`History.StatusValues.${this.item.status}`, 'en')) return this.item.status.replace(/_/g, ' ')
-
-        return this.$t(`History.StatusValues.${this.item.status}`)
-    }
-
-    get cssClasses() {
-        const output = ['file-list-cursor', 'user-select-none']
-
-        if (!this.item.exists) output.push('text--disabled')
-
-        return output
-    }
-
-    get isJobQueueAvailable() {
+    get isJobQueueAvailable(): boolean {
         return this.moonrakerComponents.includes('job_queue')
     }
 
-    select(newVal: boolean) {
+    get menuItems(): SsMenuItem[] {
+        const items: SsMenuItem[] = [
+            {
+                label: this.$t('History.Details').toString(),
+                icon: TextSearch,
+                action: () => (this.detailsDialogBool = true),
+            },
+            this.item.note
+                ? { label: this.$t('History.EditNote').toString(), icon: NotebookPen, action: this.editNote }
+                : { label: this.$t('History.AddNote').toString(), icon: StickyNote, action: this.createNote },
+        ]
+        if (this.item.exists && this.file)
+            items.push({
+                label: this.$t('History.Reprint').toString(),
+                icon: Printer,
+                disabled: this.printerIsPrinting || !this.klipperReadyForGui,
+                action: () => (this.startPrintDialogBool = true),
+            })
+        if (this.item.exists && this.isJobQueueAvailable)
+            items.push(
+                { label: this.$t('Files.AddToQueue').toString(), icon: ListPlus, action: this.addToQueue },
+                {
+                    label: this.$t('Files.AddBatchToQueue').toString(),
+                    icon: ListPlus,
+                    action: () => (this.addBatchToQueueDialogBool = true),
+                }
+            )
+        items.push(
+            { divider: true },
+            { label: this.$t('Buttons.Delete').toString(), icon: Trash2, tone: 'danger', action: this.deleteJob }
+        )
+        return items
+    }
+
+    mounted(): void {
+        EventBus.$on(CLOSE_CONTEXT_MENU, this.closeContextMenu)
+    }
+
+    beforeDestroy(): void {
+        EventBus.$off(CLOSE_CONTEXT_MENU, this.closeContextMenu)
+    }
+
+    select(newVal: boolean): void {
         this.$emit('select', newVal)
     }
 
-    showContextMenu(e: MouseEvent | LongpressEvent) {
+    showContextMenu(e: MouseEvent | LongpressEvent): void {
         e?.preventDefault()
         EventBus.$emit(CLOSE_CONTEXT_MENU)
-
-        this.contextMenuX = e?.clientX || e?.pageX || window.screenX / 2
-        this.contextMenuY = e?.clientY || e?.pageY || window.screenY / 2
-
+        this.contextMenuPos = { x: e?.clientX || e?.pageX || 0, y: e?.clientY || e?.pageY || 0 }
         this.contextMenuBool = true
     }
 
-    closeContextMenu() {
+    closeContextMenu(): void {
         this.contextMenuBool = false
     }
 
-    createNote() {
+    createNote(): void {
         this.noteDialogType = 'create'
         this.noteDialogBool = true
     }
 
-    editNote() {
+    editNote(): void {
         this.noteDialogType = 'edit'
         this.noteDialogBool = true
     }
 
-    addToQueue() {
+    addToQueue(): void {
         this.$store.dispatch('server/jobQueue/addToQueue', [this.item.filename])
         this.$toast.info(this.$t('History.AddToQueueSuccessful', { filename: this.item.filename }).toString())
     }
 
-    deleteJob() {
+    deleteJob(): void {
         this.$socket.emit(
             'server.history.delete_job',
             { uid: this.item.job_id },
@@ -290,13 +224,13 @@ export default class HistoryListPanel extends Mixins(BaseMixin) {
         )
     }
 
-    outputValue(col: HistoryListPanelCol, item: ServerHistoryStateJob) {
+    outputValue(col: HistoryListPanelCol, item: ServerHistoryStateJob): string {
         const key = col.value
         let value: string | number | null = null
         if (key in item) {
             const raw = item[key as keyof ServerHistoryStateJob]
             if (typeof raw === 'string' || typeof raw === 'number') value = raw
-        } else if (key in item.metadata) {
+        } else if (key in (item.metadata ?? {})) {
             const raw = item.metadata[key]
             if (typeof raw === 'string' || typeof raw === 'number') value = raw
         }
@@ -308,51 +242,34 @@ export default class HistoryListPanel extends Mixins(BaseMixin) {
         }
 
         if (value === null) return '--'
-
-        if (key === 'slicer') return `${value}<br />${item.metadata.slicer_version}`
-
         if (typeof value !== 'number') return value
 
         switch (col.outputType) {
             case 'filesize':
                 return formatFilesize(value)
-
             case 'date':
                 return this.formatDateTime(value * 1000)
-
             case 'time':
                 return formatPrintTime(value, false)
-
             case 'temp':
                 return value.toFixed() + ' °C'
-
             case 'length':
                 if (value > 1000) return (value / 1000).toFixed(2) + ' m'
-
                 return value.toFixed(2) + ' mm'
-
             default:
-                return value
+                return String(value)
         }
     }
 
-    createThumbnailUrl(thumbnail: FileStateFileThumbnail) {
-        let relative_url = ''
-        if (this.item.filename.lastIndexOf('/') !== -1) {
-            relative_url = this.item.filename.substring(0, this.item.filename.lastIndexOf('/') + 1)
-        }
+    createThumbnailUrl(thumbnail: FileStateFileThumbnail): string {
+        const slash = this.item.filename.lastIndexOf('/')
+        const relativeUrl = slash !== -1 ? this.item.filename.substring(0, slash + 1) : ''
 
-        return `${this.apiUrl}/server/files/gcodes/${escapePath(relative_url + thumbnail.relative_path)}?timestamp=${
+        return `${this.apiUrl}/server/files/gcodes/${escapePath(relativeUrl + thumbnail.relative_path)}?timestamp=${
             this.item.metadata.modified
         }`
     }
-
-    mounted() {
-        EventBus.$on(CLOSE_CONTEXT_MENU, this.closeContextMenu)
-    }
-
-    beforeDestroy() {
-        EventBus.$off(CLOSE_CONTEXT_MENU, this.closeContextMenu)
-    }
 }
 </script>
+
+<style scoped src="@/components/panels/History/historyRows.css"></style>

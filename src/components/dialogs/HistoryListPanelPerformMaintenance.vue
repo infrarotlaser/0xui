@@ -1,77 +1,76 @@
 <template>
-    <v-dialog v-model="showDialog" :max-width="400" persistent @keydown.esc="closeDialog">
-        <panel
-            :title="$t('History.PerformMaintenance')"
-            :icon="mdiNotebook"
-            card-class="history-perform-maintenance-dialog"
-            :margin-bottom="false">
-            <template #buttons>
-                <v-btn icon tile @click="closeDialog">
-                    <v-icon>{{ mdiCloseThick }}</v-icon>
-                </v-btn>
-            </template>
-            <v-card-text class="pb-0">
-                <v-row>
-                    <v-col>
-                        <v-textarea v-model="note" outlined hide-details="auto" :label="$t('History.AddANote')" />
-                    </v-col>
-                </v-row>
-            </v-card-text>
-            <v-card-actions>
-                <v-spacer />
-                <v-btn text @click="closeDialog">{{ $t('Buttons.Cancel') }}</v-btn>
-                <v-btn v-if="showPerformButton" text color="primary" @click="perform">{{ performButtonText }}</v-btn>
-            </v-card-actions>
-        </panel>
-    </v-dialog>
+    <ss-dialog
+        v-model="showDialog"
+        :title="$t('History.PerformMaintenance')"
+        :width="420"
+        persistent
+        card-class="history-perform-maintenance-dialog">
+        <template #icon><ss-icon :icon="icons.BookCheck" :size="18" class="hmd__icon" /></template>
+        <history-textarea ref="note" v-model="note" :label="$t('History.AddANote')" />
+        <template #actions>
+            <ss-button variant="ghost" @click="closeDialog">{{ $t('Buttons.Cancel') }}</ss-button>
+            <ss-button v-if="showPerformButton" variant="primary" :icon="icons.Check" @click="perform">
+                {{ performButtonText }}
+            </ss-button>
+        </template>
+    </ss-dialog>
 </template>
 
 <script lang="ts">
+/**
+ * Mark a maintenance entry as performed with an optional note (Mainsail
+ * HistoryListPanelPerformMaintenance); a repeating entry is rescheduled by
+ * gui/maintenance/perform. Unlike upstream it also closes itself.
+ */
 import { Component, Mixins, Prop, VModel, Watch } from 'vue-property-decorator'
+import { BookCheck, Check } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
-import Panel from '@/components/ui/Panel.vue'
-import { mdiCloseThick, mdiNotebook } from '@mdi/js'
 import { GuiMaintenanceStateEntry } from '@/store/gui/maintenance/types'
-import HistoryListPanelDetailMaintenanceHistoryEntry from '@/components/dialogs/HistoryListPanelDetailMaintenanceHistoryEntry.vue'
+import SsButton from '@/components/ss/SsButton.vue'
+import SsDialog from '@/components/ss/SsDialog.vue'
+import SsIcon from '@/components/ss/SsIcon.vue'
+import HistoryTextarea from '@/components/panels/History/HistoryTextarea.vue'
 
-@Component({
-    components: { Panel, HistoryListPanelDetailMaintenanceHistoryEntry },
-})
+@Component({ components: { HistoryTextarea, SsButton, SsDialog, SsIcon } })
 export default class HistoryListPanelPerformMaintenance extends Mixins(BaseMixin) {
-    mdiCloseThick = mdiCloseThick
-    mdiNotebook = mdiNotebook
-
     @VModel({ type: Boolean }) showDialog!: boolean
-    @Prop({ type: Object, default: false }) readonly item!: GuiMaintenanceStateEntry
+    @Prop({ type: Object, required: true }) declare readonly item: GuiMaintenanceStateEntry
 
-    note: string = ''
+    icons = { BookCheck, Check }
 
-    get showPerformButton() {
+    note = ''
+
+    get showPerformButton(): boolean {
         if (this.item.end_time) return false
-
-        return this.item.reminder?.type ?? false
+        return !!this.item.reminder?.type
     }
 
-    get performButtonText() {
-        if (this.item.reminder?.type === 'repeat') return this.$t('History.PerformedAndReschedule')
-
-        return this.$t('History.Performed')
-    }
-
-    closeDialog() {
-        this.showDialog = false
-    }
-
-    perform() {
-        this.$store.dispatch('gui/maintenance/perform', { id: this.item.id, note: this.note })
-        this.$emit('close-details-dialog')
+    get performButtonText(): string {
+        if (this.item.reminder?.type === 'repeat') return this.$t('History.PerformedAndReschedule').toString()
+        return this.$t('History.Performed').toString()
     }
 
     @Watch('showDialog')
-    onShowDialogChanged(newVal: boolean) {
+    onShowDialogChanged(newVal: boolean): void {
         if (!newVal) return
-
         this.note = ''
+        window.setTimeout(() => (this.$refs.note as HistoryTextarea | undefined)?.focus(), 60)
+    }
+
+    closeDialog(): void {
+        this.showDialog = false
+    }
+
+    perform(): void {
+        this.$store.dispatch('gui/maintenance/perform', { id: this.item.id, note: this.note })
+        this.closeDialog()
+        this.$emit('close-details-dialog')
     }
 }
 </script>
+
+<style scoped>
+.hmd__icon {
+    color: var(--ss-icon);
+}
+</style>

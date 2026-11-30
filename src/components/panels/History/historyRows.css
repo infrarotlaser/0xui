@@ -1,0 +1,93 @@
+/* Shared by the history list rows (jobs and maintenance) */
+.hj {
+    cursor: pointer;
+    user-select: none;
+    -webkit-touch-callout: none;
+}
+.hj[data-missing] .hj__name,
+.hj[data-missing] .hj__cell {
+    color: var(--ss-text-faint);
+}
+.hj__sel {
+    width: 40px;
+}
+.hj__thumb {
+    width: 44px;
+    padding-right: 0 !important;
+}
+.hj__icon {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--ss-r-sm);
+    background: var(--ss-well);
+    color: var(--ss-icon-faint);
+}
+.hj__icon--maint {
+    color: var(--ss-accent-text);
+}
+.hj__icon--maint[data-done] {
+    color: var(--ss-success-text);
+}
+.hj__name {
+    min-width: 180px;
+    max-width: 420px;
+    overflow: hidden;
+    color: var(--ss-text-strong);
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.hj__status {
+    width: 1%;
+    white-space: nowrap;
+    text-align: right;
+}
+.hj__state,
+.hj__note {
+    display: inline-grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    color: var(--ss-icon);
+    vertical-align: middle;
+}
+.hj__state[data-tone='accent'] {
+    color: var(--ss-accent-text);
+}
+.hj__state[data-tone='success'] {
+    color: var(--ss-success-text);
+}
+.hj__state[data-tone='danger'] {
+    color: var(--ss-danger-text);
+}
+.hj__state[data-tone='warning'] {
+    color: var(--ss-warning-text);
+}
+.hj__state--maint {
+    color: var(--ss-accent-text);
+}
+.hj[data-missing] .hj__state {
+    opacity: 0.45;
+}
+.hj__notetext {
+    white-space: pre-line;
+}
+.hj__cell {
+    color: var(--ss-text);
+    white-space: nowrap;
+}
+.hj__slicer {
+    display: block;
+}
+.hj__sub {
+    display: block;
+    color: var(--ss-text-faint);
+    font-size: 11px;
+}
+.hj__rem {
+    display: grid;
+    gap: 3px;
+    font-variant-numeric: tabular-nums;
+}

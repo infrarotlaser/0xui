@@ -14,40 +14,49 @@ import BaseMixin from '../mixins/base'
 import type { ECharts } from 'echarts/core'
 import type { ECBasicOption } from 'echarts/types/dist/shared.d'
 import type { EChartRef } from '@/types/echarts'
-import ThemeMixin from '../mixins/theme'
+import { ChartTokens, readChartTokens } from '@/components/panels/History/historyHelpers'
 import { ServerHistoryStateJob } from '@/store/server/history/types'
 import HistoryMixin from '@/components/mixins/history'
 
+/**
+ * Completed prints of the last 14 days by duration bucket (Mainsail
+ * HistoryPrinttimeAvg), of the selected jobs when there are some. Jobs with
+ * no print time are left out (upstream counted them as 2-6 h).
+ */
 @Component
-export default class HistoryPrinttimeAvg extends Mixins(BaseMixin, HistoryMixin, ThemeMixin) {
+export default class HistoryPrinttimeAvg extends Mixins(BaseMixin, HistoryMixin) {
     @Ref('historyPrinttimeAvg') readonly historyPrinttimeAvg!: EChartRef | undefined
 
+    tokens: ChartTokens = readChartTokens()
+
+    get axisStyle() {
+        const t = this.tokens
+        return {
+            axisLabel: { color: t.textFaint, fontSize: 10, fontFamily: t.font, margin: 8 },
+            axisLine: { show: false },
+            axisTick: { show: false },
+            splitLine: { lineStyle: { color: t.lineFaint } },
+        }
+    }
+
     get chartOptions(): ECBasicOption {
+        const t = this.tokens
         return {
             animation: false,
-            grid: {
-                top: 25,
-                right: 40,
-                bottom: 30,
-                left: 40,
-            },
+            textStyle: { fontFamily: t.font },
+            grid: { top: 22, right: 8, bottom: 24, left: 36 },
             tooltip: {
                 trigger: 'item',
                 borderWidth: 0,
+                backgroundColor: t.tooltipBg,
+                extraCssText: 'border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);',
+                textStyle: { color: t.textStrong, fontSize: 12, fontFamily: t.font },
             },
             xAxis: {
                 type: 'category',
                 data: ['0-2h', '2-6h', '6-12h', '12-24h', '>24h'],
-                splitLine: {
-                    show: true,
-                    lineStyle: {
-                        color: this.fgColorFaint,
-                    },
-                },
-                axisLabel: {
-                    color: this.fgColorLow,
-                    margin: 10,
-                },
+                ...this.axisStyle,
+                splitLine: { show: false },
             },
             yAxis: {
                 name: this.$t('History.HistoryPrinttimeAVG'),
@@ -55,38 +64,17 @@ export default class HistoryPrinttimeAvg extends Mixins(BaseMixin, HistoryMixin,
                 minInterval: 10,
                 maxInterval: 100,
                 nameLocation: 'end',
-                nameGap: 5,
-                nameTextStyle: {
-                    color: this.fgColorLow,
-                    align: 'left',
-                },
-                splitLine: {
-                    lineStyle: {
-                        color: this.fgColorLow,
-                    },
-                },
-                axisLabel: {
-                    color: this.fgColorLow,
-                    formatter: '{value}',
-                    //rotate: 90,
-                    //showMaxLabel: false,
-                    showMinLabel: true,
-                    margin: 5,
-                },
-                axisLine: {
-                    show: true,
-                    lineStyle: {
-                        color: this.fgColorLow,
-                    },
-                },
+                nameGap: 8,
+                nameTextStyle: { color: t.textFaint, fontSize: 10, align: 'left' },
+                ...this.axisStyle,
             },
             series: [
                 {
                     type: 'bar',
                     data: this.printtimeAvgArray,
-                    itemStyle: {
-                        color: '#BDBDBD',
-                    },
+                    barMaxWidth: 28,
+                    itemStyle: { color: t.accent, borderRadius: [3, 3, 0, 0], opacity: 0.85 },
+                    emphasis: { itemStyle: { opacity: 1 } },
                 },
             ],
         }
@@ -116,7 +104,8 @@ export default class HistoryPrinttimeAvg extends Mixins(BaseMixin, HistoryMixin,
             jobsFiltered.forEach((current) => {
                 const printHours = hours(current.print_duration)
 
-                if (printHours > 0 && printHours <= 2) output[0]++
+                if (printHours <= 0) return
+                if (printHours <= 2) output[0]++
                 else if (printHours <= 6) output[1]++
                 else if (printHours <= 12) output[2]++
                 else if (printHours <= 24) output[3]++

@@ -1,244 +1,92 @@
 <template>
-    <v-dialog v-model="showDialog" :max-width="600" persistent @keydown.esc="closeDialog">
-        <panel
-            :title="$t('History.AddMaintenance')"
-            :icon="mdiNotebookPlus"
-            card-class="history-add-maintenance-dialog"
-            :margin-bottom="false">
-            <template #buttons>
-                <v-btn icon tile @click="closeDialog">
-                    <v-icon>{{ mdiCloseThick }}</v-icon>
-                </v-btn>
-            </template>
-            <v-card-text class="pb-0">
-                <v-row>
-                    <v-col>
-                        <v-text-field
-                            v-model="name"
-                            :rules="nameInputRules"
-                            :label="$t('History.Name')"
-                            hide-details="auto"
-                            outlined
-                            dense />
-                    </v-col>
-                </v-row>
-                <v-row>
-                    <v-col>
-                        <v-textarea v-model="note" outlined hide-details="auto" :label="$t('History.Note')" />
-                    </v-col>
-                </v-row>
-                <v-row>
-                    <v-col>
-                        <settings-row :title="$t('History.Reminder')">
-                            <v-select
-                                v-model="reminder"
-                                :items="reminderItems"
-                                outlined
-                                dense
-                                hide-details
-                                class="mt-0" />
-                        </settings-row>
-                    </v-col>
-                </v-row>
-                <template v-if="reminder">
-                    <v-row>
-                        <v-col>
-                            <settings-row
-                                :icon="mdiAdjust"
-                                :title="$t('History.FilamentBasedReminder')"
-                                :sub-title="$t('History.FilamentBasedReminderDescription')">
-                                <v-checkbox v-model="reminderFilament" hide-details class="mt-0" />
-                                <v-text-field
-                                    v-model.number="reminderFilamentValue"
-                                    hide-details="auto"
-                                    type="number"
-                                    class="mt-0"
-                                    outlined
-                                    dense
-                                    :suffix="$t('History.Meter')" />
-                            </settings-row>
-                        </v-col>
-                    </v-row>
-                    <v-row>
-                        <v-col>
-                            <settings-row
-                                :icon="mdiAlarm"
-                                :title="$t('History.PrinttimeBasedReminder')"
-                                :sub-title="$t('History.PrinttimeBasedReminderDescription')">
-                                <v-checkbox v-model="reminderPrinttime" hide-details class="mt-0" />
-                                <v-text-field
-                                    v-model.number="reminderPrinttimeValue"
-                                    hide-details="auto"
-                                    type="number"
-                                    class="mt-0"
-                                    outlined
-                                    dense
-                                    :suffix="$t('History.Hours')" />
-                            </settings-row>
-                        </v-col>
-                    </v-row>
-                    <v-row>
-                        <v-col>
-                            <settings-row
-                                :icon="mdiCalendar"
-                                :title="$t('History.DateBasedReminder')"
-                                :sub-title="$t('History.DateBasedReminderDescription')">
-                                <v-checkbox v-model="reminderDate" hide-details class="mt-0" />
-                                <v-text-field
-                                    v-model.number="reminderDateValue"
-                                    hide-details="auto"
-                                    type="number"
-                                    class="mt-0"
-                                    outlined
-                                    dense
-                                    :suffix="$t('History.Days')" />
-                            </settings-row>
-                        </v-col>
-                    </v-row>
-                </template>
-            </v-card-text>
-            <v-card-actions>
-                <v-spacer />
-                <v-btn text @click="closeDialog">{{ $t('Buttons.Cancel') }}</v-btn>
-                <v-btn color="primary" text :disabled="!isValid" @click="save">{{ $t('Buttons.Save') }}</v-btn>
-            </v-card-actions>
-        </panel>
-    </v-dialog>
+    <ss-dialog
+        v-model="showDialog"
+        :title="$t('History.AddMaintenance')"
+        :width="560"
+        persistent
+        card-class="history-add-maintenance-dialog">
+        <template #icon><ss-icon :icon="icons.NotebookPen" :size="18" class="hmd__icon" /></template>
+        <history-maintenance-form ref="form" v-model="form" />
+        <template #actions>
+            <ss-button variant="ghost" @click="closeDialog">{{ $t('Buttons.Cancel') }}</ss-button>
+            <ss-button variant="primary" :disabled="!isValid" @click="save">{{ $t('Buttons.Save') }}</ss-button>
+        </template>
+    </ss-dialog>
 </template>
 
 <script lang="ts">
+/**
+ * New maintenance entry (Mainsail HistoryListPanelAddMaintenance): stored
+ * with the current print time and filament totals as its starting point.
+ */
 import { Component, Mixins, VModel, Watch } from 'vue-property-decorator'
+import { NotebookPen } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
-import SettingsRow from '@/components/settings/SettingsRow.vue'
-import Panel from '@/components/ui/Panel.vue'
-import { mdiAdjust, mdiAlarm, mdiCalendar, mdiCloseThick, mdiNotebookPlus } from '@mdi/js'
+import SsButton from '@/components/ss/SsButton.vue'
+import SsDialog from '@/components/ss/SsDialog.vue'
+import SsIcon from '@/components/ss/SsIcon.vue'
+import HistoryMaintenanceForm from '@/components/panels/History/HistoryMaintenanceForm.vue'
+import {
+    emptyMaintenanceForm,
+    MaintenanceFormValues,
+    maintenanceFormValid,
+    reminderFromForm,
+} from '@/components/panels/History/maintenanceForm'
 
-@Component({
-    components: {
-        Panel,
-        SettingsRow,
-    },
-})
+@Component({ components: { HistoryMaintenanceForm, SsButton, SsDialog, SsIcon } })
 export default class HistoryListPanelAddMaintenance extends Mixins(BaseMixin) {
-    mdiAdjust = mdiAdjust
-    mdiAlarm = mdiAlarm
-    mdiCalendar = mdiCalendar
-    mdiCloseThick = mdiCloseThick
-    mdiNotebookPlus = mdiNotebookPlus
-
     @VModel({ type: Boolean }) showDialog!: boolean
 
-    name: string = ''
-    note: string = ''
-    reminder: 'one-time' | 'repeat' | null = null
+    icons = { NotebookPen }
 
-    reminderFilament: boolean = false
-    reminderFilamentValue: number = 0
+    form: MaintenanceFormValues = emptyMaintenanceForm()
 
-    reminderPrinttime: boolean = false
-    reminderPrinttimeValue: number = 0
-
-    reminderDate: boolean = false
-    reminderDateValue: number = 0
-
-    nameInputRules = [(value: string) => !!value || this.$t('History.InvalidNameEmpty')]
-
-    get reminderItems() {
-        return [
-            {
-                text: this.$t('History.NoReminder').toString(),
-                value: null,
-            },
-            {
-                text: this.$t('History.OneTime').toString(),
-                value: 'one-time',
-            },
-            {
-                text: this.$t('History.Repeat').toString(),
-                value: 'repeat',
-            },
-        ]
-    }
-
-    get totalFilamentUsed() {
+    get totalFilamentUsed(): number {
         return this.$store.state.server.history.job_totals?.total_filament_used ?? 0
     }
 
-    get totalPrinttime() {
+    get totalPrinttime(): number {
         return this.$store.state.server.history.job_totals?.total_print_time ?? 0
     }
 
-    get isValid() {
-        if (this.name === '') return false
-
-        if (this.reminder !== null) {
-            if (!this.reminderFilament && !this.reminderPrinttime && !this.reminderDate) return false
-
-            if (this.reminderFilament && this.reminderFilamentValue <= 0) return false
-            if (this.reminderPrinttime && this.reminderPrinttimeValue <= 0) return false
-            if (this.reminderDate && this.reminderDateValue <= 0) return false
-        }
-
-        return true
+    get isValid(): boolean {
+        return maintenanceFormValid(this.form)
     }
 
-    closeDialog() {
+    @Watch('showDialog')
+    onShowChanged(): void {
+        if (!this.showDialog) return
+        this.form = emptyMaintenanceForm()
+        window.setTimeout(() => (this.$refs.form as HistoryMaintenanceForm | undefined)?.focus(), 60)
+    }
+
+    closeDialog(): void {
         this.showDialog = false
     }
 
-    save() {
-        const date = new Date()
+    save(): void {
+        if (!this.isValid) return
         this.$store.dispatch('gui/maintenance/store', {
             entry: {
-                name: this.name,
-                note: this.note,
+                name: this.form.name,
+                note: this.form.note,
                 // divided by 1000 to get seconds, because history entries are also in seconds
-                start_time: date.getTime() / 1000,
+                start_time: new Date().getTime() / 1000,
                 end_time: null,
                 start_filament: this.totalFilamentUsed,
                 end_filament: null,
                 start_printtime: this.totalPrinttime,
                 end_printtime: null,
-
-                reminder: {
-                    type: this.reminder,
-
-                    filament: {
-                        bool: this.reminderFilament,
-                        value: this.reminderFilamentValue,
-                    },
-
-                    printtime: {
-                        bool: this.reminderPrinttime,
-                        value: this.reminderPrinttimeValue,
-                    },
-
-                    date: {
-                        bool: this.reminderDate,
-                        value: this.reminderDateValue,
-                    },
-                },
+                reminder: reminderFromForm(this.form),
             },
         })
-
         this.closeDialog()
-    }
-
-    resetValues() {
-        this.name = ''
-        this.note = ''
-        this.reminder = null
-        this.reminderFilament = false
-        this.reminderFilamentValue = 0
-        this.reminderPrinttime = false
-        this.reminderPrinttimeValue = 0
-        this.reminderDate = false
-        this.reminderDateValue = 0
-    }
-
-    @Watch('showDialog')
-    onShowChanged() {
-        if (this.showDialog) this.resetValues()
     }
 }
 </script>
+
+<style scoped>
+.hmd__icon {
+    color: var(--ss-icon);
+}
+</style>

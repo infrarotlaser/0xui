@@ -1,102 +1,94 @@
 <template>
-    <panel
-        :icon="mdiChartAreaspline"
+    <ss-panel
         :title="$t('History.Statistics')"
         card-class="history-statistics-panel"
-        :collapsible="true">
-        <v-card-text class="pa-0">
-            <v-row align="center">
-                <v-col class="col-12 col-sm-6 col-md-4">
-                    <v-simple-table>
-                        <tbody>
-                            <tr v-for="total in totals" :key="total.title">
-                                <td>{{ total.title }}</td>
-                                <td class="text-right">{{ total.value }}</td>
-                            </tr>
-                        </tbody>
-                    </v-simple-table>
-                </v-col>
-                <v-col class="col-12 col-sm-6 col-md-4">
+        collapsible
+        :loading="loadings.includes('historyLoadAll')"
+        :menu-items="menuItems">
+        <div class="hs">
+            <dl class="hs__tiles">
+                <div v-for="total in totals" :key="total.title" class="hs__tile">
+                    <dt>{{ total.title }}</dt>
+                    <dd>{{ total.value }}</dd>
+                </div>
+            </dl>
+            <div class="hs__charts">
+                <section class="hs__chart">
                     <history-all-print-status-chart v-if="togglePrintStatus === 'chart'" :value-name="toggleValue" />
                     <history-all-print-status-table v-else :value-name="toggleValue" />
-                    <div class="text-center mb-3">
-                        <v-btn-toggle v-model="togglePrintStatus" small mandatory>
-                            <v-btn small value="chart">{{ $t('History.Chart') }}</v-btn>
-                            <v-btn small value="table">{{ $t('History.Table') }}</v-btn>
-                        </v-btn-toggle>
-                        <v-tooltip v-if="!allLoaded" top>
-                            <template #activator="{ on, attrs }">
-                                <v-btn
-                                    outlined
-                                    small
-                                    :loading="loadings.includes('historyLoadAll')"
-                                    class="ml-3 minwidth-0 px-2"
-                                    color="primary"
-                                    v-bind="attrs"
-                                    v-on="on"
-                                    @click="refreshHistory">
-                                    <v-icon small>{{ mdiDatabaseArrowDownOutline }}</v-icon>
-                                </v-btn>
-                            </template>
-                            <span>{{ $t('History.LoadCompleteHistory') }}</span>
-                        </v-tooltip>
+                    <div class="hs__controls">
+                        <ss-segmented
+                            :value="togglePrintStatus"
+                            :options="printStatusOptions"
+                            :label="$t('History.Chart')"
+                            @input="togglePrintStatus = $event" />
+                        <ss-segmented v-model="toggleValue" :options="toggleValueOptions" :label="$t('History.Jobs')" />
                     </div>
-                    <div class="text-center mb-3">
-                        <v-btn-toggle v-model="toggleValue" small mandatory>
-                            <v-btn v-for="option in toggleValueOptions" :key="option.value" small :value="option.value">
-                                {{ option.text }}
-                            </v-btn>
-                        </v-btn-toggle>
-                    </div>
-                </v-col>
-                <v-col class="col-12 col-sm-12 col-md-4">
+                </section>
+                <section class="hs__chart">
                     <history-filament-usage v-if="toggleChart === 'filament_usage'" />
                     <history-printtime-avg v-else-if="toggleChart === 'printtime_avg'" />
-                    <div class="text-center mt-3">
-                        <v-btn-toggle v-model="toggleChart" small mandatory>
-                            <v-btn small value="filament_usage">{{ $t('History.FilamentUsage') }}</v-btn>
-                            <v-btn small value="printtime_avg">{{ $t('History.PrinttimeAvg') }}</v-btn>
-                        </v-btn-toggle>
+                    <div class="hs__controls">
+                        <ss-segmented
+                            :value="toggleChart"
+                            :options="chartOptions"
+                            :label="$t('History.FilamentUsage')"
+                            @input="toggleChart = $event" />
                     </div>
-                </v-col>
-            </v-row>
-        </v-card-text>
-    </panel>
+                </section>
+            </div>
+        </div>
+    </ss-panel>
 </template>
 
 <script lang="ts">
+/**
+ * History statistics (Mainsail HistoryStatisticsPanel): totals (or those of
+ * the selected jobs), the print status chart or table by jobs / filament /
+ * time, and filament usage or print time distribution of the last 14 days.
+ * Totals are tiles like the prototype; "load complete history" is in the
+ * panel menu.
+ */
 import { Component, Mixins } from 'vue-property-decorator'
+import { DatabaseZap } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
-import Panel from '@/components/ui/Panel.vue'
+import HistoryMixin from '@/components/mixins/history'
+import HistoryAllPrintStatusChart from '@/components/charts/HistoryAllPrintStatusChart.vue'
+import HistoryAllPrintStatusTable from '@/components/charts/HistoryAllPrintStatusTable.vue'
 import HistoryFilamentUsage from '@/components/charts/HistoryFilamentUsage.vue'
 import HistoryPrinttimeAvg from '@/components/charts/HistoryPrinttimeAvg.vue'
-import HistoryAllPrintStatusChart from '@/components/charts/HistoryAllPrintStatusChart.vue'
 import {
     HistoryStatsValueNames,
     ServerHistoryStateJob,
     ServerHistoryStateJobAuxiliaryTotal,
 } from '@/store/server/history/types'
-import { mdiChartAreaspline, mdiDatabaseArrowDownOutline } from '@mdi/js'
 import { formatPrintTime } from '@/plugins/helpers'
-import HistoryMixin from '@/components/mixins/history'
-import { TranslateResult } from 'vue-i18n'
+import { SsMenuItem } from '@/components/ss/SsMenu.vue'
+import SsPanel from '@/components/ss/SsPanel.vue'
+import SsSegmented, { SsSegmentedOption } from '@/components/ss/SsSegmented.vue'
 
 @Component({
-    components: { Panel, HistoryFilamentUsage, HistoryPrinttimeAvg, HistoryAllPrintStatusChart },
+    components: {
+        HistoryAllPrintStatusChart,
+        HistoryAllPrintStatusTable,
+        HistoryFilamentUsage,
+        HistoryPrinttimeAvg,
+        SsPanel,
+        SsSegmented,
+    },
 })
 export default class HistoryStatisticsPanel extends Mixins(BaseMixin, HistoryMixin) {
-    mdiChartAreaspline = mdiChartAreaspline
-    mdiDatabaseArrowDownOutline = mdiDatabaseArrowDownOutline
     formatPrintTime = formatPrintTime
 
-    toggleValue = 'jobs'
+    toggleValue: HistoryStatsValueNames = 'jobs'
 
-    get toggleValueOptions(): { text: TranslateResult; value: HistoryStatsValueNames }[] {
-        return [
-            { text: this.$t('History.Jobs'), value: 'jobs' },
-            { text: this.$t('History.Filament'), value: 'filament' },
-            { text: this.$t('History.Time'), value: 'time' },
+    get toggleValueOptions(): SsSegmentedOption[] {
+        const options: { label: string; value: HistoryStatsValueNames }[] = [
+            { label: this.$t('History.Jobs').toString(), value: 'jobs' },
+            { label: this.$t('History.Filament').toString(), value: 'filament' },
+            { label: this.$t('History.Time').toString(), value: 'time' },
         ]
+        return options
     }
 
     get existsSelectedJobs() {
@@ -290,7 +282,8 @@ export default class HistoryStatisticsPanel extends Mixins(BaseMixin, HistoryMix
 
             output.push({
                 title: historyField?.desc ?? auxiliary.field,
-                value: `${value} ${historyField?.unit}`,
+                // upstream printed "undefined" when the field's config was missing
+                value: `${value} ${historyField?.unit ?? ''}`.trim(),
             })
         })
 
@@ -301,10 +294,99 @@ export default class HistoryStatisticsPanel extends Mixins(BaseMixin, HistoryMix
         return this.existsSelectedJobs ? this.selectedTotals : this.genericTotals
     }
 
-    refreshHistory() {
-        this.$store.dispatch('socket/addLoading', { name: 'historyLoadAll' })
+    get printStatusOptions(): SsSegmentedOption[] {
+        return [
+            { value: 'chart', label: this.$t('History.Chart').toString() },
+            { value: 'table', label: this.$t('History.Table').toString() },
+        ]
+    }
 
+    get chartOptions(): SsSegmentedOption[] {
+        return [
+            { value: 'filament_usage', label: this.$t('History.FilamentUsage').toString() },
+            { value: 'printtime_avg', label: this.$t('History.PrinttimeAvg').toString() },
+        ]
+    }
+
+    get menuItems(): SsMenuItem[] {
+        if (this.allLoaded) return []
+        return [
+            {
+                label: this.$t('History.LoadCompleteHistory').toString(),
+                icon: DatabaseZap,
+                action: this.refreshHistory,
+            },
+        ]
+    }
+
+    refreshHistory(): void {
+        this.$store.dispatch('socket/addLoading', { name: 'historyLoadAll' })
         this.$socket.emit('server.history.list', { start: 0, limit: 50 }, { action: 'server/history/getHistory' })
     }
 }
 </script>
+
+<style scoped>
+.hs {
+    container-type: inline-size;
+    display: grid;
+    gap: 14px;
+    padding: 2px 16px 16px;
+    font-family: var(--ss-font);
+}
+.hs__tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 8px;
+    margin: 0;
+}
+.hs__tile {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+    padding: 12px 14px;
+    border-radius: var(--ss-r-md);
+    background: var(--ss-ink-1);
+}
+.hs__tile dt {
+    overflow: hidden;
+    color: var(--ss-text-faint);
+    font-size: 11.5px;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.hs__tile dd {
+    margin: 0;
+    color: var(--ss-text-strong);
+    font-size: 20px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+}
+.hs__charts {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+}
+.hs__chart {
+    display: grid;
+    gap: 10px;
+    align-content: start;
+    min-width: 0;
+    padding-top: 12px;
+    border-top: 1px solid var(--ss-line-faint);
+}
+.hs__controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+}
+@container (min-width: 640px) {
+    .hs__charts {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+</style>

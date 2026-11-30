@@ -15,13 +15,29 @@ import BaseMixin from '../mixins/base'
 import type { ECharts } from 'echarts/core'
 import type { ECBasicOption, TopLevelFormatterParams } from 'echarts/types/dist/shared.d'
 import type { EChartRef } from '@/types/echarts'
-import ThemeMixin from '../mixins/theme'
+import { ChartTokens, readChartTokens } from '@/components/panels/History/historyHelpers'
 import HistoryMixin from '@/components/mixins/history'
 import { ServerHistoryStateJob } from '@/store/server/history/types'
 
+/**
+ * Filament per day over the last 14 days (Mainsail HistoryFilamentUsage),
+ * of the selected jobs when there are some. Bars in the accent color.
+ */
 @Component
-export default class HistoryPrinttimeAvg extends Mixins(BaseMixin, HistoryMixin, ThemeMixin) {
+export default class HistoryFilamentUsage extends Mixins(BaseMixin, HistoryMixin) {
     @Ref('historyFilamentUsage') readonly historyFilamentUsage!: EChartRef | undefined
+
+    tokens: ChartTokens = readChartTokens()
+
+    get axisStyle() {
+        const t = this.tokens
+        return {
+            axisLabel: { color: t.textFaint, fontSize: 10, fontFamily: t.font, margin: 8 },
+            axisLine: { show: false },
+            axisTick: { show: false },
+            splitLine: { lineStyle: { color: t.lineFaint } },
+        }
+    }
 
     formatTooltip(params: TopLevelFormatterParams): string {
         const entry = Array.isArray(params) ? params[0] : params
@@ -36,17 +52,18 @@ export default class HistoryPrinttimeAvg extends Mixins(BaseMixin, HistoryMixin,
     }
 
     get chartOptions(): ECBasicOption {
+        const t = this.tokens
         return {
             animation: false,
-            grid: {
-                top: 25,
-                right: 40,
-                bottom: 30,
-                left: 40,
-            },
+            textStyle: { fontFamily: t.font },
+            grid: { top: 22, right: 8, bottom: 24, left: 36 },
             tooltip: {
                 trigger: 'axis',
                 borderWidth: 0,
+                backgroundColor: t.tooltipBg,
+                extraCssText: 'border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);',
+                textStyle: { color: t.textStrong, fontSize: 12, fontFamily: t.font },
+                axisPointer: { type: 'shadow', shadowStyle: { color: t.lineFaint } },
                 formatter: (params: TopLevelFormatterParams) => this.formatTooltip(params),
             },
             xAxis: {
@@ -54,16 +71,8 @@ export default class HistoryPrinttimeAvg extends Mixins(BaseMixin, HistoryMixin,
                 min: new Date().setHours(0, 0, 0) - 60 * 60 * 24 * 14 * 1000,
                 max: new Date().setHours(0, 0, 0),
                 minInterval: 60 * 60 * 24 * 1000,
-                splitLine: {
-                    show: true,
-                    lineStyle: {
-                        color: this.fgColorLow,
-                    },
-                },
-                axisLabel: {
-                    color: this.fgColorLow,
-                    margin: 10,
-                },
+                ...this.axisStyle,
+                splitLine: { show: false },
             },
             yAxis: {
                 name: this.$t('History.HistoryFilamentUsage'),
@@ -71,37 +80,19 @@ export default class HistoryPrinttimeAvg extends Mixins(BaseMixin, HistoryMixin,
                 minInterval: 10,
                 maxInterval: 100,
                 nameLocation: 'end',
-                nameGap: 5,
-                nameTextStyle: {
-                    color: this.fgColorLow,
-                    align: 'left',
-                },
-                splitLine: {
-                    lineStyle: {
-                        color: this.fgColorLow,
-                    },
-                },
-                axisLabel: {
-                    color: this.fgColorLow,
-                    formatter: '{value}',
-                    //rotate: 90,
-                    //showMaxLabel: false,
-                    showMinLabel: true,
-                    margin: 5,
-                },
-                axisLine: {
-                    show: true,
-                    lineStyle: {
-                        color: this.fgColorMid,
-                    },
-                },
+                nameGap: 8,
+                nameTextStyle: { color: t.textFaint, fontSize: 10, align: 'left' },
+                ...this.axisStyle,
             },
-            color: ['#BDBDBD'],
+            color: [t.accent],
             series: [
                 {
                     type: 'bar',
                     data: this.filamentUsageArray,
                     showSymbol: false,
+                    barMaxWidth: 18,
+                    itemStyle: { borderRadius: [3, 3, 0, 0], opacity: 0.85 },
+                    emphasis: { itemStyle: { opacity: 1 } },
                 },
             ],
         }
