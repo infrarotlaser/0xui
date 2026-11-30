@@ -1658,6 +1658,15 @@
             "RecentFiles": "Recent files",
             "RecentHistory": "Recent prints"
         },
+        "Table": {
+            "All": "All",
+            "NextPage": "Next page",
+            "NoData": "Nothing here yet",
+            "PreviousPage": "Previous page",
+            "Range": "{from}–{to} of {total}",
+            "RowsPerPage": "Rows per page",
+            "SelectAll": "Select all"
+        },
         "Temps": {
             "ChartColor": "Chart color",
             "TargetOf": "{name} target",
