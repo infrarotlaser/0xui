@@ -135,6 +135,19 @@ const routes: AppRoute[] = [
         path: '/settings/machine',
         redirect: '/config',
     },
+    // Stageshow component kit preview, development builds only (not in the production bundle)
+    ...(import.meta.env.DEV
+        ? [
+              {
+                  name: 'kit',
+                  title: 'Kit',
+                  path: '/kit',
+                  component: () => import('../pages/dev/KitPreview.vue'),
+                  alwaysShow: false,
+                  showInNavi: false,
+              },
+          ]
+        : []),
 ]
 
 export default routes

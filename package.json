@@ -55,6 +55,7 @@
         "js-sha256": "^0.11.1",
         "lodash.kebabcase": "^4.1.1",
         "lodash.throttle": "^4.1.1",
+        "lucide": "1.73.0",
         "marked": "^16.4.2",
         "overlayscrollbars": "^1.13.1",
         "overlayscrollbars-vue": "^0.2.2",

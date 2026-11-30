@@ -49,7 +49,18 @@ checker's `root` option in `vite.config.ts`, which defaults to the same folder a
 | ---------------------------- | ------------------------------------------------------------------------ |
 | 1. Mock Moonraker            | Done; unmodified Mainsail reaches the dashboard and all scenarios render |
 | 2. Tokens and Vuetify bridge | Done; production build, lint, unit tests and `tsc` pass                  |
-| 3. Component kit             | Next                                                                     |
+| 3. Component kit             | Done; preview at `/kit` (dev builds only), 71 unit tests pass            |
+| 4. App shell                 | Next                                                                     |
+
+Step 3 notes:
+
+- Kit in `src/components/ss/`: Icon (Lucide nodes), Button, Spinner, Badge, Roll, Meter, Toggle,
+  Segmented, Tabs, Slider, NumberField (NumberInput parity), Popover (sheet below 768 px, drag to
+  dismiss), Menu, Dialog, Tooltip, Panel and SubPanel (Mainsail Panel parity, expand state per
+  viewport), Swatches and ColorWheel. Pure logic lives in `src/components/ss/utils/` with unit tests.
+- Overlays render into `<body>` and stack above Vuetify dialogs.
+- The temperature target field is built with the Temperatures panel (step 5), where its rules live.
+- Kit strings are under `Ss.*` in `en.json`.
 
 Step 2 notes:
 

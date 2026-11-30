@@ -18,6 +18,16 @@
     }
 }
 
+/* Visually hidden, still read by screen readers */
+.ss-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
 /* Rolling digits (SsRoll): each digit is a clipped column whose baseline is its first digit's */
 .ss-roll {
     display: inline-flex;

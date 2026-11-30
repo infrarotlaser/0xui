@@ -1590,6 +1590,15 @@
             "WebrtcMediaMTX": "WebRTC (MediaMTX)"
         }
     },
+    "Ss": {
+        "Collapse": "Collapse {title}",
+        "CustomColor": "Custom color",
+        "Decrease": "Decrease {label}",
+        "Expand": "Expand {title}",
+        "Increase": "Increase {label}",
+        "Off": "Off",
+        "Reset": "Reset to default"
+    },
     "Timelapse": {
         "AllFiles": "All",
         "Autorender": "Auto-render",
