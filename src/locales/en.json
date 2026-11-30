@@ -1610,6 +1610,7 @@
         },
         "Status": {
             "ClearMessage": "Clear message",
+            "DragToReorder": "Drag to reorder",
             "JobQueue": "Job queue",
             "LayerOf": "{current} of {max}",
             "MoreActions": "More print actions",

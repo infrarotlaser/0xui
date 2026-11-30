@@ -1,175 +1,171 @@
 <template>
-    <v-row
-        v-longpress:600="openContextMenu"
-        class="jobqueue-list-entry d-flex flex-row flex-nowrap cursor-pointer"
-        @contextmenu="openContextMenu($event)">
-        <v-col v-if="showHandle" class="col-auto d-flex flex-column justify-center pr-0 py-0">
-            <v-icon class="handle">{{ mdiDragVertical }}</v-icon>
-        </v-col>
-        <v-col class="col-auto d-flex flex-column justify-center pr-0 py-0">
-            <gcodefiles-thumbnail :item="job" />
-        </v-col>
-        <v-col class="py-1" style="min-width: 0; font-size: 0.875em">
-            <div class="text-truncate">
-                <strong v-if="job.combinedIds?.length">{{ job.combinedIds.length + 1 }}x</strong>
-                {{ job.filename }}
-            </div>
-            <small v-if="description" class="text-truncate">{{ description }}</small>
-        </v-col>
-        <v-col
-            v-if="showPrintButton && !printerIsPrinting"
-            class="col-auto d-flex flex-column justify-center pa-0 pr-1">
-            <v-btn icon color="success" class="minwidth-0" @click="startJobqueue">
-                <v-icon>{{ mdiPlay }}</v-icon>
-            </v-btn>
-        </v-col>
-        <v-menu v-model="showContextMenu" :position-x="contextMenuX" :position-y="contextMenuY" absolute offset-y>
-            <v-list>
-                <v-list-item @click="printJob">
-                    <v-icon class="mr-1">{{ mdiPlay }}</v-icon>
-                    {{ $t('JobQueue.StartPrint') }}
-                </v-list-item>
-                <v-list-item @click="showChangeCountDialog = true">
-                    <v-icon class="mr-1">{{ mdiCounter }}</v-icon>
-                    {{ $t('JobQueue.ChangeCount') }}
-                </v-list-item>
-                <v-list-item @click="removeFromJobqueue">
-                    <v-icon class="mr-1">{{ mdiPlaylistRemove }}</v-icon>
-                    {{ $t('JobQueue.RemoveFromQueue') }}
-                </v-list-item>
-            </v-list>
-        </v-menu>
+    <div class="st-entry jobqueue-list-entry">
+        <ss-list-row @context="openContextMenu">
+            <template #lead>
+                <span v-if="showHandle" class="handle" :aria-label="$t('Ss.Status.DragToReorder')">
+                    <ss-icon :icon="icons.GripVertical" :size="16" />
+                </span>
+                <ss-file-thumb
+                    :small="thumbnails.small"
+                    :big="thumbnails.big"
+                    :alt="job.filename"
+                    :background="bigThumbnailBackground" />
+            </template>
+            <span v-if="job.combinedIds?.length" class="st-count">{{ job.combinedIds.length + 1 }}x</span>
+            {{ job.filename }}
+            <template v-if="description" #sub>{{ description }}</template>
+            <template v-if="showPrintButton && !printerIsPrinting" #trail>
+                <ss-button
+                    variant="ghost"
+                    size="sm"
+                    icon-only
+                    :icon="icons.Play"
+                    :label="$t('JobQueue.StartPrint')"
+                    class="jq__play"
+                    @click="startJobqueue" />
+            </template>
+        </ss-list-row>
+
+        <ss-menu v-model="showContextMenu" :items="menuItems" :position="contextMenuPos" :label="job.filename" />
         <jobqueue-entry-change-count-dialog v-model="showChangeCountDialog" :job="job" />
-    </v-row>
+    </div>
 </template>
 
 <script lang="ts">
-import Component from 'vue-class-component'
-import { Mixins, Prop } from 'vue-property-decorator'
-import type { LongpressEvent } from '@/directives/longpress'
+/**
+ * One queued job (Mainsail JobqueueEntry), used by the status card and the
+ * job queue panel (which passes `show-handle` for dragging by `.handle`).
+ * The first row can start the queue; right-click or long-press opens start
+ * this job, change count and remove.
+ */
+import { Component, Mixins, Prop } from 'vue-property-decorator'
+import { GripVertical, Hash, ListX, Play } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
 import { ServerJobQueueStateJob } from '@/store/server/jobQueue/types'
-import { mdiCloseThick, mdiCounter, mdiDragVertical, mdiPlay, mdiPlaylistRemove } from '@mdi/js'
-import GcodefilesThumbnail from '@/components/panels/Gcodefiles/GcodefilesThumbnail.vue'
+import JobqueueEntryChangeCountDialog from '@/components/dialogs/JobqueueEntryChangeCountDialog.vue'
+import SsButton from '@/components/ss/SsButton.vue'
+import SsFileThumb from '@/components/ss/SsFileThumb.vue'
+import SsIcon from '@/components/ss/SsIcon.vue'
+import SsListRow, { SsContextPoint } from '@/components/ss/SsListRow.vue'
+import SsMenu, { SsMenuItem } from '@/components/ss/SsMenu.vue'
+import { defaultBigThumbnailBackground } from '@/store/variables'
 import { CLOSE_CONTEXT_MENU, EventBus } from '@/plugins/eventBus'
+import { formatQueueTime, gcodeThumbnails } from '@/components/panels/Status/listHelpers'
 
 @Component({
-    components: { GcodefilesThumbnail },
+    components: { JobqueueEntryChangeCountDialog, SsButton, SsFileThumb, SsIcon, SsListRow, SsMenu },
 })
 export default class StatusPanelJobqueueEntry extends Mixins(BaseMixin) {
-    mdiCloseThick = mdiCloseThick
-    mdiCounter = mdiCounter
-    mdiDragVertical = mdiDragVertical
-    mdiPlay = mdiPlay
-    mdiPlaylistRemove = mdiPlaylistRemove
+    @Prop({ type: Object, required: true }) declare readonly job: ServerJobQueueStateJob
+    @Prop({ type: Boolean, default: false }) declare readonly showPrintButton: boolean
+    @Prop({ type: Boolean, default: false }) declare readonly showHandle: boolean
 
-    @Prop({ type: Object, required: true }) job!: ServerJobQueueStateJob
-    @Prop({ type: Boolean, default: false }) showPrintButton!: boolean
-    @Prop({ type: Boolean, default: false }) showHandle!: boolean
+    icons = { GripVertical, Play }
 
     showContextMenu = false
-    contextMenuX = 0
-    contextMenuY = 0
-
+    contextMenuPos: SsContextPoint = { x: 0, y: 0 }
     showChangeCountDialog = false
 
-    get description() {
-        if (!this.job?.metadata?.metadataPulled) return false
-
-        const filamentArray = []
-        let filament = '--'
-        if (this.filamentLength) filamentArray.push(this.filamentLength)
-        if (this.filamentWeight) filamentArray.push(this.filamentWeight)
-        if (filamentArray.length) filament = filamentArray.join(' / ')
-
-        let time = '--'
-        if (this.estimatedTime) time = this.estimatedTime
-
-        return `${this.$t('Panels.StatusPanel.Filament')}: ${filament}, ${this.$t(
-            'Panels.StatusPanel.PrintTime'
-        )}: ${time}`
+    get thumbnails() {
+        return gcodeThumbnails(this.job, this.apiUrl)
     }
 
-    get filamentLength() {
+    get bigThumbnailBackground(): string | null {
+        const bg: string = this.$store.state.gui.uiSettings.bigThumbnailBackground ?? defaultBigThumbnailBackground
+        return bg.toLowerCase() === defaultBigThumbnailBackground.toLowerCase() ? null : bg
+    }
+
+    get description(): string | false {
+        if (!this.job?.metadata?.metadataPulled) return false
+
+        const filamentArray = [this.filamentLength, this.filamentWeight].filter(Boolean)
+        const filament = filamentArray.length ? filamentArray.join(' / ') : '--'
+        const time = formatQueueTime(this.job.metadata?.estimated_time ?? 0)
+
+        return `${this.$t('Panels.StatusPanel.Filament')}: ${filament}, ${this.$t('Panels.StatusPanel.PrintTime')}: ${time}`
+    }
+
+    get filamentLength(): string | null {
         const length = this.job.metadata?.filament_total ?? 0
         if (length === 0) return null
-
         if (length >= 1000) return (length / 1000).toFixed(1) + ' m'
-
         return length.toFixed(0) + ' mm'
     }
 
-    get filamentWeight() {
+    get filamentWeight(): string | null {
         const weight = this.job.metadata?.filament_weight_total ?? 0
         if (weight === 0) return null
-
-        if (weight >= 1000) return (length / 1000).toFixed(1) + ' kg'
-
+        // Upstream divided window.length here, so 1 kg and more showed "0.0 kg"
+        if (weight >= 1000) return (weight / 1000).toFixed(1) + ' kg'
         return weight.toFixed(0) + ' g'
     }
 
-    get estimatedTime() {
-        let totalSeconds = this.job.metadata?.estimated_time ?? 0
-        if (totalSeconds == 0) return '--'
-
-        const output = []
-
-        const days = Math.floor(totalSeconds / (3600 * 24))
-        if (days) {
-            totalSeconds %= 3600 * 24
-            output.push(days + 'd')
-        }
-
-        const hours = Math.floor(totalSeconds / 3600)
-        totalSeconds %= 3600
-        if (hours) output.push(hours + 'h')
-
-        const minutes = Math.floor(totalSeconds / 60)
-        if (minutes) output.push(minutes + 'm')
-
-        // skip seconds if there are hours
-        if (hours > 0) return output.join(' ')
-
-        const seconds = totalSeconds % 60
-        if (seconds) output.push(seconds.toFixed(0) + 's')
-
-        return output.join(' ')
+    get menuItems(): SsMenuItem[] {
+        return [
+            { label: this.$t('JobQueue.StartPrint').toString(), icon: Play, action: this.printJob },
+            {
+                label: this.$t('JobQueue.ChangeCount').toString(),
+                icon: Hash,
+                action: () => (this.showChangeCountDialog = true),
+            },
+            { label: this.$t('JobQueue.RemoveFromQueue').toString(), icon: ListX, action: this.removeFromJobqueue },
+        ]
     }
 
-    openContextMenu(e: MouseEvent | LongpressEvent) {
-        e?.preventDefault()
-        EventBus.$emit(CLOSE_CONTEXT_MENU)
-
-        this.contextMenuX = e?.clientX || e?.pageX || window.screenX / 2
-        this.contextMenuY = e?.clientY || e?.pageY || window.screenY / 2
-
-        this.showContextMenu = true
-    }
-
-    closeContextMenu() {
-        this.showContextMenu = false
-    }
-
-    printJob() {
-        this.$store.dispatch('server/jobQueue/startByJobId', this.job.job_id)
-    }
-
-    startJobqueue() {
-        this.$store.dispatch('server/jobQueue/start')
-    }
-
-    removeFromJobqueue() {
-        const ids = [...(this.job.combinedIds ?? []), this.job.job_id]
-
-        this.$store.dispatch('server/jobQueue/deleteFromQueue', ids)
-    }
-
-    mounted() {
+    mounted(): void {
         EventBus.$on(CLOSE_CONTEXT_MENU, this.closeContextMenu)
     }
 
-    beforeDestroy() {
+    beforeDestroy(): void {
         EventBus.$off(CLOSE_CONTEXT_MENU, this.closeContextMenu)
+    }
+
+    openContextMenu(point: SsContextPoint): void {
+        EventBus.$emit(CLOSE_CONTEXT_MENU)
+        this.contextMenuPos = point
+        this.showContextMenu = true
+    }
+
+    closeContextMenu(): void {
+        this.showContextMenu = false
+    }
+
+    printJob(): void {
+        this.$store.dispatch('server/jobQueue/startByJobId', this.job.job_id)
+    }
+
+    startJobqueue(): void {
+        this.$store.dispatch('server/jobQueue/start')
+    }
+
+    removeFromJobqueue(): void {
+        this.$store.dispatch('server/jobQueue/deleteFromQueue', [...(this.job.combinedIds ?? []), this.job.job_id])
     }
 }
 </script>
+
+<style scoped src="./list.css"></style>
+<style scoped>
+.handle {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    margin-right: 4px;
+    color: var(--ss-icon-faint);
+    cursor: grab;
+    touch-action: none;
+}
+.handle:active {
+    cursor: grabbing;
+}
+.st-entry :deep(.ss-row__lead) {
+    display: flex;
+    align-items: center;
+}
+.jq__play {
+    color: var(--ss-success-text);
+}
+.jq__play :deep(.ss-icon) {
+    color: var(--ss-success-text);
+}
+</style>

@@ -1,50 +1,43 @@
 <template>
-    <v-card class="history" flat>
-        <template v-if="jobsCombined.length">
-            <v-row class="mx-0 mt-0 pb-3">
-                <v-col class="history-list">
-                    <status-panel-history-entry v-for="job in jobsCombined" :key="job.job_id" :job="job" />
-                </v-col>
-            </v-row>
-        </template>
-        <div v-else>
-            <p class="body-2 my-3 text-center text--disabled">{{ $t('Panels.StatusPanel.EmptyHistory') }}</p>
+    <div class="history">
+        <div v-if="jobsCombined.length" class="st-list">
+            <status-panel-history-entry v-for="job in jobsCombined" :key="job.job_id" :job="job" />
         </div>
-    </v-card>
+        <p v-else class="st-empty">{{ $t('Panels.StatusPanel.EmptyHistory') }}</p>
+    </div>
 </template>
 
 <script lang="ts">
-import Component from 'vue-class-component'
-import { Mixins } from 'vue-property-decorator'
+/**
+ * Recent print history in the status card (Mainsail StatusPanelHistory):
+ * consecutive runs of the same file (same UUID and result) merge into one
+ * row with a count, up to dashboardHistoryLimit rows.
+ */
+import { Component, Mixins } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import StatusPanelHistoryEntry from '@/components/panels/Status/HistoryEntry.vue'
 import { ServerHistoryStateJob, ServerHistoryStateJobWithCount } from '@/store/server/history/types'
 
-@Component({
-    components: { StatusPanelHistoryEntry },
-})
+@Component({ components: { StatusPanelHistoryEntry } })
 export default class StatusPanelHistory extends Mixins(BaseMixin) {
     get jobs(): ServerHistoryStateJob[] {
         return this.$store.state.server.history.jobs ?? []
     }
 
-    get maxLength() {
+    get maxLength(): number {
         return this.$store.state.gui.uiSettings.dashboardHistoryLimit ?? 5
     }
 
-    get jobsCombined() {
+    get jobsCombined(): ServerHistoryStateJobWithCount[] {
         const jobs: ServerHistoryStateJobWithCount[] = []
 
         for (const job of this.jobs) {
-            if (jobs.length === 0) {
-                jobs.push({ ...job, count: 1 })
-                continue
-            }
-
             const lastJob = jobs[jobs.length - 1]
-            const lastJobUuid = lastJob.metadata.uuid ?? null
-            const jobUuid = job.metadata.uuid ?? null
-            if (lastJobUuid === jobUuid && lastJob.status === job.status) {
+            if (
+                lastJob &&
+                (lastJob.metadata.uuid ?? null) === (job.metadata.uuid ?? null) &&
+                lastJob.status === job.status
+            ) {
                 lastJob.filament_used += job.filament_used
                 lastJob.print_duration += job.print_duration
                 lastJob.total_duration += job.total_duration
@@ -59,19 +52,7 @@ export default class StatusPanelHistory extends Mixins(BaseMixin) {
 
         return jobs
     }
-
-    startJobqueue() {
-        this.$store.dispatch('server/jobQueue/start')
-    }
 }
 </script>
 
-<style scoped>
-.history-list .history-list-entry + .history-list-entry {
-    border-top: 1px solid rgba(255, 255, 255, 0.12);
-}
-
-.theme--light .history-list > .history-list-entry + .history-list-entry {
-    border-top: 1px solid rgba(0, 0, 0, 0.12);
-}
-</style>
+<style scoped src="./list.css"></style>

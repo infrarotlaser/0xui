@@ -39,3 +39,19 @@ service restart (`machine.services.restart`), interface settings dialog, navigat
 
 Parity checked against the mock: pause (`printer.print.pause`), resume, cancel visibility per
 `displayCancelPrint`, clear (`SDCARD_RESET_FILE`), exclude object dialog from the menu, tune row commands.
+
+### Klipper state, missing config and the status lists (step 5)
+
+| Area                            | Mainsail                                                       | Stageshow                                                                                          | Why                             |
+| ------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------- |
+| Klipper state card              | Vuetify alert per state                                        | Kit card with a tone stripe; Firmware restart is the primary button on shutdown                    | Same states, RPCs and log links |
+| History status icon color       | `statusColor` returned the icon path, so the icon was untinted | Tinted by result (success, danger, accent, warning); dimmed when the file no longer exists         | Bug fix                         |
+| History weight of 1 kg and up   | Divided `window.length` (0), so it showed "0.0 kg"             | Divides the weight                                                                                 | Bug fix                         |
+| Job queue weight of 1 kg and up | Same `window.length` slip                                      | Divides the weight                                                                                 | Bug fix                         |
+| Recent files row width          | Width measured with a ResizeObserver to truncate names         | CSS truncation (`min-width: 0`)                                                                    | Simpler, no resize work         |
+| Context menus                   | Vuetify menu at the cursor                                     | Kit menu at the cursor (right-click, long-press, or the keyboard menu key); bottom sheet on phones | Keyboard and touch              |
+
+Parity checked against the mock: Restart (`printer.restart`), Firmware restart
+(`printer.firmware_restart`), log links, the disconnected and startup cards; Add to queue
+(`server.job_queue.post_job`), Remove from queue (`server.job_queue.delete_job`), the file, history and
+queue menus show the same items under the same conditions.

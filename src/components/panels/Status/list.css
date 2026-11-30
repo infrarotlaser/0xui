@@ -1,0 +1,50 @@
+/* Shared by the status card's lists (Gcodefiles, History, Jobqueue and their entries) */
+.st-list {
+    display: grid;
+    gap: 2px;
+    padding: 4px 8px 2px;
+}
+.st-empty {
+    margin: 0;
+    padding: 22px 16px;
+    color: var(--ss-text-faint);
+    font: 13px var(--ss-font);
+    text-align: center;
+}
+.st-count {
+    margin-right: 4px;
+    color: var(--ss-accent-text);
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+}
+.st-status {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    color: var(--ss-icon);
+}
+.st-status[data-tone='accent'] {
+    color: var(--ss-accent-text);
+}
+.st-status[data-tone='success'] {
+    color: var(--ss-success-text);
+}
+.st-status[data-tone='danger'] {
+    color: var(--ss-danger-text);
+}
+.st-status[data-tone='warning'] {
+    color: var(--ss-warning-text);
+}
+.st-status[data-missing] {
+    opacity: 0.4;
+}
+.st-icon-tile {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--ss-r-sm);
+    background: var(--ss-well);
+    color: var(--ss-icon);
+}
