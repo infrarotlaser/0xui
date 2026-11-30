@@ -71,12 +71,36 @@ export default class CodeStream extends Vue {
 </script>
 
 <style scoped>
-/deep/ .cm-activeLine {
-    background-color: #333 !important;
-}
-
 .codeview {
     height: 100%;
     overflow: auto;
+}
+.codeview :deep(.cm-editor) {
+    height: 100%;
+    background: var(--ss-well);
+    color: var(--ss-text-strong);
+    font-size: 12px;
+}
+.codeview :deep(.cm-scroller) {
+    font-family: var(--ss-mono);
+    line-height: 1.55;
+}
+.codeview :deep(.cm-gutters) {
+    border-right: 1px solid var(--ss-line-faint);
+    background: var(--ss-well);
+    color: var(--ss-text-faint);
+}
+.codeview :deep(.cm-activeLine),
+.codeview :deep(.cm-activeLineGutter) {
+    background-color: var(--ss-accent-soft) !important;
+}
+.codeview :deep(.cm-cursor) {
+    border-left-color: var(--ss-accent);
+}
+.codeview :deep(.cm-selectionBackground) {
+    background: var(--ss-ink-3) !important;
+}
+.codeview :deep(.cm-focused) {
+    outline: none;
 }
 </style>

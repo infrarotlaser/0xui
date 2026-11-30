@@ -1,134 +1,142 @@
 <template>
-    <v-dialog v-model="showDialog" :max-width="700" :max-height="500">
-        <panel
-            :title="$t('Timelapse.RenderSettings')"
-            :icon="mdiTextBoxSearchOutline"
-            card-class="timelapse-rendersettings-dialog-panel"
-            :margin-bottom="false">
-            <template #buttons>
-                <v-btn icon @click="close">
-                    <v-icon>{{ mdiCloseThick }}</v-icon>
-                </v-btn>
-            </template>
-            <v-card-text class="">
-                <v-row>
-                    <v-col class="col-4">
-                        <v-select
-                            v-model="variable_fps"
-                            :label="$t('Timelapse.Type')"
-                            :items="framerateTypeOptions"
-                            outlined
-                            dense
-                            hide-details />
-                    </v-col>
-                    <v-col class="col-4">
-                        <template v-if="variable_fps">
-                            <v-text-field
-                                v-model="variable_fps_min"
-                                :label="$t('Timelapse.MinFramerate')"
-                                type="number"
-                                outlined
-                                dense
-                                hide-details
-                                hide-spin-buttons />
-                            <v-text-field
-                                v-model="variable_fps_max"
-                                :label="$t('Timelapse.MaxFramerate')"
-                                type="number"
-                                outlined
-                                dense
-                                hide-details
-                                hide-spin-buttons
-                                class="mt-3" />
-                            <v-text-field
-                                v-model="targetlength"
-                                :label="$t('Timelapse.Targetlength')"
-                                type="number"
-                                outlined
-                                dense
-                                hide-details
-                                hide-spin-buttons
-                                class="mt-3" />
-                        </template>
-                        <v-text-field
-                            v-else
-                            v-model="output_framerate"
-                            :label="$t('Timelapse.Framerate')"
-                            type="number"
-                            outlined
-                            dense
-                            hide-details
-                            hide-spin-buttons />
-                        <v-text-field
-                            v-model="duplicatelastframe"
-                            :label="$t('Timelapse.DuplicateLastframe')"
-                            type="number"
-                            outlined
-                            dense
-                            hide-details
-                            hide-spin-buttons
-                            class="mt-3" />
-                    </v-col>
-                    <v-col class="col-4">
-                        <v-text-field
-                            v-if="variable_fps"
-                            v-model="variableTargetFps"
-                            :label="$t('Timelapse.TargetFps')"
-                            type="number"
-                            outlined
-                            dense
-                            hide-details
-                            readonly
-                            class="mb-3" />
-                        <v-text-field
-                            v-model="estimatedVideoLength"
-                            :label="$t('Timelapse.EstimatedLength')"
-                            outlined
-                            dense
-                            hide-details
-                            readonly />
-                    </v-col>
-                </v-row>
-            </v-card-text>
-            <v-card-actions>
-                <v-spacer />
-                <v-btn text @click="close">{{ $t('Buttons.Cancel') }}</v-btn>
-                <v-btn text color="primary" @click="startRender">{{ $t('Timelapse.StartRender') }}</v-btn>
-            </v-card-actions>
-        </panel>
-    </v-dialog>
+    <ss-dialog
+        v-model="showDialog"
+        :title="$t('Timelapse.RenderSettings')"
+        :width="640"
+        card-class="timelapse-rendersettings-dialog-panel">
+        <div class="trs">
+            <div class="trs__col">
+                <ss-select v-model="variable_fps" :label="$t('Timelapse.Type')" :items="framerateTypeOptions" />
+            </div>
+            <div class="trs__col">
+                <template v-if="variable_fps">
+                    <ss-text-field
+                        :value="variable_fps_min"
+                        type="number"
+                        :label="$t('Timelapse.MinFramerate')"
+                        @input="variable_fps_min = toNumber($event)" />
+                    <ss-text-field
+                        :value="variable_fps_max"
+                        type="number"
+                        :label="$t('Timelapse.MaxFramerate')"
+                        @input="variable_fps_max = toNumber($event)" />
+                    <ss-text-field
+                        :value="targetlength"
+                        type="number"
+                        :label="$t('Timelapse.Targetlength')"
+                        @input="targetlength = toNumber($event)" />
+                </template>
+                <ss-text-field
+                    v-else
+                    :value="output_framerate"
+                    type="number"
+                    :label="$t('Timelapse.Framerate')"
+                    @input="output_framerate = toNumber($event)" />
+                <ss-text-field
+                    :value="duplicatelastframe"
+                    type="number"
+                    :label="$t('Timelapse.DuplicateLastframe')"
+                    @input="duplicatelastframe = toNumber($event)" />
+            </div>
+            <div class="trs__col">
+                <div v-if="variable_fps" class="trs__stat">
+                    <span class="trs__label">{{ $t('Timelapse.TargetFps') }}</span>
+                    <span class="trs__value">{{ variableTargetFps }}</span>
+                </div>
+                <div class="trs__stat">
+                    <span class="trs__label">{{ $t('Timelapse.EstimatedLength') }}</span>
+                    <span class="trs__value">{{ estimatedVideoLength }}</span>
+                </div>
+            </div>
+        </div>
+        <template #actions>
+            <ss-button variant="ghost" @click="close">{{ $t('Buttons.Cancel') }}</ss-button>
+            <ss-button variant="primary" :icon="icons.Clapperboard" @click="startRender">
+                {{ $t('Timelapse.StartRender') }}
+            </ss-button>
+        </template>
+    </ss-dialog>
 </template>
+
 <script lang="ts">
+/**
+ * Timelapse render settings (Mainsail TimelapseRenderingsettingsDialog):
+ * fixed or variable framerate, min/max fps and target length, duplicate last
+ * frame, the target fps and estimated length, then machine.timelapse.render.
+ * Each field saves through server/timelapse/saveSetting like upstream; unlike
+ * upstream (which saved the raw text) values are saved as numbers.
+ */
 import { Component, Mixins, VModel } from 'vue-property-decorator'
-import Panel from '@/components/ui/Panel.vue'
-import SettingsRow from '@/components/settings/SettingsRow.vue'
+import { Clapperboard } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
 import TimelapseMixin from '@/components/mixins/timelapse'
-import { mdiCloseThick, mdiTextBoxSearchOutline } from '@mdi/js'
+import SsButton from '@/components/ss/SsButton.vue'
+import SsDialog from '@/components/ss/SsDialog.vue'
+import SsSelect from '@/components/ss/SsSelect.vue'
+import SsTextField from '@/components/ss/SsTextField.vue'
 
-@Component({
-    components: { Panel, SettingsRow },
-})
+@Component({ components: { SsButton, SsDialog, SsSelect, SsTextField } })
 export default class TimelapseRenderingsettingsDialog extends Mixins(BaseMixin, TimelapseMixin) {
-    mdiCloseThick = mdiCloseThick
-    mdiTextBoxSearchOutline = mdiTextBoxSearchOutline
-
     @VModel({ type: Boolean }) showDialog!: boolean
 
-    get framerateTypeOptions() {
+    icons = { Clapperboard }
+
+    get framerateTypeOptions(): { value: boolean; text: string }[] {
         return [
-            { value: false, text: this.$t('Timelapse.Fixed') },
-            { value: true, text: this.$t('Timelapse.Variable') },
+            { value: false, text: this.$t('Timelapse.Fixed').toString() },
+            { value: true, text: this.$t('Timelapse.Variable').toString() },
         ]
     }
 
-    startRender() {
+    toNumber(value: string): number {
+        const n = Number(value)
+        return Number.isFinite(n) ? n : 0
+    }
+
+    startRender(): void {
         this.$socket.emit('machine.timelapse.render', {})
         this.close()
     }
 
-    close() {
+    close(): void {
         this.showDialog = false
     }
 }
 </script>
+
+<style scoped>
+.trs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    align-items: start;
+}
+.trs__col {
+    display: grid;
+    gap: 12px;
+    min-width: 0;
+}
+.trs__stat {
+    display: grid;
+    gap: 4px;
+    padding: 10px 12px;
+    border-radius: var(--ss-r-md);
+    background: var(--ss-ink-1);
+    font-family: var(--ss-font);
+}
+.trs__label {
+    color: var(--ss-text-faint);
+    font-size: 11.5px;
+}
+.trs__value {
+    color: var(--ss-text-strong);
+    font-size: 15px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+@media (max-width: 599px) {
+    .trs {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+</style>

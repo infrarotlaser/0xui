@@ -1,28 +1,30 @@
 <template>
-    <div>
-        <panel :title="panelTitle" :icon="mdiVideo3d" card-class="gcode-viewer-panel" :margin-bottom="false">
+    <div class="gcv">
+        <ss-panel
+            :title="panelTitle"
+            card-class="gcode-viewer-panel"
+            :margin-bottom="false"
+            :menu-items="settingsItems">
             <template #buttons>
-                <v-btn
+                <ss-button
                     v-show="reloadRequired"
-                    :icon="$vuetify.breakpoint.xs"
-                    :text="$vuetify.breakpoint.smAndUp"
-                    tile
-                    color="info"
-                    class="ml-3"
+                    size="sm"
+                    variant="primary"
+                    :icon="icons.RotateCw"
                     @click="reloadViewer">
-                    <span class="d-none d-sm-block">{{ $t('GCodeViewer.ReloadRequired') }}</span>
-                    <v-icon class="d-sm-none">{{ mdiReloadAlert }}</v-icon>
-                </v-btn>
-                <v-btn icon tile @click="resetCamera">
-                    <v-icon>{{ mdiCameraRetake }}</v-icon>
-                </v-btn>
+                    <span class="gcv__reload-text">{{ $t('GCodeViewer.ReloadRequired') }}</span>
+                </ss-button>
+                <ss-button
+                    variant="ghost"
+                    icon-only
+                    :icon="icons.ScanEye"
+                    :label="$t('Ss.Viewer.ResetCamera')"
+                    @click="resetCamera" />
             </template>
-            <v-card-text>
-                <v-row :class="showScrubber ? 'withScrubber' : ''">
-                    <v-col :cols="showGCode ? 8 : 12">
-                        <div ref="viewerCanvasContainer"></div>
-                    </v-col>
-                    <v-col v-show="showGCode" cols="4">
+            <div class="gcv__body">
+                <div class="gcv__stage" :class="{ withScrubber: showScrubber, 'gcv__stage--code': showGCode }">
+                    <div ref="viewerCanvasContainer" class="gcv__canvas"></div>
+                    <div v-show="showGCode" class="gcv__code">
                         <div class="viewer">
                             <CodeStream
                                 ref="gcodestream"
@@ -31,174 +33,74 @@
                                 :document="fileData"
                                 :is-simulating="!printerIsPrinting" />
                         </div>
-                    </v-col>
-                </v-row>
-                <v-row v-show="showScrubber" class="scrubber">
-                    <v-col class="pt-0">
-                        <v-slider
-                            v-model="scrubPosition"
-                            :hint="scrubPosition + '/' + scrubFileSize"
-                            :max="scrubFileSize"
-                            dense
-                            min="0"
-                            persistent-hint />
-                    </v-col>
-                    <v-col class="col-auto pt-0 text-center">
-                        <v-btn class="px-2 minwidth-0" color="primary" @click="scrubPlaying = !scrubPlaying">
-                            <v-icon v-if="scrubPlaying">{{ mdiPause }}</v-icon>
-                            <v-icon v-else>{{ mdiPlay }}</v-icon>
-                        </v-btn>
-                        <v-btn class="px-2 minwidth-0 mx-3" color="primary" @click="fastForward">
-                            <v-icon>{{ mdiFastForward }}</v-icon>
-                        </v-btn>
-                        <v-btn-toggle v-model="scrubSpeed" class="mt-3 mt-sm-0" dense mandatory rounded>
-                            <v-btn :value="1">1x</v-btn>
-                            <v-btn :value="2">2x</v-btn>
-                            <v-btn :value="5">5x</v-btn>
-                            <v-btn :value="10">10x</v-btn>
-                            <v-btn :value="20">20x</v-btn>
-                        </v-btn-toggle>
-                    </v-col>
-                </v-row>
-                <v-row class="mt-0 d-flex align-top">
-                    <v-col>
-                        <v-row>
-                            <v-col
-                                order-md="2"
-                                class="d-flex align-content-space-around justify-center flex-wrap flex-md-nowrap col-12 col-md-4">
-                                <template v-if="loadedFile === null">
-                                    <v-btn
-                                        v-if="sdCardFilePath !== '' && sdCardFilePath !== loadedFile"
-                                        class="mr-3"
-                                        @click="loadCurrentFile">
-                                        {{ $t('GCodeViewer.LoadCurrentFile') }}
-                                    </v-btn>
-                                    <v-btn @click="chooseFile">{{ $t('GCodeViewer.LoadLocal') }}</v-btn>
-                                </template>
-                                <template v-else>
-                                    <v-btn v-if="showTrackingButton" class="mr-3" @click="tracking = !tracking">
-                                        <v-icon
-                                            class="mr-2"
-                                            v-html="tracking ? mdiToggleSwitch : mdiToggleSwitchOffOutline" />
-                                        {{ $t('GCodeViewer.Tracking') }}
-                                    </v-btn>
-                                    <v-btn @click="clearLoadedFile">
-                                        <v-icon left>{{ mdiBroom }}</v-icon>
-                                        {{ $t('GCodeViewer.ClearLoadedFile') }}
-                                    </v-btn>
-                                </template>
-                            </v-col>
-                            <v-col class="col-12 col-sm-6 col-md-4">
-                                <v-select
-                                    v-model="colorMode"
-                                    :items="colorModes"
-                                    :label="$t('GCodeViewer.ColorMode')"
-                                    item-text="text"
-                                    dense
-                                    hide-details
-                                    outlined></v-select>
-                            </v-col>
-                            <v-col order-md="3" class="col-12 col-sm-6 col-md-4 d-flex">
-                                <v-select
-                                    v-model="renderQuality"
-                                    :items="renderQualities"
-                                    :label="$t('GCodeViewer.RenderQuality')"
-                                    item-text="label"
-                                    dense
-                                    hide-details
-                                    outlined></v-select>
-                                <v-menu
-                                    :offset-y="true"
-                                    :offset-x="true"
-                                    top
-                                    :close-on-content-click="false"
-                                    :title="$t('Files.SetupCurrentList')">
-                                    <template #activator="{ on, attrs }">
-                                        <v-btn class="minwidth-0 px-2 ml-3" v-bind="attrs" v-on="on">
-                                            <v-icon>{{ mdiCog }}</v-icon>
-                                        </v-btn>
-                                    </template>
-                                    <v-list>
-                                        <v-list-item class="minHeight36">
-                                            <v-checkbox
-                                                v-model="showCursor"
-                                                class="mt-0"
-                                                hide-details
-                                                :label="$t('GCodeViewer.ShowToolhead')" />
-                                        </v-list-item>
-                                        <v-list-item class="minHeight36">
-                                            <v-checkbox
-                                                v-model="showTravelMoves"
-                                                class="mt-0"
-                                                hide-details
-                                                :label="$t('GCodeViewer.ShowTravelMoves')" />
-                                        </v-list-item>
-                                        <v-list-item class="minHeight36">
-                                            <v-checkbox
-                                                v-model="showGCode"
-                                                class="mt-0"
-                                                hide-details
-                                                :label="$t('GCodeViewer.ShowGCode')" />
-                                        </v-list-item>
+                    </div>
+                </div>
 
-                                        <v-list-item
-                                            v-if="loadedFile === sdCardFilePath && printing_objects.length"
-                                            class="minHeight36">
-                                            <v-checkbox
-                                                v-model="showObjectSelection"
-                                                class="mt-0"
-                                                hide-details
-                                                :label="$t('GCodeViewer.ShowObjectSelection')" />
-                                        </v-list-item>
-                                        <v-divider></v-divider>
-                                        <v-list-item class="minHeight36">
-                                            <v-checkbox
-                                                v-model="hdRendering"
-                                                class="mt-0"
-                                                hide-details
-                                                :label="$t('GCodeViewer.HDRendering')" />
-                                        </v-list-item>
-                                        <v-list-item class="minHeight36">
-                                            <v-checkbox
-                                                v-model="forceLineRendering"
-                                                class="mt-0"
-                                                hide-details
-                                                :label="$t('GCodeViewer.ForceLineRendering')" />
-                                        </v-list-item>
-                                        <v-list-item class="minHeight36">
-                                            <v-checkbox
-                                                v-model="transparency"
-                                                class="mt-0"
-                                                hide-details
-                                                :label="$t('GCodeViewer.Transparency')" />
-                                        </v-list-item>
-                                        <v-list-item class="minHeight36">
-                                            <v-checkbox
-                                                v-model="voxelMode"
-                                                class="mt-0"
-                                                hide-details
-                                                :label="$t('GCodeViewer.VoxelMode')" />
-                                        </v-list-item>
-                                        <v-list-item class="minHeight36">
-                                            <v-checkbox
-                                                v-model="specularLighting"
-                                                class="mt-0"
-                                                hide-details
-                                                :label="$t('GCodeViewer.SpecularLighting')" />
-                                        </v-list-item>
-                                        <v-list-item class="minHeight36">
-                                            <v-checkbox
-                                                v-model="cncMode"
-                                                class="mt-0"
-                                                hide-details
-                                                :label="$t('GCodeViewer.CNCMode')" />
-                                        </v-list-item>
-                                    </v-list>
-                                </v-menu>
-                            </v-col>
-                        </v-row>
-                    </v-col>
-                </v-row>
+                <div v-show="showScrubber" class="gcv__scrubber">
+                    <div class="gcv__track">
+                        <ss-slider
+                            v-model="scrubPosition"
+                            :min="0"
+                            :max="scrubFileSize || 1"
+                            :step="1"
+                            :label="$t('Ss.Viewer.FilePosition')" />
+                        <span class="gcv__pos">{{ scrubPosition }} / {{ scrubFileSize }}</span>
+                    </div>
+                    <div class="gcv__transport">
+                        <ss-button
+                            variant="primary"
+                            icon-only
+                            :icon="scrubPlaying ? icons.Pause : icons.Play"
+                            :label="scrubPlaying ? $t('Ss.Viewer.Pause') : $t('Ss.Viewer.Play')"
+                            @click="scrubPlaying = !scrubPlaying" />
+                        <ss-button
+                            icon-only
+                            :icon="icons.FastForward"
+                            :label="$t('Ss.Viewer.ToEnd')"
+                            @click="fastForward" />
+                        <ss-segmented
+                            v-model="scrubSpeed"
+                            :options="speedOptions"
+                            :label="$t('Ss.Viewer.PlaybackSpeed')" />
+                    </div>
+                </div>
+
+                <div class="gcv__controls">
+                    <div class="gcv__load">
+                        <template v-if="loadedFile === null">
+                            <ss-button
+                                v-if="sdCardFilePath !== '' && sdCardFilePath !== loadedFile"
+                                variant="primary"
+                                :icon="icons.FileDown"
+                                @click="loadCurrentFile">
+                                {{ $t('GCodeViewer.LoadCurrentFile') }}
+                            </ss-button>
+                            <ss-button :icon="icons.FolderOpen" @click="chooseFile">
+                                {{ $t('GCodeViewer.LoadLocal') }}
+                            </ss-button>
+                        </template>
+                        <template v-else>
+                            <div v-if="showTrackingButton" class="gcv__tracking">
+                                <span>{{ $t('GCodeViewer.Tracking') }}</span>
+                                <ss-toggle v-model="tracking" :label="$t('GCodeViewer.Tracking').toString()" />
+                            </div>
+                            <ss-button :icon="icons.Eraser" @click="clearLoadedFile">
+                                {{ $t('GCodeViewer.ClearLoadedFile') }}
+                            </ss-button>
+                        </template>
+                    </div>
+                    <ss-select
+                        v-model="colorMode"
+                        class="gcv__select"
+                        :items="colorModes"
+                        :label="$t('GCodeViewer.ColorMode')" />
+                    <ss-select
+                        v-model="renderQuality"
+                        class="gcv__select"
+                        :items="renderQualities"
+                        item-text="label"
+                        :label="$t('GCodeViewer.RenderQuality')" />
+                </div>
                 <input
                     ref="fileInput"
                     :accept="'.g,.gcode,.gc,.gco,.nc,.ngc,.tap'"
@@ -206,51 +108,32 @@
                     multiple
                     type="file"
                     @change="fileSelected" />
-            </v-card-text>
-        </panel>
-        <v-snackbar v-model="loading" :timeout="-1" fixed right bottom>
-            <div>
-                {{ $t('GCodeViewer.Rendering') }} - {{ loadingPercent }}%
-                <br />
-                <strong>{{ loadedFile }}</strong>
             </div>
-            <v-progress-linear class="mt-2" :value="loadingPercent"></v-progress-linear>
-            <template #action="{ attrs }">
-                <v-btn color="red" text v-bind="attrs" style="min-width: auto" @click="cancelRendering()">
-                    <v-icon class="0">{{ mdiClose }}</v-icon>
-                </v-btn>
-            </template>
-        </v-snackbar>
-        <v-snackbar v-model="downloadSnackbar.status" :timeout="-1" fixed right bottom>
-            <template v-if="downloadSnackbar.total > 0">
-                <div>
-                    {{ $t('GCodeViewer.Downloading') }} - {{ Math.round(downloadSnackbar.percent) }} % @
-                    {{ formatFilesize(Math.round(downloadSnackbar.speed)) }}/s
-                    <br />
-                    <strong>{{ downloadSnackbar.filename }}</strong>
-                </div>
-                <v-progress-linear class="mt-2" :value="downloadSnackbar.percent" />
-            </template>
-            <template v-else>
-                <div>
-                    {{ $t('GCodeViewer.Downloading') }}
-                    <br />
-                    <strong>{{ downloadSnackbar.filename }}</strong>
-                </div>
-                <v-progress-linear class="mt-2" indeterminate />
-            </template>
-            <template #action="{ attrs }">
-                <v-btn color="red" text v-bind="attrs" style="min-width: auto" @click="cancelDownload">
-                    <v-icon class="0">{{ mdiClose }}</v-icon>
-                </v-btn>
-            </template>
-        </v-snackbar>
-        <confirmation-dialog
+        </ss-panel>
+
+        <progress-toast
+            :open="loading"
+            :title="`${$t('GCodeViewer.Rendering')} – ${loadingPercent}%`"
+            :subtitle="loadedFile || ''"
+            :icon="icons.Box"
+            :percent="loadingPercent"
+            cancellable
+            @cancel="cancelRendering()" />
+        <progress-toast
+            :open="downloadSnackbar.status"
+            :title="downloadTitle"
+            :subtitle="downloadSnackbar.filename"
+            :icon="icons.Download"
+            :percent="downloadSnackbar.total > 0 ? downloadSnackbar.percent : null"
+            busy
+            cancellable
+            @cancel="cancelDownload" />
+        <ss-confirm-dialog
             v-model="excludeObject.bool"
             :title="$t('Panels.StatusPanel.ExcludeObject.ExcludeObjectHeadline')"
             :text="$t('Panels.StatusPanel.ExcludeObject.ExcludeObjectText', { name: excludeObject.name })"
-            :action-button-text="$t('Panels.StatusPanel.ExcludeObject.ExcludeObject')"
-            action-button-color="primary"
+            :action-label="$t('Panels.StatusPanel.ExcludeObject.ExcludeObject')"
+            :action-icon="icons.SquareX"
             @action="cancelObject" />
     </div>
 </template>
@@ -261,24 +144,30 @@ import BaseMixin from '../mixins/base'
 import GCodeViewer from '@sindarius/gcodeviewer'
 import axios, { AxiosProgressEvent, CancelTokenSource } from 'axios'
 import { escapePath, formatFilesize } from '@/plugins/helpers'
-import Panel from '@/components/ui/Panel.vue'
+import ProgressToast from '@/components/gcodeviewer/ProgressToast.vue'
+import SsButton from '@/components/ss/SsButton.vue'
+import SsConfirmDialog from '@/components/ss/SsConfirmDialog.vue'
+import { SsMenuItem } from '@/components/ss/SsMenu.vue'
+import SsPanel from '@/components/ss/SsPanel.vue'
+import SsSegmented from '@/components/ss/SsSegmented.vue'
+import SsSelect from '@/components/ss/SsSelect.vue'
+import SsSlider from '@/components/ss/SsSlider.vue'
+import SsToggle from '@/components/ss/SsToggle.vue'
 import CodeStream from '@/components/gcodeviewer/CodeStream.vue'
 import type { GCodeViewerInstance } from '@/store/gcodeviewer/types'
 import {
-    mdiCameraRetake,
-    mdiCog,
-    mdiClose,
-    mdiReloadAlert,
-    mdiToggleSwitch,
-    mdiToggleSwitchOffOutline,
-    mdiVideo3d,
-    mdiPlay,
-    mdiPause,
-    mdiFastForward,
-    mdiBroom,
-    mdiSelectionRemove,
-} from '@mdi/js'
-import ConfirmationDialog from '@/components/dialogs/ConfirmationDialog.vue'
+    Box,
+    Download,
+    Eraser,
+    FastForward,
+    FileDown,
+    FolderOpen,
+    Pause,
+    Play,
+    RotateCw,
+    ScanEye,
+    SquareX,
+} from 'lucide'
 import { Debounce } from 'vue-debounce-decorator'
 
 interface downloadSnackbar {
@@ -301,25 +190,29 @@ interface ViewerObjectMetadata {
 }
 
 let viewer: GCodeViewerInstance | null = null
+/**
+ * G-code viewer (Mainsail Viewer): the @sindarius/gcodeviewer canvas with the
+ * file loader (current print or local file), live tracking, the scrubber
+ * with play / fast-forward / speed, color mode, render quality and the
+ * render options (now in the panel menu), the G-code stream beside it, and
+ * object exclusion from the 3D view. Canvas, viewer and loaded file survive
+ * route changes through the gcodeviewer store, as upstream.
+ */
 @Component({
-    components: { ConfirmationDialog, Panel, CodeStream },
+    components: {
+        CodeStream,
+        ProgressToast,
+        SsButton,
+        SsConfirmDialog,
+        SsPanel,
+        SsSegmented,
+        SsSelect,
+        SsSlider,
+        SsToggle,
+    },
 })
 export default class Viewer extends Mixins(BaseMixin) {
-    /**
-     * Icons
-     */
-    mdiReloadAlert = mdiReloadAlert
-    mdiCameraRetake = mdiCameraRetake
-    mdiToggleSwitch = mdiToggleSwitch
-    mdiToggleSwitchOffOutline = mdiToggleSwitchOffOutline
-    mdiClose = mdiClose
-    mdiCog = mdiCog
-    mdiVideo3d = mdiVideo3d
-    mdiPlay = mdiPlay
-    mdiPause = mdiPause
-    mdiFastForward = mdiFastForward
-    mdiBroom = mdiBroom
-    mdiSelectionRemove = mdiSelectionRemove
+    icons = { Box, Download, Eraser, FastForward, FileDown, FolderOpen, Pause, Play, RotateCw, ScanEye, SquareX }
 
     formatFilesize = formatFilesize
 
@@ -332,7 +225,8 @@ export default class Viewer extends Mixins(BaseMixin) {
 
     reloadRequired = false
     fileSize = 0
-    renderQuality = this.renderQualities[2]
+    /** The quality value (2-6), High by default; upstream mixed the option object and its value. */
+    renderQuality = 4
 
     scrubPosition = 0
     scrubPlaying = false
@@ -362,14 +256,62 @@ export default class Viewer extends Mixins(BaseMixin) {
     @Ref('fileInput') declare fileInput: HTMLInputElement
     @Ref('viewerCanvasContainer') declare viewerCanvasContainer: HTMLElement
 
-    get renderQualities() {
+    get renderQualities(): { label: string; value: number }[] {
         return [
-            { label: this.$t('GCodeViewer.Low'), value: 2 },
-            { label: this.$t('GCodeViewer.Medium'), value: 3 },
-            { label: this.$t('GCodeViewer.High'), value: 4 },
-            { label: this.$t('GCodeViewer.Ultra'), value: 5 },
-            { label: this.$t('GCodeViewer.Max'), value: 6 },
+            { label: this.$t('GCodeViewer.Low').toString(), value: 2 },
+            { label: this.$t('GCodeViewer.Medium').toString(), value: 3 },
+            { label: this.$t('GCodeViewer.High').toString(), value: 4 },
+            { label: this.$t('GCodeViewer.Ultra').toString(), value: 5 },
+            { label: this.$t('GCodeViewer.Max').toString(), value: 6 },
         ]
+    }
+
+    get speedOptions(): { value: number; label: string }[] {
+        return [1, 2, 5, 10, 20].map((value) => ({ value, label: `${value}x` }))
+    }
+
+    get downloadTitle(): string {
+        const base = this.$t('GCodeViewer.Downloading').toString()
+        if (this.downloadSnackbar.total <= 0) return base
+        return `${base} – ${Math.round(this.downloadSnackbar.percent)} % @ ${this.formatFilesize(
+            Math.round(this.downloadSnackbar.speed)
+        )}/s`
+    }
+
+    /** Upstream's settings menu (cog beside the selects), now the panel menu. */
+    get settingsItems(): SsMenuItem[] {
+        const t = (key: string) => this.$t(key).toString()
+        const toggle = (label: string, value: boolean, set: (v: boolean) => void): SsMenuItem => ({
+            label: t(label),
+            selected: value,
+            keepOpen: true,
+            action: () => set(!value),
+        })
+        const items: SsMenuItem[] = [
+            { header: true, label: t('Ss.Show') },
+            toggle('GCodeViewer.ShowToolhead', this.showCursor, (v) => (this.showCursor = v)),
+            toggle('GCodeViewer.ShowTravelMoves', this.showTravelMoves, (v) => (this.showTravelMoves = v)),
+            toggle('GCodeViewer.ShowGCode', this.showGCode, (v) => (this.showGCode = v)),
+        ]
+        if (this.loadedFile === this.sdCardFilePath && this.printing_objects.length)
+            items.push(
+                toggle(
+                    'GCodeViewer.ShowObjectSelection',
+                    this.showObjectSelection,
+                    (v) => (this.showObjectSelection = v)
+                )
+            )
+        items.push(
+            { divider: true },
+            { header: true, label: t('Ss.Viewer.Rendering') },
+            toggle('GCodeViewer.HDRendering', !!this.hdRendering, (v) => (this.hdRendering = v)),
+            toggle('GCodeViewer.ForceLineRendering', !!this.forceLineRendering, (v) => (this.forceLineRendering = v)),
+            toggle('GCodeViewer.Transparency', !!this.transparency, (v) => (this.transparency = v)),
+            toggle('GCodeViewer.VoxelMode', !!this.voxelMode, (v) => (this.voxelMode = v)),
+            toggle('GCodeViewer.SpecularLighting', !!this.specularLighting, (v) => (this.specularLighting = v)),
+            toggle('GCodeViewer.CNCMode', !!this.cncMode, (v) => (this.cncMode = v))
+        )
+        return items
     }
 
     async mounted() {
@@ -528,7 +470,7 @@ export default class Viewer extends Mixins(BaseMixin) {
         this.loadToolColors(this.extruderColors)
 
         if (viewer.lastLoadFailed()) {
-            this.renderQuality = this.renderQualities[0]
+            this.renderQuality = 2
             viewer.updateRenderQuality(1)
             viewer.clearLoadFlag()
         }
@@ -651,11 +593,13 @@ export default class Viewer extends Mixins(BaseMixin) {
                 window.console.error(e.message)
             })
         this.downloadSnackbar.status = false
+        // Upstream marked the file as loaded and processed undefined after a failed or cancelled download
+        if (typeof text !== 'string') return
         this.loadedFile = this.downloadSnackbar.filename
 
         if (viewer === null) return
 
-        viewer.updateRenderQuality(this.renderQuality.value)
+        viewer.updateRenderQuality(this.renderQuality)
         await viewer.processFile(text)
         this.fileData = viewer.fileData
         this.loadingPercent = 100
@@ -946,11 +890,13 @@ export default class Viewer extends Mixins(BaseMixin) {
         }
     }
 
-    colorModes = [
-        { text: 'Extruder', value: 0 },
-        { text: 'Feed Rate', value: 1 },
-        { text: 'Feature', value: 2 },
-    ]
+    get colorModes(): { text: string; value: number }[] {
+        return [
+            { text: this.$t('Ss.Viewer.ColorModes.Extruder').toString(), value: 0 },
+            { text: this.$t('Ss.Viewer.ColorModes.FeedRate').toString(), value: 1 },
+            { text: this.$t('Ss.Viewer.ColorModes.Feature').toString(), value: 2 },
+        ]
+    }
 
     get colorMode(): number {
         return this.$store.state.gui.gcodeViewer?.colorMode ?? 2
@@ -966,7 +912,7 @@ export default class Viewer extends Mixins(BaseMixin) {
     }
 
     get backgroundColor() {
-        return this.$store.state.gui.gcodeViewer?.backgroundColor ?? '#121212'
+        return this.$store.state.gui.gcodeViewer?.backgroundColor ?? '#111113'
     }
 
     @Watch('backgroundColor')
@@ -1169,44 +1115,118 @@ export default class Viewer extends Mixins(BaseMixin) {
 }
 </script>
 
-<!-- Because the viewer lives outside of the components DOM it can't be scoped -->
+<!-- The canvas lives outside the component's DOM (kept in the store across routes), so this can't be scoped -->
 <style>
-.viewer {
+.gcv .viewer {
     width: 100%;
-    height: calc(var(--app-height) - 240px);
-    border: 1px solid #3f3f3f;
+    height: calc(var(--app-height) - 250px);
+    overflow: hidden;
+    border-radius: var(--ss-r-md);
+    background: var(--ss-well);
+    box-shadow: inset 0 0 0 1px var(--ss-line-faint);
 }
-
-.withScrubber .viewer {
-    height: calc(var(--app-height) - 300px);
+.gcv .withScrubber .viewer {
+    height: calc(var(--app-height) - 330px);
 }
-
-@media (min-width: 600px) and (max-width: 959px) {
-    .viewer {
-        height: calc(var(--app-height) - 295px);
+@media (max-width: 959px) {
+    .gcv .viewer {
+        height: calc(var(--app-height) - 320px);
     }
-
-    .withScrubber .viewer {
-        height: calc(var(--app-height) - 360px);
+    .gcv .withScrubber .viewer {
+        height: calc(var(--app-height) - 400px);
     }
 }
-
 @media (max-width: 599px) {
-    .viewer {
-        height: calc(var(--app-height) - 340px);
-    }
-
-    .withScrubber .viewer {
-        height: calc(var(--app-height) - 340px);
+    .gcv .viewer,
+    .gcv .withScrubber .viewer {
+        height: max(280px, calc(var(--app-height) - 460px));
     }
 }
 </style>
 
 <style scoped>
-.scrubber {
-    position: relative;
-    left: 0;
-    right: 0;
-    bottom: 5px;
+.gcv__body {
+    display: grid;
+    gap: 12px;
+    padding: 4px 16px 16px;
+    font-family: var(--ss-font);
+}
+.gcv__stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+}
+.gcv__stage--code {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+}
+.gcv__canvas,
+.gcv__code {
+    min-width: 0;
+}
+.gcv__scrubber {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: center;
+}
+.gcv__track {
+    display: grid;
+    gap: 4px;
+}
+.gcv__pos {
+    color: var(--ss-text-faint);
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+}
+.gcv__transport {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+.gcv__controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    align-items: end;
+}
+.gcv__load {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+.gcv__tracking {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: var(--ss-control);
+    padding: 0 12px;
+    border-radius: var(--ss-r-md);
+    background: var(--ss-ink-1);
+    color: var(--ss-text-strong);
+    font-size: 13px;
+}
+@media (max-width: 959px) {
+    .gcv__controls {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .gcv__load {
+        grid-column: 1 / -1;
+    }
+    .gcv__stage--code {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .gcv__scrubber {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+@media (max-width: 599px) {
+    .gcv__reload-text {
+        display: none;
+    }
+    .gcv__controls {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
 </style>
