@@ -1602,6 +1602,12 @@
         },
         "CustomColor": "Custom color",
         "Decrease": "Decrease {label}",
+        "Dialogs": {
+            "About": "About Mainsail",
+            "CheckPrinters": "Check printers again",
+            "MoreOptions": "More options",
+            "PathMustStartWithSlash": "Path must start with /"
+        },
         "Expand": "Expand {title}",
         "Extruder": {
             "BackToActive": "Back to the active extruder",
@@ -1611,8 +1617,49 @@
             "NozzleDiameter": "Nozzle diameter",
             "ShowParts": "Extruder panel parts"
         },
+        "Farm": {
+            "Current": "Current",
+            "Webcam": "Webcam"
+        },
+        "Files": {
+            "ClearSelection": "Clear selection",
+            "Columns": "Columns",
+            "ColumnsHint": "Drag to reorder, check to show.",
+            "ParentFolder": "Parent folder",
+            "Selected": "{count} selected",
+            "Upload": "Upload"
+        },
+        "Heightmap": {
+            "FlatReference": "Flat reference",
+            "Load": "Load",
+            "LoadProfile": "Load {name}",
+            "NoMesh": "No mesh loaded",
+            "ViewOptions": "Mesh view options"
+        },
+        "History": {
+            "ClearSearch": "Clear search",
+            "Columns": "Columns",
+            "Done": "Done",
+            "DueInDays": "Due in {n} days",
+            "DueInFilament": "Due in {n} m",
+            "DueInHours": "Due in {n} h",
+            "FileMissing": "File no longer exists",
+            "GreaterThanZero": "Must be greater than 0",
+            "NoOpenMaintenance": "No open maintenance. Add one to get reminders by filament, print time or date.",
+            "OpenSince": "Open since {date}",
+            "Overdue": "Overdue",
+            "Selected": "{count} selected"
+        },
         "Increase": "Increase {label}",
         "Lock": "Lock",
+        "Machine": {
+            "Anomalies": "Show anomalies",
+            "CommitDetails": "Show commit message",
+            "Copy": "Copy {label}",
+            "OpenGuide": "Open guide",
+            "QueryEndstops": "Refresh",
+            "Upload": "Upload"
+        },
         "Macros": {
             "Parameters": "Parameters of {name}",
             "UseDefault": "Use the default for {name}"
@@ -1636,6 +1683,14 @@
         "Off": "Off",
         "PanelMenu": "{title} options",
         "Reset": "Reset to default",
+        "Settings": {
+            "HexColor": "Hex color",
+            "Icon": "Icon",
+            "InvalidHex": "Enter a color like #3b82f6",
+            "MinFeedError": "Minimum speed is 1 mm/s",
+            "MustBePositive": "Must be 0 or more",
+            "ToggleFilter": "Turn filter on or off"
+        },
         "Shell": {
             "CancelUpload": "Cancel upload",
             "HideNavigation": "Hide navigation",
@@ -1672,6 +1727,9 @@
             "TargetOf": "{name} target",
             "TargetPresets": "Target presets"
         },
+        "Timelapse": {
+            "ClearSearch": "Clear search"
+        },
         "Toolhead": {
             "BedMesh": "Loaded bed mesh",
             "HomeAll": "Home all",
@@ -1687,7 +1745,21 @@
             "ZOffsetDown": "Lower Z offset",
             "ZOffsetUp": "Raise Z offset"
         },
-        "Unlock": "Unlock"
+        "Unlock": "Unlock",
+        "Viewer": {
+            "ColorModes": {
+                "Extruder": "Extruder",
+                "Feature": "Feature",
+                "FeedRate": "Feed rate"
+            },
+            "FilePosition": "File position",
+            "Pause": "Pause",
+            "Play": "Play",
+            "PlaybackSpeed": "Playback speed",
+            "Rendering": "Rendering",
+            "ResetCamera": "Reset camera",
+            "ToEnd": "Jump to the end"
+        }
     },
     "Timelapse": {
         "AllFiles": "All",
