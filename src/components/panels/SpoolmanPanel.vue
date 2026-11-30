@@ -1,69 +1,63 @@
 <template>
-    <panel :icon="mdiAdjust" :title="title" card-class="spoolman-panel" :collapsible="true">
+    <ss-panel :icon="icons.Disc3" :title="title" card-class="spoolman-panel" :collapsible="true">
         <template #buttons>
             <spoolman-tools-dropdown v-if="toolsWithSpoolId.length > 0" :tools="toolsWithSpoolId" />
-            <v-btn v-else icon tile :title="changeSpoolTooltip" @click="showChangeSpoolDialog = true">
-                <v-icon>{{ mdiSwapVertical }}</v-icon>
-            </v-btn>
-            <v-menu :offset-y="true" :close-on-content-click="false" left>
-                <template #activator="{ on, attrs }">
-                    <v-btn icon tile v-bind="attrs" v-on="on">
-                        <v-icon>{{ mdiDotsVertical }}</v-icon>
-                    </v-btn>
+            <ss-button
+                v-else
+                icon-only
+                variant="ghost"
+                :icon="icons.ArrowUpDown"
+                :label="changeSpoolTooltip"
+                @click="showChangeSpoolDialog = true" />
+            <ss-menu :items="menuItems" :label="$t('Panels.SpoolmanPanel.Headline')">
+                <template #activator="{ on, attrs, open }">
+                    <ss-button
+                        icon-only
+                        variant="ghost"
+                        :icon="icons.Ellipsis"
+                        :label="$t('Panels.SpoolmanPanel.Headline')"
+                        :active="open"
+                        v-bind="attrs"
+                        v-on="on" />
                 </template>
-                <v-list dense>
-                    <v-list-item>
-                        <v-btn small class="w-100" @click="showEjectSpoolDialog = true">
-                            <v-icon left>{{ mdiEject }}</v-icon>
-                            {{ $t('Panels.SpoolmanPanel.EjectSpool') }}
-                        </v-btn>
-                    </v-list-item>
-                    <v-list-item v-if="spoolManagerUrl">
-                        <v-btn small class="w-100" @click="openSpoolManager">
-                            <v-icon left>{{ mdiOpenInNew }}</v-icon>
-                            {{ $t('Panels.SpoolmanPanel.OpenSpoolManager') }}
-                        </v-btn>
-                    </v-list-item>
-                </v-list>
-            </v-menu>
+            </ss-menu>
         </template>
-        <v-card-text v-if="active_spool === null">
-            <v-row>
-                <v-col class="text-center">
-                    <p class="text--disabled">{{ $t('Panels.SpoolmanPanel.NoActiveSpool') }}</p>
-                    <v-btn small color="primary" @click="showChangeSpoolDialog = true">
-                        {{ $t('Panels.SpoolmanPanel.SelectSpool') }}
-                    </v-btn>
-                </v-col>
-            </v-row>
-        </v-card-text>
+        <div v-if="active_spool === null" class="sp__empty">
+            <p>{{ $t('Panels.SpoolmanPanel.NoActiveSpool') }}</p>
+            <ss-button variant="primary" size="sm" @click="showChangeSpoolDialog = true">
+                {{ $t('Panels.SpoolmanPanel.SelectSpool') }}
+            </ss-button>
+        </div>
         <spoolman-panel-active-spool v-else @change-spool="showChangeSpoolDialog = true" />
         <spoolman-change-spool-dialog v-model="showChangeSpoolDialog" />
-        <confirmation-dialog
+        <ss-confirm-dialog
             v-model="showEjectSpoolDialog"
             :title="$t('Panels.SpoolmanPanel.EjectSpool')"
             :text="$t('Panels.SpoolmanPanel.EjectSpoolQuestion')"
-            :action-button-text="$t('Panels.SpoolmanPanel.EjectSpool')"
-            action-button-color="primary"
-            :icon="mdiEject"
+            :action-label="$t('Panels.SpoolmanPanel.EjectSpool')"
+            :action-icon="icons.Eject"
             @action="ejectSpool" />
-    </panel>
+    </ss-panel>
 </template>
 
 <script lang="ts">
 import { Component, Mixins } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
-import Panel from '@/components/ui/Panel.vue'
+import { ArrowUpDown, Disc3, Eject, Ellipsis, ExternalLink } from 'lucide'
+import SsButton from '@/components/ss/SsButton.vue'
+import SsConfirmDialog from '@/components/ss/SsConfirmDialog.vue'
+import SsMenu, { SsMenuItem } from '@/components/ss/SsMenu.vue'
+import SsPanel from '@/components/ss/SsPanel.vue'
 import { mdiAdjust, mdiDotsVertical, mdiEject, mdiOpenInNew, mdiSwapVertical } from '@mdi/js'
 import SpoolmanChangeSpoolDialog from '@/components/dialogs/SpoolmanChangeSpoolDialog.vue'
-import ConfirmationDialog from '@/components/dialogs/ConfirmationDialog.vue'
 import { ServerSpoolmanStateSpool } from '@/store/server/spoolman/types'
 import SpoolmanPanelActiveSpool from '@/components/panels/Spoolman/SpoolmanPanelActiveSpool.vue'
 
 @Component({
-    components: { ConfirmationDialog, SpoolmanPanelActiveSpool, Panel, SpoolmanChangeSpoolDialog },
+    components: { SpoolmanPanelActiveSpool, SpoolmanChangeSpoolDialog, SsButton, SsConfirmDialog, SsMenu, SsPanel },
 })
 export default class SpoolmanPanel extends Mixins(BaseMixin) {
+    icons = { ArrowUpDown, Disc3, Eject, Ellipsis }
     mdiAdjust = mdiAdjust
     mdiDotsVertical = mdiDotsVertical
     mdiEject = mdiEject
@@ -83,6 +77,23 @@ export default class SpoolmanPanel extends Mixins(BaseMixin) {
         if (this.health === '' || this.health === 'healthy') return headline
 
         return `${headline} (${this.health})`
+    }
+
+    get menuItems(): SsMenuItem[] {
+        const items: SsMenuItem[] = [
+            {
+                label: this.$t('Panels.SpoolmanPanel.EjectSpool').toString(),
+                icon: Eject,
+                action: () => (this.showEjectSpoolDialog = true),
+            },
+        ]
+        if (this.spoolManagerUrl)
+            items.push({
+                label: this.$t('Panels.SpoolmanPanel.OpenSpoolManager').toString(),
+                icon: ExternalLink,
+                action: this.openSpoolManager,
+            })
+        return items
     }
 
     get changeSpoolTooltip(): string {
@@ -115,4 +126,17 @@ export default class SpoolmanPanel extends Mixins(BaseMixin) {
 }
 </script>
 
-<style scoped></style>
+<style scoped>
+.sp__empty {
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+    padding: 8px 18px 18px;
+    font-family: var(--ss-font);
+}
+.sp__empty p {
+    margin: 0;
+    color: var(--ss-text-faint);
+    font-size: 13px;
+}
+</style>

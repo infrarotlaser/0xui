@@ -1,69 +1,18 @@
 <template>
-    <panel v-if="showPanel" :icon="mdiMulticast" :title="title" :collapsible="true" card-class="mmu-panel">
+    <ss-panel v-if="showPanel" :icon="mdiMulticast" :title="title" :collapsible="true" card-class="mmu-panel">
         <template #buttons>
-            <v-menu left offset-y :close-on-content-click="false">
-                <template #activator="{ on, attrs }">
-                    <v-btn icon tile v-bind="attrs" v-on="on">
-                        <v-icon>{{ mdiDotsVertical }}</v-icon>
-                    </v-btn>
+            <ss-menu :items="menuItems" :label="$t('Panels.MmuPanel.Headline')">
+                <template #activator="{ on, attrs, open }">
+                    <ss-button
+                        icon-only
+                        variant="ghost"
+                        :icon="icons.Ellipsis"
+                        :label="$t('Panels.MmuPanel.Headline')"
+                        :active="open"
+                        v-bind="attrs"
+                        v-on="on" />
                 </template>
-                <v-list dense>
-                    <v-list-item :disabled="!enabled" :class="{ 'mmu-disabled': !enabled }">
-                        <v-btn small class="w-100" @click="showEditTtgMapDialog = true">
-                            {{ $t('Panels.MmuPanel.EditTtgMap') }}
-                        </v-btn>
-                    </v-list-item>
-                    <v-list-item :disabled="!enabled" :class="{ 'mmu-disabled': !enabled }">
-                        <v-btn small class="w-100" @click="showEditGateMapDialog = true">
-                            {{ $t('Panels.MmuPanel.EditGateMap') }}
-                        </v-btn>
-                    </v-list-item>
-                    <v-list-item :disabled="!enabled" :class="{ 'mmu-disabled': !enabled }">
-                        <v-btn small class="w-100" :disabled="!canSend" @click="showRecoverStateDialog = true">
-                            {{ $t('Panels.MmuPanel.RecoverState') }}
-                        </v-btn>
-                    </v-list-item>
-                    <v-list-item :disabled="!enabled" :class="{ 'mmu-disabled': !enabled }">
-                        <v-btn small class="w-100" :disabled="!canSend" @click="showMaintenanceDialog = true">
-                            {{ $t('Panels.MmuPanel.MmuMaintenance') }}
-                        </v-btn>
-                    </v-list-item>
-                    <v-divider class="my-2" />
-                    <v-list-item :disabled="!enabled" :class="{ 'mmu-disabled': !enabled }">
-                        <v-btn
-                            small
-                            class="w-100"
-                            :loading="loadings.includes('mmu_stats')"
-                            @click="doSend('MMU_STATS SHOWCOUNTS=1', 'mmu_stats')">
-                            <v-icon left>{{ mdiNoteText }}</v-icon>
-                            {{ $t('Panels.MmuPanel.ButtonPrintStats') }}
-                        </v-btn>
-                    </v-list-item>
-                    <v-list-item
-                        :disabled="!enabled || mmuSpoolmanSupport === 'off'"
-                        :class="{ 'mmu-disabled': !enabled || mmuSpoolmanSupport === 'off' }">
-                        <v-btn
-                            small
-                            class="w-100"
-                            :loading="loadings.includes('mmu_spoolman')"
-                            @click="handleSyncSpoolman()">
-                            <v-icon left>{{ mdiRefresh }}</v-icon>
-                            {{ $t('Panels.MmuPanel.ButtonSyncSpoolman') }}
-                        </v-btn>
-                    </v-list-item>
-                    <v-list-item :disabled="!enabled" :class="{ 'mmu-disabled': !enabled }">
-                        <v-btn
-                            small
-                            class="w-100"
-                            :disabled="!canSend"
-                            :loading="loadings.includes('mmu_check_gates')"
-                            @click="doSend('MMU_CHECK_GATES', 'mmu_check_gates')">
-                            <v-icon left>{{ mdiCheckAll }}</v-icon>
-                            {{ $t('Panels.MmuPanel.ButtonCheckAllGates') }}
-                        </v-btn>
-                    </v-list-item>
-                </v-list>
-            </v-menu>
+            </ss-menu>
             <mmu-panel-settings />
         </template>
 
@@ -139,7 +88,7 @@
         <mmu-edit-ttg-map-dialog v-model="showEditTtgMapDialog" :file="fileForTtgMap" />
         <mmu-recover-state-dialog v-model="showRecoverStateDialog" />
         <mmu-maintenance-dialog v-model="showMaintenanceDialog" />
-    </panel>
+    </ss-panel>
 </template>
 
 <script lang="ts">
@@ -147,7 +96,10 @@ import { Component, Mixins } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import MmuMixin, { TOOL_GATE_BYPASS, TOOL_GATE_UNKNOWN } from '@/components/mixins/mmu'
 import { mdiMulticast, mdiDotsVertical, mdiCheckAll, mdiNoteText, mdiInformationOutline, mdiRefresh } from '@mdi/js'
-import Panel from '@/components/ui/Panel.vue'
+import { CheckCheck, Ellipsis, NotebookText, RefreshCw } from 'lucide'
+import SsButton from '@/components/ss/SsButton.vue'
+import SsMenu, { SsMenuItem } from '@/components/ss/SsMenu.vue'
+import SsPanel from '@/components/ss/SsPanel.vue'
 import MmuPanelSettings from '@/components/panels/Mmu/MmuPanelSettings.vue'
 import MmuFilamentStatus from '@/components/panels/Mmu/MmuFilamentStatus.vue'
 import MmuClogMeter from '@/components/panels/Mmu/MmuClogMeter.vue'
@@ -157,7 +109,9 @@ import MmuTtgMap from '@/components/panels/Mmu/MmuTtgMap.vue'
 
 @Component({
     components: {
-        Panel,
+        SsButton,
+        SsMenu,
+        SsPanel,
         MmuPanelSettings,
         MmuFilamentStatus,
         MmuClogMeter,
@@ -179,6 +133,53 @@ export default class MmuPanel extends Mixins(BaseMixin, MmuMixin) {
     showEditGateMapDialog = false
     showMaintenanceDialog = false
     initialEditGate: number | null = null
+    icons = { Ellipsis }
+
+    /** The header menu (upstream's 3-dot list), same items, same disabled rules. */
+    get menuItems(): SsMenuItem[] {
+        const off = !this.enabled
+        return [
+            {
+                label: this.$t('Panels.MmuPanel.EditTtgMap').toString(),
+                disabled: off,
+                action: () => (this.showEditTtgMapDialog = true),
+            },
+            {
+                label: this.$t('Panels.MmuPanel.EditGateMap').toString(),
+                disabled: off,
+                action: () => (this.showEditGateMapDialog = true),
+            },
+            {
+                label: this.$t('Panels.MmuPanel.RecoverState').toString(),
+                disabled: off || !this.canSend,
+                action: () => (this.showRecoverStateDialog = true),
+            },
+            {
+                label: this.$t('Panels.MmuPanel.MmuMaintenance').toString(),
+                disabled: off || !this.canSend,
+                action: () => (this.showMaintenanceDialog = true),
+            },
+            { divider: true },
+            {
+                label: this.$t('Panels.MmuPanel.ButtonPrintStats').toString(),
+                icon: NotebookText,
+                disabled: off,
+                action: () => this.doSend('MMU_STATS SHOWCOUNTS=1', 'mmu_stats'),
+            },
+            {
+                label: this.$t('Panels.MmuPanel.ButtonSyncSpoolman').toString(),
+                icon: RefreshCw,
+                disabled: off || this.mmuSpoolmanSupport === 'off',
+                action: () => this.handleSyncSpoolman(),
+            },
+            {
+                label: this.$t('Panels.MmuPanel.ButtonCheckAllGates').toString(),
+                icon: CheckCheck,
+                disabled: off || !this.canSend,
+                action: () => this.doSend('MMU_CHECK_GATES', 'mmu_check_gates'),
+            },
+        ]
+    }
 
     get showPanel() {
         if (!this.klipperReadyForGui) return false

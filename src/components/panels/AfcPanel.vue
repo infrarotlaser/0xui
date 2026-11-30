@@ -1,5 +1,5 @@
 <template>
-    <panel
+    <ss-panel
         v-if="klipperReadyForGui"
         :title="$t('Panels.AfcPanel.Headline')"
         :icon="afcIconLogo"
@@ -15,15 +15,17 @@
             <afc-panel-extruder v-for="extruder in filteredExtruders" :key="extruder" :name="extruder" class="mt-3" />
             <afc-panel-unit v-for="unit in filteredUnits" :key="unit" :name="unit" class="mt-3" />
         </v-card-text>
-    </panel>
+    </ss-panel>
 </template>
 <script lang="ts">
 import { Component, Mixins } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import AfcMixin from '@/components/mixins/afc'
 import { afcIconLogo } from '@/plugins/afcIcons'
+import SsPanel from '@/components/ss/SsPanel.vue'
 
-@Component
+/** AFC panel: the redesign frame around the existing AFC internals (rebuilt in a later phase). */
+@Component({ components: { SsPanel } })
 export default class AfcPanel extends Mixins(BaseMixin, AfcMixin) {
     afcIconLogo = afcIconLogo
 
