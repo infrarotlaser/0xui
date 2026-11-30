@@ -270,7 +270,8 @@ export default class ShellNav extends Mixins(BaseMixin, NavigationMixin, ThemeMi
     height: 58px;
     margin: 0 auto;
     padding: 0 1px;
-    font-size: 10.5px;
+    font-size: 10px;
+    letter-spacing: -0.01em;
     line-height: 1.15;
 }
 .shell-nav--rail .shell-nav__label {
