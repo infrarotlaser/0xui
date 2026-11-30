@@ -1,98 +1,88 @@
 <template>
-    <v-row>
-        <v-col class="col-12 d-flex align-center">
-            <v-text-field
-                v-model="search"
-                :append-icon="mdiMagnify"
-                :label="$t('Files.Search')"
-                single-line
-                outlined
-                clearable
-                hide-details
-                dense
-                class="max-width-300" />
-            <v-spacer />
-            <v-btn
-                v-if="selectedFiles.length"
-                :title="$t('Files.Download')"
-                color="primary"
-                class="px-2 minwidth-0 ml-3"
-                :loading="loadings.includes('gcodeDownloadZip')"
-                @click="downloadSelectedFiles">
-                <v-icon>{{ mdiCloudDownload }}</v-icon>
-            </v-btn>
-            <v-btn
-                v-if="selectedFiles.length"
-                :title="$t('Files.Delete')"
-                color="error"
-                class="px-2 minwidth-0 ml-3"
-                @click="showDeleteSelectedDialog = true">
-                <v-icon>{{ mdiDelete }}</v-icon>
-            </v-btn>
-            <confirmation-dialog
-                v-model="showDeleteSelectedDialog"
-                :title="$t('Files.Delete')"
-                :text="deleteSelectedText"
-                :action-button-text="$t('Buttons.Delete')"
-                @action="deleteSelectedFiles" />
-            <input
-                ref="fileUpload"
-                type="file"
-                :accept="gcodeInputFileAccept.join(', ')"
-                class="d-none"
-                multiple
-                @change="uploadFile" />
-            <v-btn
-                :title="$t('Files.UploadNewGcode')"
-                class="primary--text px-2 minwidth-0 ml-3"
-                :loading="loadings.includes('gcodeUpload')"
-                @click="clickUploadButton">
-                <v-icon>{{ mdiUpload }}</v-icon>
-            </v-btn>
-            <v-btn
-                :title="$t('Files.CreateNewDirectory')"
-                class="px-2 minwidth-0 ml-3"
-                @click="showCreateDirectoryDialog = true">
-                <v-icon>{{ mdiFolderPlus }}</v-icon>
-            </v-btn>
-            <gcodefiles-create-directory-dialog v-model="showCreateDirectoryDialog" />
-            <v-btn :title="$t('Files.RefreshCurrentDirectory')" class="px-2 minwidth-0 ml-3" @click="refreshFileList">
-                <v-icon>{{ mdiRefresh }}</v-icon>
-            </v-btn>
-            <gcodefiles-panel-header-settings />
-        </v-col>
-    </v-row>
+    <div class="gfh">
+        <gcodefiles-panel-header-path-size />
+        <div class="gfh__bar">
+            <ss-text-field
+                v-model="searchInput"
+                class="gfh__search"
+                :placeholder="$t('Files.Search')"
+                :aria-label="$t('Files.Search')">
+                <template #append>
+                    <ss-button
+                        v-if="searchInput"
+                        variant="ghost"
+                        size="sm"
+                        icon-only
+                        :icon="icons.X"
+                        :label="$t('Ss.Console.ClearSearch')"
+                        @click="searchInput = ''" />
+                    <ss-icon v-else :icon="icons.Search" :size="16" class="gfh__searchicon" />
+                </template>
+            </ss-text-field>
+            <div v-if="selectedFiles.length" class="gfh__selection" role="toolbar">
+                <span class="gfh__count">{{ $t('Ss.Files.Selected', { count: selectedFiles.length }) }}</span>
+                <ss-button
+                    size="sm"
+                    :icon="icons.Download"
+                    :loading="loadings.includes('gcodeDownloadZip')"
+                    @click="downloadSelectedFiles">
+                    {{ $t('Files.Download') }}
+                </ss-button>
+                <ss-button size="sm" variant="danger" :icon="icons.Trash2" @click="showDeleteSelectedDialog = true">
+                    {{ $t('Files.Delete') }}
+                </ss-button>
+                <ss-button
+                    size="sm"
+                    variant="ghost"
+                    icon-only
+                    :icon="icons.X"
+                    :label="$t('Ss.Files.ClearSelection')"
+                    @click="selectedFiles = []" />
+            </div>
+        </div>
+        <ss-confirm-dialog
+            v-model="showDeleteSelectedDialog"
+            :title="$t('Files.Delete')"
+            :text="deleteSelectedText"
+            :action-label="$t('Buttons.Delete')"
+            :action-icon="icons.Trash2"
+            danger
+            @action="deleteSelectedFiles" />
+    </div>
 </template>
+
 <script lang="ts">
-import { Component, Mixins, Ref } from 'vue-property-decorator'
+/**
+ * The file browser toolbar (Mainsail GcodefilesPanelHeader): path and free
+ * space, search, and with a selection the download (one file directly,
+ * several as a zip) and delete actions. Upload, new folder, refresh and the
+ * list setup moved to the panel header and menu.
+ */
+import { Component, Mixins } from 'vue-property-decorator'
+import { Download, Search, Trash2, X } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
 import GcodefilesMixin from '@/components/mixins/gcodefiles'
-import { mdiCloudDownload, mdiDelete, mdiFolderPlus, mdiMagnify, mdiRefresh, mdiUpload } from '@mdi/js'
 import { FileStateFile } from '@/store/files/types'
 import { escapePath, generateTimestamp } from '@/plugins/helpers'
-import ConfirmationDialog from '@/components/dialogs/ConfirmationDialog.vue'
-import { validGcodeExtensions } from '@/store/variables'
+import GcodefilesPanelHeaderPathSize from '@/components/panels/Gcodefiles/GcodefilesPanelHeaderPathSize.vue'
+import SsButton from '@/components/ss/SsButton.vue'
+import SsConfirmDialog from '@/components/ss/SsConfirmDialog.vue'
+import SsIcon from '@/components/ss/SsIcon.vue'
+import SsTextField from '@/components/ss/SsTextField.vue'
 
-@Component({
-    components: { ConfirmationDialog },
-})
+@Component({ components: { GcodefilesPanelHeaderPathSize, SsButton, SsConfirmDialog, SsIcon, SsTextField } })
 export default class GcodefilesPanelHeader extends Mixins(BaseMixin, GcodefilesMixin) {
-    mdiCloudDownload = mdiCloudDownload
-    mdiDelete = mdiDelete
-    mdiFolderPlus = mdiFolderPlus
-    mdiMagnify = mdiMagnify
-    mdiRefresh = mdiRefresh
-    mdiUpload = mdiUpload
+    icons = { Download, Search, Trash2, X }
 
-    showCreateDirectoryDialog = false
     showDeleteSelectedDialog = false
 
-    @Ref('fileUpload') fileUpload!: HTMLInputElement
+    /** v-text-field's clearable set the search to null; the setting keeps ''. */
+    get searchInput(): string {
+        return this.search ?? ''
+    }
 
-    get gcodeInputFileAccept() {
-        if (this.isIOS) return []
-
-        return validGcodeExtensions
+    set searchInput(newVal: string) {
+        this.search = newVal
     }
 
     get deleteSelectedText(): string {
@@ -103,32 +93,25 @@ export default class GcodefilesPanelHeader extends Mixins(BaseMixin, GcodefilesM
         return this.$t('Files.DeleteSelectedQuestion', { count: this.selectedFiles.length }).toString()
     }
 
-    downloadSelectedFiles() {
+    downloadSelectedFiles(): void {
         if (this.selectedFiles.length === 1 && !this.selectedFiles[0].isDirectory) {
             const filepath = `${this.currentPath}/${this.selectedFiles[0].filename}`
-            const href = `${this.apiUrl}/server/files/gcodes${escapePath(filepath)}`
-            window.open(href)
-
+            window.open(`${this.apiUrl}/server/files/gcodes${escapePath(filepath)}`)
             this.selectedFiles = []
             return
         }
 
         const items: string[] = []
-
         const addElementToItems = (absolutPath: string, directory: FileStateFile[]) => {
             for (const file of directory) {
                 const filePath = `${absolutPath}/${file.filename}`
-
                 if (file.isDirectory && file.childrens) {
                     addElementToItems(filePath, file.childrens)
-
                     continue
                 }
-
                 items.push(filePath)
             }
         }
-
         addElementToItems(`gcodes${this.currentPath}`, this.selectedFiles)
 
         this.$socket.emit(
@@ -136,57 +119,17 @@ export default class GcodefilesPanelHeader extends Mixins(BaseMixin, GcodefilesM
             { items, dest: `config/gcodes-${generateTimestamp()}.zip` },
             { action: 'files/downloadZip', loading: 'gcodeDownloadZip' }
         )
-
         this.selectedFiles = []
     }
 
-    async uploadFile() {
-        if (this.fileUpload.files === null || this.fileUpload.files.length === 0) return
-
-        const files = [...this.fileUpload.files]
-        this.fileUpload.value = ''
-
-        this.$store.dispatch('socket/addLoading', { name: 'gcodeUpload' })
-        this.$store.dispatch('files/uploadSetCurrentNumber', 0)
-        this.$store.dispatch('files/uploadSetMaxNumber', this.fileUpload.files.length)
-
-        for (const file of files) {
-            this.$store.dispatch('files/uploadIncrementCurrentNumber')
-            const path = this.currentPath.slice(0, 1) === '/' ? this.currentPath.slice(1) : this.currentPath
-            const result = await this.$store.dispatch('files/uploadFile', {
-                file,
-                path,
-                root: 'gcodes',
-            })
-
-            if (result !== false)
-                this.$toast.success(this.$t('Files.SuccessfullyUploaded', { filename: result }).toString())
-        }
-
-        this.$store.dispatch('socket/removeLoading', { name: 'gcodeUpload' })
-    }
-
-    clickUploadButton() {
-        this.fileUpload.click()
-    }
-
-    refreshFileList() {
-        this.$socket.emit(
-            'server.files.get_directory',
-            { path: 'gcodes' + this.currentPath },
-            { action: 'files/getDirectory' }
-        )
-    }
-
     deleteSelectedFiles(): void {
-        this.selectedFiles.forEach((item) => {
+        this.selectedFiles.forEach((item: FileStateFile) => {
             if (item.isDirectory) {
                 this.$socket.emit(
                     'server.files.delete_directory',
                     { path: 'gcodes' + this.currentPath + '/' + item.filename, force: true },
                     { action: 'files/getDeleteDir' }
                 )
-
                 return
             }
 
@@ -196,14 +139,41 @@ export default class GcodefilesPanelHeader extends Mixins(BaseMixin, GcodefilesM
                 { action: 'files/getDeleteFile' }
             )
         })
-
         this.selectedFiles = []
     }
 }
 </script>
 
 <style scoped>
-.max-width-300 {
-    max-width: 300px;
+.gfh {
+    display: grid;
+    gap: 10px;
+    padding: 0 8px 4px;
+}
+.gfh__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+}
+.gfh__search {
+    flex: 1 1 220px;
+    max-width: 340px;
+}
+.gfh__searchicon {
+    margin-right: 6px;
+    color: var(--ss-icon);
+}
+.gfh__selection {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+}
+.gfh__count {
+    margin-right: 4px;
+    color: var(--ss-text);
+    font: 12.5px var(--ss-font);
+    font-variant-numeric: tabular-nums;
 }
 </style>

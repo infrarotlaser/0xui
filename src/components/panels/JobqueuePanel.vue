@@ -1,93 +1,94 @@
 <template>
-    <panel :icon="mdiTrayFull" :title="$t('JobQueue.JobQueue')" card-class="jobqueue-panel">
+    <ss-panel :title="$t('JobQueue.JobQueue')" card-class="jobqueue-panel">
+        <template #buttons-title>
+            <ss-badge v-if="jobsCount">{{ jobsCount }}</ss-badge>
+        </template>
         <template #buttons>
-            <v-btn
+            <ss-button
                 v-if="queueState === 'paused'"
-                color="success"
+                size="sm"
+                variant="primary"
+                :icon="icons.Play"
                 :loading="loadings.includes('startJobqueue')"
-                icon
-                tile
                 :disabled="!klipperReadyForGui"
                 @click="startJobqueue">
-                <v-tooltip top>
-                    <template #activator="{ on, attrs }">
-                        <v-icon v-bind="attrs" v-on="on">{{ mdiPlay }}</v-icon>
-                    </template>
-                    <span>{{ $t('JobQueue.Start') }}</span>
-                </v-tooltip>
-            </v-btn>
-            <v-btn
+                {{ $t('JobQueue.Start') }}
+            </ss-button>
+            <ss-button
                 v-if="['ready', 'loading'].includes(queueState)"
-                color="warning"
+                size="sm"
+                :icon="icons.Pause"
                 :loading="loadings.includes('pauseJobqueue')"
-                icon
-                tile
+                class="jq__pause"
                 @click="pauseJobqueue">
-                <v-tooltip top>
-                    <template #activator="{ on, attrs }">
-                        <v-icon v-bind="attrs" v-on="on">{{ mdiPause }}</v-icon>
-                    </template>
-                    <span>{{ $t('JobQueue.Pause') }}</span>
-                </v-tooltip>
-            </v-btn>
+                {{ $t('JobQueue.Pause') }}
+            </ss-button>
         </template>
-        <v-row v-if="jobs.length" class="mx-0 mt-0">
-            <v-col>
-                <draggable
-                    v-model="joblist"
-                    handle=".handle"
-                    class="jobqueue-list mb-3"
-                    ghost-class="ghost"
-                    group="jobs"
-                    :force-fallback="true"
-                    @end="updateOrder">
-                    <jobqueue-entry v-for="job in jobs" :key="job.job_id" :job="job" :show-handle="true" />
-                </draggable>
-                <jobqueue-entry-sum :jobs="jobs" />
-            </v-col>
-        </v-row>
-        <v-card-text v-else>
-            <p>{{ $t('JobQueue.Empty') }}</p>
-        </v-card-text>
-    </panel>
+
+        <div v-if="jobs.length" class="jq">
+            <draggable
+                v-model="joblist"
+                handle=".handle"
+                class="jobqueue-list"
+                ghost-class="ghost"
+                group="jobs"
+                :force-fallback="true"
+                @end="updateOrder">
+                <jobqueue-entry v-for="job in jobs" :key="job.job_id" :job="job" :show-handle="true" />
+            </draggable>
+            <jobqueue-entry-sum :jobs="jobs" />
+        </div>
+        <p v-else class="jq__empty">{{ $t('JobQueue.Empty') }}</p>
+    </ss-panel>
 </template>
 
 <script lang="ts">
+/**
+ * The job queue (Mainsail JobqueuePanel), shown as the prototype's "Up next"
+ * card on the files page: start or pause the queue, reorder by dragging the
+ * handles (server/jobQueue/changePosition), totals and ETA below.
+ */
 import { Component, Mixins } from 'vue-property-decorator'
-import BaseMixin from '@/components/mixins/base'
-import Panel from '@/components/ui/Panel.vue'
-import { mdiPlay, mdiPause, mdiTrayFull } from '@mdi/js'
-import JobqueueEntry from '@/components/panels/Status/JobqueueEntry.vue'
+import { Pause, Play } from 'lucide'
 import draggable from 'vuedraggable'
+import BaseMixin from '@/components/mixins/base'
+import JobqueueEntry from '@/components/panels/Status/JobqueueEntry.vue'
 import JobqueueEntrySum from '@/components/panels/Status/JobqueueEntrySum.vue'
 import { DraggableEndEvent } from '@/types/vuedraggable'
-@Component({
-    components: { JobqueueEntrySum, draggable, JobqueueEntry, Panel },
-})
-export default class JobqueuePanel extends Mixins(BaseMixin) {
-    mdiPlay = mdiPlay
-    mdiPause = mdiPause
-    mdiTrayFull = mdiTrayFull
+import { ServerJobQueueStateJob } from '@/store/server/jobQueue/types'
+import SsBadge from '@/components/ss/SsBadge.vue'
+import SsButton from '@/components/ss/SsButton.vue'
+import SsPanel from '@/components/ss/SsPanel.vue'
 
+@Component({ components: { draggable, JobqueueEntry, JobqueueEntrySum, SsBadge, SsButton, SsPanel } })
+export default class JobqueuePanel extends Mixins(BaseMixin) {
+    icons = { Pause, Play }
+
+    // vuedraggable only needs a list to report indices; the rows render from `jobs` (as upstream)
     joblist = []
 
-    get jobs() {
+    get jobs(): ServerJobQueueStateJob[] {
         return this.$store.getters['server/jobQueue/getJobs']
     }
 
-    get queueState() {
+    /** Queued prints, counting combined repeats. */
+    get jobsCount(): number {
+        return this.jobs.reduce((sum, job) => sum + (job.combinedIds?.length ?? 0) + 1, 0)
+    }
+
+    get queueState(): string {
         return this.$store.state.server.jobQueue.queue_state ?? ''
     }
 
-    startJobqueue() {
+    startJobqueue(): void {
         this.$store.dispatch('server/jobQueue/start')
     }
 
-    pauseJobqueue() {
+    pauseJobqueue(): void {
         this.$store.dispatch('server/jobQueue/pause')
     }
 
-    updateOrder(event: DraggableEndEvent) {
+    updateOrder(event: DraggableEndEvent): void {
         this.$store.dispatch('server/jobQueue/changePosition', {
             newIndex: event.newIndex,
             oldIndex: event.oldIndex,
@@ -96,16 +97,30 @@ export default class JobqueuePanel extends Mixins(BaseMixin) {
 }
 </script>
 
-<style lang="scss">
-.jobqueue-list > .jobqueue-list-entry + .jobqueue-list-entry {
-    border-top: 1px solid rgba(255, 255, 255, 0.12);
+<style scoped>
+.jq {
+    display: grid;
+    padding: 0 8px 4px;
 }
-
-.jobqueue-list > div.ghost {
-    background-color: rgba(255, 255, 255, 0.12);
+.jobqueue-list {
+    display: grid;
+    gap: 2px;
 }
-
-.theme--light .jobqueue-list > .jobqueue-list-entry + .jobqueue-list-entry {
-    border-top: 1px solid rgba(0, 0, 0, 0.12);
+.jobqueue-list :deep(.ghost) {
+    border-radius: var(--ss-r-md);
+    background: var(--ss-accent-soft);
+    opacity: 0.6;
+}
+.jq__pause {
+    color: var(--ss-warning-text);
+}
+.jq__pause :deep(.ss-icon) {
+    color: var(--ss-warning-text);
+}
+.jq__empty {
+    margin: 0;
+    padding: 8px 18px 18px;
+    color: var(--ss-text-faint);
+    font: 13px var(--ss-font);
 }
 </style>

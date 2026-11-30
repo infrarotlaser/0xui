@@ -1,22 +1,24 @@
 <template>
-    <td class="text-no-wrap">
-        <div class="d-flex align-center">
+    <td class="gfr__meta">
+        <span class="gff">
             <gcodefiles-panel-table-row-file-metadata-filaments-badge
                 v-for="(filament, index) in filaments"
                 :key="index"
                 :filament="filament" />
-        </div>
+        </span>
     </td>
 </template>
 <script lang="ts">
+/** The file's filaments as color badges with weight and type (multi-material slicers). */
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import { FileStateGcodefile, FileStateGcodefileFilament } from '@/store/files/types'
 import { convertStringToArray, getFileFilamentColors } from '@/plugins/helpers'
+import GcodefilesPanelTableRowFileMetadataFilamentsBadge from '@/components/panels/Gcodefiles/GcodefilesPanelTableRowFileMetadataFilamentsBadge.vue'
 
-@Component
+@Component({ components: { GcodefilesPanelTableRowFileMetadataFilamentsBadge } })
 export default class GcodefilesPanelTableRowFileMetadataFilaments extends Mixins(BaseMixin) {
-    @Prop({ type: Object, required: true }) readonly item!: FileStateGcodefile
+    @Prop({ type: Object, required: true }) declare readonly item: FileStateGcodefile
 
     get filament_colors() {
         return getFileFilamentColors(this.item)
@@ -63,3 +65,12 @@ export default class GcodefilesPanelTableRowFileMetadataFilaments extends Mixins
     }
 }
 </script>
+
+<style scoped src="@/components/panels/Gcodefiles/rows.css"></style>
+<style scoped>
+.gff {
+    display: inline-flex;
+    align-items: flex-start;
+    gap: 6px;
+}
+</style>

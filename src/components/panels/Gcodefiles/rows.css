@@ -1,0 +1,79 @@
+/* Shared by the file list rows (file, folder, back) */
+.gfr__sel {
+    width: 40px;
+    padding-right: 0 !important;
+}
+.gfr__thumb {
+    width: 44px;
+    padding-left: 4px !important;
+    padding-right: 4px !important;
+}
+.gfr__thumb :deep(.ss-thumb) {
+    margin: 0 auto;
+}
+.gfr__folder {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    margin: 0 auto;
+    border-radius: var(--ss-r-sm);
+    background: var(--ss-ink-1);
+    color: var(--ss-accent-text);
+}
+.gfr__name {
+    min-width: 220px;
+    max-width: 0;
+}
+/* One line with an ellipsis (full name in the tooltip) instead of breaking mid-word */
+.gfr__filename {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--ss-text-strong);
+    font-weight: 500;
+}
+.gfr__sub {
+    display: block;
+    margin-top: 2px;
+    color: var(--ss-text-faint);
+    font-size: 11.5px;
+}
+.gfr__status {
+    width: 56px;
+    text-align: right;
+    white-space: nowrap;
+}
+.gfr__badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--ss-icon);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+}
+.gfr__badge[data-tone='accent'] {
+    color: var(--ss-accent-text);
+}
+.gfr__badge[data-tone='success'] {
+    color: var(--ss-success-text);
+}
+.gfr__badge[data-tone='danger'] {
+    color: var(--ss-danger-text);
+}
+.gfr__badge[data-tone='warning'] {
+    color: var(--ss-warning-text);
+}
+.gfr__meta {
+    color: var(--ss-text);
+    white-space: nowrap;
+}
+.gfr__meta--wrap {
+    white-space: normal;
+}
+.gfr__faint {
+    color: var(--ss-text-faint);
+    font-size: 11.5px;
+}

@@ -1,31 +1,49 @@
 <template>
     <tr
         v-longpress:600="showContextMenuAction"
-        class="file-list-cursor user-select-none"
+        class="file-row"
         draggable="true"
         @click="clickOnRow"
         @contextmenu="showContextMenuAction($event)"
         @dragstart="onDragStart"
         @drag="onDrag">
-        <td class="file-list__select-td pr-0">
-            <v-simple-checkbox v-ripple :value="isSelected" class="pa-0 mr-0" @click.stop="select(!isSelected)" />
+        <td class="gfr__sel">
+            <ss-checkbox :value="isSelected" :label="item.filename" @input="select($event)" />
         </td>
-        <td class="px-0 text-center" style="width: 32px">
-            <gcodefiles-thumbnail :item="item" />
+        <td class="gfr__thumb">
+            <ss-file-thumb
+                :small="thumbnails.small"
+                :big="thumbnails.big"
+                :alt="item.filename"
+                :background="bigThumbnailBackground" />
         </td>
-        <td class=" ">{{ item.filename }}</td>
-        <td class="text-right text-no-wrap">
-            <v-tooltip v-if="item.last_status" top>
+        <td class="gfr__name">
+            <span class="gfr__filename" :title="item.filename">{{ item.filename }}</span>
+            <span v-if="subline" class="gfr__sub">{{ subline }}</span>
+
+            <ss-menu v-model="showContextMenu" :items="menuItems" :position="contextMenuPos" :label="item.filename" />
+            <start-print-dialog v-model="showStartPrintDialog" :file="item" :current-path="currentPath" />
+            <add-batch-to-queue-dialog v-model="showAddBatchToQueueDialog" :filename="item.full_filename" />
+            <gcodefiles-rename-file-dialog v-model="showRenameFileDialog" :item="item" />
+            <gcodefiles-duplicate-file-dialog v-model="showDuplicateFileDialog" :item="item" />
+            <ss-confirm-dialog
+                v-model="showDeleteFileDialog"
+                :title="$t('Files.Delete')"
+                :text="$t('Files.DeleteSingleFileQuestion', { name: item.filename })"
+                :action-label="$t('Buttons.Delete')"
+                :action-icon="icons.Trash2"
+                danger
+                @action="deleteFile" />
+        </td>
+        <td class="gfr__status">
+            <ss-tooltip v-if="item.last_status" :text="item.last_status.replace(/_/g, ' ')">
                 <template #activator="{ on, attrs }">
-                    <span v-bind="attrs" v-on="on">
-                        <span v-if="item.count_printed > 0" :class="`file-list__count_printed ${printStatusTextColor}`">
-                            {{ item.count_printed }}
-                        </span>
-                        <v-icon small :color="printStatusIconColor">{{ printStatusIcon }}</v-icon>
+                    <span class="gfr__badge" :data-tone="status.tone" v-bind="attrs" v-on="on">
+                        <span v-if="item.count_printed > 0" class="gfr__count">{{ item.count_printed }}</span>
+                        <ss-icon :icon="status.icon" :size="15" />
                     </span>
                 </template>
-                <span>{{ item.last_status.replace(/_/g, ' ') }}</span>
-            </v-tooltip>
+            </ss-tooltip>
         </td>
         <template v-for="col in tableColumns">
             <gcodefiles-panel-table-row-file-metadata-slicer
@@ -43,141 +61,72 @@
                 :column="col.value" />
             <gcodefiles-panel-table-row-file-metadata v-else :key="col.value" :col="col" :item="item" />
         </template>
-        <v-menu
-            v-model="showContextMenu"
-            :position-x="showContextMenuX"
-            :position-y="showContextMenuY"
-            absolute
-            offset-y>
-            <v-list>
-                <v-list-item
-                    v-if="isGcodeFile"
-                    :disabled="!klipperReadyForGui || ['error', 'printing', 'paused'].includes(printer_state)"
-                    @click="showStartPrintDialog = true">
-                    <v-icon class="mr-1">{{ mdiPlay }}</v-icon>
-                    {{ $t('Files.PrintStart') }}
-                </v-list-item>
-                <v-list-item
-                    v-if="moonrakerComponents.includes('job_queue')"
-                    :disabled="!isGcodeFile"
-                    @click="addToQueue">
-                    <v-icon class="mr-1">{{ mdiPlaylistPlus }}</v-icon>
-                    {{ $t('Files.AddToQueue') }}
-                </v-list-item>
-                <v-list-item
-                    v-if="moonrakerComponents.includes('job_queue')"
-                    :disabled="!isGcodeFile"
-                    @click="showAddBatchToQueueDialog = true">
-                    <v-icon class="mr-1">{{ mdiPlaylistPlus }}</v-icon>
-                    {{ $t('Files.AddBatchToQueue') }}
-                </v-list-item>
-                <v-list-item
-                    v-if="item.preheat_gcode !== null"
-                    :disabled="['error', 'printing', 'paused'].includes(printer_state)"
-                    @click="doSend(item.preheat_gcode)">
-                    <v-icon class="mr-1">{{ mdiFire }}</v-icon>
-                    {{ $t('Files.Preheat') }}
-                </v-list-item>
-                <v-list-item :disabled="!isGcodeFile" @click="view3D">
-                    <v-icon class="mr-1">{{ mdiVideo3d }}</v-icon>
-                    {{ $t('Files.View3D') }}
-                </v-list-item>
-                <v-list-item :disabled="!isGcodeFile" @click="scanMeta">
-                    <v-icon class="mr-1">{{ mdiMagnify }}</v-icon>
-                    {{ $t('Files.ScanMeta') }}
-                </v-list-item>
-                <v-list-item @click="downloadFile">
-                    <v-icon class="mr-1">{{ mdiCloudDownload }}</v-icon>
-                    {{ $t('Files.Download') }}
-                </v-list-item>
-                <v-list-item @click="editFile">
-                    <v-icon class="mr-1">{{ mdiFileDocumentEditOutline }}</v-icon>
-                    {{ $t('Files.EditFile') }}
-                </v-list-item>
-                <v-list-item @click="showRenameFileDialog = true">
-                    <v-icon class="mr-1">{{ mdiRenameBox }}</v-icon>
-                    {{ $t('Files.Rename') }}
-                </v-list-item>
-                <v-list-item @click="showDuplicateFileDialog = true">
-                    <v-icon class="mr-1">{{ mdiContentCopy }}</v-icon>
-                    {{ $t('Files.Duplicate') }}
-                </v-list-item>
-                <v-list-item class="red--text" @click="showDeleteFileDialog = true">
-                    <v-icon class="mr-1" color="error">{{ mdiDelete }}</v-icon>
-                    {{ $t('Files.Delete') }}
-                </v-list-item>
-            </v-list>
-        </v-menu>
-        <start-print-dialog v-model="showStartPrintDialog" :file="item" :current-path="currentPath" />
-        <add-batch-to-queue-dialog v-model="showAddBatchToQueueDialog" :filename="item.full_filename" />
-        <gcodefiles-rename-file-dialog v-model="showRenameFileDialog" :item="item" />
-        <gcodefiles-duplicate-file-dialog v-model="showDuplicateFileDialog" :item="item" />
-        <confirmation-dialog
-            v-model="showDeleteFileDialog"
-            :title="$t('Files.Delete')"
-            :text="$t('Files.DeleteSingleFileQuestion', { name: item.filename })"
-            :action-button-text="$t('Buttons.Delete')"
-            @action="deleteFile" />
     </tr>
 </template>
+
 <script lang="ts">
+/**
+ * One file in the list (Mainsail GcodefilesPanelTableRowFile): click opens
+ * the start print dialog for G-code files when the printer can print;
+ * right-click or long-press opens print, queue, batch, preheat, 3D view,
+ * scan metadata, download, edit, rename, duplicate and delete; rows drag
+ * onto folders to move. Like the prototype, the name carries a second line
+ * with material, layer height and time when those columns are hidden.
+ */
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import type { LongpressEvent } from '@/directives/longpress'
+import { Box, Copy, Download, FilePen, Flame, ListPlus, PenLine, Play, ScanSearch, Trash2 } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
+import ControlMixin from '@/components/mixins/control'
 import GcodefilesMixin from '@/components/mixins/gcodefiles'
 import { FileStateGcodefile } from '@/store/files/types'
-import { validGcodeExtensions } from '@/store/variables'
-import GcodefilesThumbnail from '@/components/panels/Gcodefiles/GcodefilesThumbnail.vue'
-import {
-    mdiCloudDownload,
-    mdiContentCopy,
-    mdiDelete,
-    mdiFileDocumentEditOutline,
-    mdiFire,
-    mdiMagnify,
-    mdiPlay,
-    mdiPlaylistPlus,
-    mdiRenameBox,
-    mdiVideo3d,
-} from '@mdi/js'
-import ControlMixin from '@/components/mixins/control'
-import { convertPrintStatusIcon, convertPrintStatusIconColor, escapePath } from '@/plugins/helpers'
-import GcodefilesRenameFileDialog from '@/components/dialogs/GcodefilesRenameFileDialog.vue'
+import { defaultBigThumbnailBackground, validGcodeExtensions } from '@/store/variables'
+import { escapePath, formatPrintTime } from '@/plugins/helpers'
+import { CLOSE_CONTEXT_MENU, EventBus } from '@/plugins/eventBus'
+import { gcodeThumbnails, printStatusIcon } from '@/components/panels/Status/listHelpers'
+import AddBatchToQueueDialog from '@/components/dialogs/AddBatchToQueueDialog.vue'
 import GcodefilesDuplicateFileDialog from '@/components/dialogs/GcodefilesDuplicateFileDialog.vue'
-import ConfirmationDialog from '@/components/dialogs/ConfirmationDialog.vue'
+import GcodefilesRenameFileDialog from '@/components/dialogs/GcodefilesRenameFileDialog.vue'
+import StartPrintDialog from '@/components/dialogs/StartPrintDialog.vue'
 import GcodefilesPanelTableRowFileMetadata from '@/components/panels/Gcodefiles/GcodefilesPanelTableRowFileMetadata.vue'
 import GcodefilesPanelTableRowFileMetadataFilaments from '@/components/panels/Gcodefiles/GcodefilesPanelTableRowFileMetadataFilaments.vue'
-import GcodefilesPanelTableRowFileMetadataSlicer from '@/components/panels/Gcodefiles/GcodefilesPanelTableRowFileMetadataSlicer.vue'
 import GcodefilesPanelTableRowFileMetadataFilamentStrings from '@/components/panels/Gcodefiles/GcodefilesPanelTableRowFileMetadataFilamentStrings.vue'
-import { CLOSE_CONTEXT_MENU, EventBus } from '@/plugins/eventBus'
+import GcodefilesPanelTableRowFileMetadataSlicer from '@/components/panels/Gcodefiles/GcodefilesPanelTableRowFileMetadataSlicer.vue'
+import SsCheckbox from '@/components/ss/SsCheckbox.vue'
+import SsConfirmDialog from '@/components/ss/SsConfirmDialog.vue'
+import SsFileThumb from '@/components/ss/SsFileThumb.vue'
+import SsIcon from '@/components/ss/SsIcon.vue'
+import { SsContextPoint } from '@/components/ss/SsListRow.vue'
+import SsMenu, { SsMenuItem } from '@/components/ss/SsMenu.vue'
+import SsTooltip from '@/components/ss/SsTooltip.vue'
 
 @Component({
     components: {
-        ConfirmationDialog,
-        GcodefilesPanelTableRowFileMetadataFilamentStrings,
-        GcodefilesPanelTableRowFileMetadataFilaments,
-        GcodefilesPanelTableRowFileMetadataSlicer,
-        GcodefilesPanelTableRowFileMetadata,
+        AddBatchToQueueDialog,
         GcodefilesDuplicateFileDialog,
+        GcodefilesPanelTableRowFileMetadata,
+        GcodefilesPanelTableRowFileMetadataFilaments,
+        GcodefilesPanelTableRowFileMetadataFilamentStrings,
+        GcodefilesPanelTableRowFileMetadataSlicer,
         GcodefilesRenameFileDialog,
-        GcodefilesThumbnail,
+        SsCheckbox,
+        SsConfirmDialog,
+        SsFileThumb,
+        SsIcon,
+        SsMenu,
+        SsTooltip,
+        StartPrintDialog,
     },
 })
 export default class GcodefilesPanelTableRowFile extends Mixins(BaseMixin, ControlMixin, GcodefilesMixin) {
-    mdiCloudDownload = mdiCloudDownload
-    mdiContentCopy = mdiContentCopy
-    mdiDelete = mdiDelete
-    mdiFileDocumentEditOutline = mdiFileDocumentEditOutline
-    mdiFire = mdiFire
-    mdiMagnify = mdiMagnify
-    mdiPlay = mdiPlay
-    mdiPlaylistPlus = mdiPlaylistPlus
-    mdiRenameBox = mdiRenameBox
-    mdiVideo3d = mdiVideo3d
+    @Prop({ type: Object, required: true }) declare readonly item: FileStateGcodefile
+    @Prop({ type: Boolean, required: true }) declare readonly isSelected: boolean
+    @Prop({ type: Function, required: true }) declare readonly select: (value: boolean) => void
+
+    icons = { Trash2 }
 
     showContextMenu = false
-    showContextMenuX = 0
-    showContextMenuY = 0
+    contextMenuPos: SsContextPoint = { x: 0, y: 0 }
 
     showStartPrintDialog = false
     showAddBatchToQueueDialog = false
@@ -185,86 +134,156 @@ export default class GcodefilesPanelTableRowFile extends Mixins(BaseMixin, Contr
     showDuplicateFileDialog = false
     showDeleteFileDialog = false
 
-    @Prop({ type: Object, required: true }) readonly item!: FileStateGcodefile
-    @Prop({ type: Boolean, required: true }) readonly isSelected!: boolean
-    @Prop({ type: Function, required: true }) readonly select!: (value: boolean) => void
-
-    get isGcodeFile() {
+    get isGcodeFile(): boolean {
         const format = this.item.filename.slice(this.item.filename.lastIndexOf('.'))
-
         return validGcodeExtensions.includes(format)
     }
 
-    get printStatusTextColor() {
-        switch (this.item.last_status) {
-            case 'in_progress':
-                return 'blue--text' //'blue-grey darken-1'
-            case 'completed':
-                return 'green--text' //'green'
-            case 'cancelled':
-                return 'red--text'
-
-            default:
-                return 'orange--text'
-        }
+    get status() {
+        return printStatusIcon(this.item.last_status ?? '')
     }
 
-    get printStatusIcon() {
-        return convertPrintStatusIcon(this.item.last_status ?? '')
+    get thumbnails() {
+        return gcodeThumbnails(this.item, this.apiUrl)
     }
 
-    get printStatusIconColor() {
-        return convertPrintStatusIconColor(this.item.last_status ?? '')
+    get bigThumbnailBackground(): string | null {
+        const bg: string = this.$store.state.gui.uiSettings.bigThumbnailBackground ?? defaultBigThumbnailBackground
+        return bg.toLowerCase() === defaultBigThumbnailBackground.toLowerCase() ? null : bg
     }
 
-    showContextMenuAction(e: MouseEvent | LongpressEvent) {
+    /** Material, layer height and print time, each only when its column is hidden. */
+    get subline(): string {
+        const visible = this.tableColumns.map((col) => col.value)
+        const parts: string[] = []
+        if (!visible.includes('filament_type') && this.item.filament_type)
+            parts.push(this.item.filament_type.replace(/"/g, '').split(';').join(', '))
+        if (!visible.includes('layer_height') && this.item.layer_height)
+            parts.push(`${this.item.layer_height.toFixed(2)} mm`)
+        if (!visible.includes('estimated_time') && this.item.estimated_time)
+            parts.push(formatPrintTime(this.item.estimated_time))
+        return parts.join(' · ')
+    }
+
+    get printBlocked(): boolean {
+        return ['error', 'printing', 'paused'].includes(this.printer_state)
+    }
+
+    get menuItems(): SsMenuItem[] {
+        const hasQueue = this.moonrakerComponents.includes('job_queue')
+        const items: SsMenuItem[] = []
+        if (this.isGcodeFile)
+            items.push({
+                label: this.$t('Files.PrintStart').toString(),
+                icon: Play,
+                disabled: !this.klipperReadyForGui || this.printBlocked,
+                action: () => (this.showStartPrintDialog = true),
+            })
+        if (hasQueue)
+            items.push(
+                {
+                    label: this.$t('Files.AddToQueue').toString(),
+                    icon: ListPlus,
+                    disabled: !this.isGcodeFile,
+                    action: this.addToQueue,
+                },
+                {
+                    label: this.$t('Files.AddBatchToQueue').toString(),
+                    icon: ListPlus,
+                    disabled: !this.isGcodeFile,
+                    action: () => (this.showAddBatchToQueueDialog = true),
+                }
+            )
+        if (this.item.preheat_gcode !== null)
+            items.push({
+                label: this.$t('Files.Preheat').toString(),
+                icon: Flame,
+                disabled: this.printBlocked,
+                action: () => this.doSend(this.item.preheat_gcode ?? ''),
+            })
+        items.push(
+            { label: this.$t('Files.View3D').toString(), icon: Box, disabled: !this.isGcodeFile, action: this.view3D },
+            {
+                label: this.$t('Files.ScanMeta').toString(),
+                icon: ScanSearch,
+                disabled: !this.isGcodeFile,
+                action: this.scanMeta,
+            },
+            { label: this.$t('Files.Download').toString(), icon: Download, action: this.downloadFile },
+            { label: this.$t('Files.EditFile').toString(), icon: FilePen, action: this.editFile },
+            {
+                label: this.$t('Files.Rename').toString(),
+                icon: PenLine,
+                action: () => (this.showRenameFileDialog = true),
+            },
+            {
+                label: this.$t('Files.Duplicate').toString(),
+                icon: Copy,
+                action: () => (this.showDuplicateFileDialog = true),
+            },
+            { divider: true },
+            {
+                label: this.$t('Files.Delete').toString(),
+                icon: Trash2,
+                tone: 'danger',
+                action: () => (this.showDeleteFileDialog = true),
+            }
+        )
+        return items
+    }
+
+    mounted(): void {
+        EventBus.$on(CLOSE_CONTEXT_MENU, this.closeContextMenu)
+    }
+
+    beforeDestroy(): void {
+        EventBus.$off(CLOSE_CONTEXT_MENU, this.closeContextMenu)
+    }
+
+    showContextMenuAction(e: MouseEvent | LongpressEvent): void {
         e?.preventDefault()
         EventBus.$emit(CLOSE_CONTEXT_MENU)
-
-        this.showContextMenuX = e?.clientX || e?.pageX || window.screenX / 2
-        this.showContextMenuY = e?.clientY || e?.pageY || window.screenY / 2
-
+        this.contextMenuPos = {
+            x: e?.clientX || e?.pageX || window.innerWidth / 2,
+            y: e?.clientY || e?.pageY || window.innerHeight / 2,
+        }
         this.showContextMenu = true
     }
 
-    closeContextMenu() {
+    closeContextMenu(): void {
         this.showContextMenu = false
     }
 
-    clickOnRow() {
-        if (!this.isGcodeFile || ['error', 'printing', 'paused'].includes(this.printer_state)) return
-
+    clickOnRow(e: MouseEvent): void {
+        // Clicks inside the row's layers (menus, dialogs) are not row clicks
+        if ((e.target as HTMLElement | null)?.closest?.('[data-ss-layer]')) return
+        if (!this.isGcodeFile || this.printBlocked) return
         this.showStartPrintDialog = true
     }
 
-    addToQueue() {
+    addToQueue(): void {
         let filename = [this.currentPath, this.item.filename].join('/')
         if (filename.startsWith('/')) filename = filename.slice(1)
-
         this.$store.dispatch('server/jobQueue/addToQueue', [filename])
     }
 
-    view3D() {
+    view3D(): void {
         this.$router.push({
             path: '/viewer',
             query: { filename: 'gcodes' + this.currentPath + '/' + this.item.filename },
         })
     }
 
-    scanMeta() {
-        this.$store.dispatch('files/scanMetadata', {
-            filename: 'gcodes' + this.currentPath + '/' + this.item.filename,
-        })
+    scanMeta(): void {
+        this.$store.dispatch('files/scanMetadata', { filename: 'gcodes' + this.currentPath + '/' + this.item.filename })
     }
 
-    downloadFile() {
+    downloadFile(): void {
         const filename = this.currentPath + '/' + this.item.filename
-        const href = this.apiUrl + '/server/files/gcodes' + escapePath(filename)
-
-        window.open(href)
+        window.open(this.apiUrl + '/server/files/gcodes' + escapePath(filename))
     }
 
-    editFile() {
+    editFile(): void {
         this.$store.dispatch('editor/openFile', {
             root: 'gcodes',
             path: this.currentPath,
@@ -274,7 +293,7 @@ export default class GcodefilesPanelTableRowFile extends Mixins(BaseMixin, Contr
         })
     }
 
-    deleteFile() {
+    deleteFile(): void {
         this.$socket.emit(
             'server.files.delete_file',
             { path: 'gcodes' + this.currentPath + '/' + this.item.filename },
@@ -282,31 +301,17 @@ export default class GcodefilesPanelTableRowFile extends Mixins(BaseMixin, Contr
         )
     }
 
-    onDragStart(e: DragEvent) {
+    onDragStart(e: DragEvent): void {
         if (e.dataTransfer === null) return
-
         e.dataTransfer.setData('filename', this.item.filename)
         e.dataTransfer.effectAllowed = 'move'
     }
 
-    onDrag(e: DragEvent) {
+    onDrag(e: DragEvent): void {
         e.preventDefault()
         e.stopPropagation()
-    }
-
-    mounted() {
-        EventBus.$on(CLOSE_CONTEXT_MENU, this.closeContextMenu)
-    }
-
-    beforeDestroy() {
-        EventBus.$off(CLOSE_CONTEXT_MENU, this.closeContextMenu)
     }
 }
 </script>
 
-<style scoped>
-.file-list__count_printed {
-    position: relative;
-    top: 1px;
-}
-</style>
+<style scoped src="@/components/panels/Gcodefiles/rows.css"></style>

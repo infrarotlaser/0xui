@@ -1,86 +1,85 @@
 <template>
-    <v-dialog v-model="showDialog" width="400">
-        <panel :title="$t('Files.DuplicateFile')" card-class="gcodefiles-duplicate-file-dialog" :margin-bottom="false">
-            <template #buttons>
-                <v-btn icon tile @click="closePrompt">
-                    <v-icon>{{ mdiCloseThick }}</v-icon>
-                </v-btn>
-            </template>
-            <v-card-text>
-                <v-text-field
-                    ref="inputField"
-                    v-model="name"
-                    :label="$t('Files.Name')"
-                    required
-                    :rules="nameInputRules"
-                    @update:error="updateIsInvalidName"
-                    @keydown.enter="duplicateFileAction" />
-            </v-card-text>
-            <v-card-actions>
-                <v-spacer />
-                <v-btn text @click="closePrompt">{{ $t('Buttons.Cancel') }}</v-btn>
-                <v-btn :disabled="isInvalidName || name.length === 0" color="primary" text @click="duplicateFileAction">
-                    {{ $t('Files.Duplicate') }}
-                </v-btn>
-            </v-card-actions>
-        </panel>
-    </v-dialog>
+    <ss-dialog
+        v-model="showDialog"
+        :title="$t('Files.DuplicateFile')"
+        :width="400"
+        card-class="gcodefiles-duplicate-file-dialog">
+        <template #icon><ss-icon :icon="icons.Copy" :size="18" class="dlg-icon" /></template>
+        <form id="gcodefiles-duplicate-file-dialog-form" @submit.prevent="submit">
+            <ss-text-field ref="inputField" v-model="name" :label="$t('Files.Name')" :error="touched ? error : ''" />
+        </form>
+        <template #actions>
+            <ss-button variant="ghost" @click="closePrompt">{{ $t('Buttons.Cancel') }}</ss-button>
+            <ss-button variant="primary" type="submit" form="gcodefiles-duplicate-file-dialog-form" :disabled="!!error">
+                {{ $t('Files.Duplicate') }}
+            </ss-button>
+        </template>
+    </ss-dialog>
 </template>
 
 <script lang="ts">
-import { Component, Mixins, Prop, Ref, VModel, Watch } from 'vue-property-decorator'
-import type { FocusableRef } from '@/types/vuetify'
+/**
+ * Copy a file under a new name in the same folder (Mainsail
+ * GcodefilesDuplicateFileDialog), via server.files.copy.
+ * Unlike upstream, Enter can't submit an empty or existing name.
+ */
+import { Component, Mixins, Prop, VModel, Watch } from 'vue-property-decorator'
+import { Copy } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
-import Panel from '@/components/ui/Panel.vue'
-import { mdiCloseThick } from '@mdi/js'
 import GcodefilesMixin from '@/components/mixins/gcodefiles'
 import { FileStateGcodefile } from '@/store/files/types'
+import SsButton from '@/components/ss/SsButton.vue'
+import SsDialog from '@/components/ss/SsDialog.vue'
+import SsIcon from '@/components/ss/SsIcon.vue'
+import SsTextField from '@/components/ss/SsTextField.vue'
 
-@Component({
-    components: { Panel },
-})
+@Component({ components: { SsButton, SsDialog, SsIcon, SsTextField } })
 export default class GcodefilesDuplicateFileDialog extends Mixins(BaseMixin, GcodefilesMixin) {
-    mdiCloseThick = mdiCloseThick
+    @VModel({ type: Boolean }) showDialog!: boolean
+    @Prop({ type: Object, required: true }) declare readonly item: FileStateGcodefile
+
+    icons = { Copy }
 
     name = ''
-    isInvalidName = true
+    touched = false
 
-    @VModel({ type: Boolean }) showDialog!: boolean
-    @Prop({ type: Object, required: true }) item!: FileStateGcodefile
-    @Ref() readonly inputField!: FocusableRef
-
-    nameInputRules = [
-        (value: string) => !!value || this.$t('Files.InvalidNameEmpty'),
-        (value: string) => !this.existsFilename(value) || this.$t('Files.InvalidNameAlreadyExists'),
-    ]
-
-    updateIsInvalidName(value: boolean) {
-        this.isInvalidName = value
+    get error(): string {
+        if (!this.name) return this.$t('Files.InvalidNameEmpty').toString()
+        if (this.existsFilename(this.name)) return this.$t('Files.InvalidNameAlreadyExists').toString()
+        return ''
     }
 
-    duplicateFileAction() {
+    @Watch('showDialog')
+    onShowDialogChanged(newVal: boolean): void {
+        if (!newVal) return
+        this.name = this.item.filename
+        this.touched = false
+        window.setTimeout(() => (this.$refs.inputField as SsTextField | undefined)?.focus(true), 60)
+    }
+
+    @Watch('name')
+    onNameChanged(newVal: string): void {
+        if (newVal !== this.item.filename) this.touched = true
+    }
+
+    submit(): void {
+        this.touched = true
+        if (this.error) return
         this.$socket.emit('server.files.copy', {
             source: 'gcodes' + this.currentPath + '/' + this.item.filename,
             dest: 'gcodes' + this.currentPath + '/' + this.name,
         })
-
         this.closePrompt()
     }
 
-    closePrompt() {
+    closePrompt(): void {
         this.showDialog = false
-    }
-
-    @Watch('showDialog')
-    onShowDialogChanged(newVal: boolean) {
-        if (!newVal) return
-
-        this.name = this.item.filename
-        this.isInvalidName = true
-
-        setTimeout(() => {
-            this.inputField?.focus()
-        })
     }
 }
 </script>
+
+<style scoped>
+.dlg-icon {
+    color: var(--ss-icon);
+}
+</style>
