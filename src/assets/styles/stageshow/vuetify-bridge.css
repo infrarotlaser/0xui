@@ -1,0 +1,345 @@
+/*
+ * Vuetify bridge: maps the stageshow tokens onto Vuetify 2's dark theme so
+ * every page that has not been rebuilt yet (and every Vuetify dialog, menu
+ * and table) already shares the stageshow look. Rebuilt components use the
+ * kit (src/components/ss/) and do not depend on anything here.
+ *
+ * Selectors carry `.v-application` / `.theme--dark` so they outrank Vuetify's
+ * own rules without !important; !important is used only against inline
+ * styles or Vuetify's !important utility classes.
+ */
+
+/* ---------- Page ---------- */
+
+html {
+    scrollbar-color: var(--ss-ink-5) transparent;
+}
+body,
+.v-application.theme--dark {
+    background: var(--ss-canvas);
+}
+.v-application {
+    font-family: var(--ss-font);
+    -webkit-font-smoothing: antialiased;
+}
+.v-application.theme--dark {
+    color: var(--ss-text-strong);
+}
+.v-application .text-h1,
+.v-application .text-h2,
+.v-application .text-h3,
+.v-application .text-h4,
+.v-application .text-h5,
+.v-application .text-h6,
+.v-application .text-subtitle-1,
+.v-application .text-subtitle-2,
+.v-application .text-body-1,
+.v-application .text-body-2,
+.v-application .text-caption,
+.v-application .text-overline {
+    font-family: var(--ss-font) !important;
+}
+.v-application code,
+.v-application kbd,
+.v-application pre {
+    font-family: var(--ss-mono);
+}
+.theme--dark.v-divider {
+    border-color: var(--ss-line-faint);
+}
+
+/* ---------- Surfaces ---------- */
+
+.theme--dark.v-sheet {
+    background-color: var(--ss-surface);
+    color: var(--ss-text-strong);
+}
+.theme--dark.v-card {
+    background-color: var(--ss-surface);
+    color: var(--ss-text-strong);
+}
+.v-application .v-card:not(.v-card--flat):not(.v-sheet--tile) {
+    border-radius: var(--ss-r-card);
+}
+.v-application .v-sheet.v-card:not(.v-sheet--outlined) {
+    box-shadow: inset 0 0 0 1px var(--ss-line-faint);
+}
+.theme--dark.v-card > .v-card__text,
+.theme--dark.v-card > .v-card__subtitle {
+    color: var(--ss-text);
+}
+
+/* Panels: the toolbar sits on the card's own surface, title in sentence weight */
+.v-application .v-card.panel {
+    overflow: hidden;
+}
+.v-application .v-card.panel > .panel-toolbar.theme--dark.v-toolbar {
+    background-color: transparent;
+}
+.v-application .v-card.panel > .panel-toolbar .subheading {
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+    color: var(--ss-text-strong);
+}
+.v-application .v-card.panel > .panel-toolbar .v-toolbar__title .v-icon {
+    color: var(--ss-icon);
+}
+.v-application .v-card.panel.expanded header.v-toolbar {
+    border-radius: 0;
+}
+
+/* Expansion panels and lists inside cards */
+.theme--dark.v-expansion-panels .v-expansion-panel {
+    background-color: var(--ss-surface);
+    color: var(--ss-text-strong);
+}
+.theme--dark.v-list {
+    background-color: transparent;
+    color: var(--ss-text-strong);
+}
+.theme--dark.v-list-item:not(.v-list-item--active):not(.v-list-item--disabled) {
+    color: var(--ss-text-strong) !important;
+}
+.theme--dark.v-list-item .v-list-item__subtitle,
+.theme--dark.v-list-item .v-list-item__action-text {
+    color: var(--ss-text);
+}
+.theme--dark.v-list-item:hover::before {
+    opacity: 0.05;
+}
+
+/* ---------- Floating surfaces: menus, dialogs, tooltips, snackbars ---------- */
+
+.v-menu__content {
+    border-radius: var(--ss-r-win);
+    box-shadow: var(--ss-shadow-satellite);
+}
+.v-menu__content .theme--dark.v-list,
+.v-menu__content > .theme--dark.v-card,
+.v-menu__content > .theme--dark.v-sheet {
+    background-color: var(--ss-raised);
+}
+.v-menu__content .v-list {
+    padding: 5px;
+}
+.v-menu__content .v-list-item {
+    border-radius: var(--ss-r-sm);
+    min-height: 36px;
+}
+
+.v-dialog {
+    border-radius: var(--ss-r-win);
+    box-shadow: var(--ss-shadow-float);
+}
+.v-dialog > .theme--dark.v-card,
+.v-dialog > .theme--dark.v-sheet {
+    background-color: var(--ss-raised);
+}
+.v-dialog > .v-card > .v-toolbar.theme--dark {
+    background-color: transparent;
+}
+.v-dialog--fullscreen {
+    border-radius: 0;
+}
+.theme--dark.v-overlay .v-overlay__scrim {
+    background-color: #000 !important;
+}
+
+.v-tooltip__content {
+    background: var(--ss-raised-2);
+    color: var(--ss-text-strong);
+    border-radius: var(--ss-r-sm);
+    box-shadow: var(--ss-shadow-satellite);
+    font-size: 12px;
+    line-height: 1.35;
+    padding: 6px 9px;
+    opacity: 1 !important;
+}
+
+.v-snack__wrapper.theme--dark {
+    background-color: var(--ss-raised-2);
+    color: var(--ss-text-strong);
+    border-radius: var(--ss-r-lg);
+    box-shadow: var(--ss-shadow-satellite);
+}
+
+/* vue-toast-notification */
+.v-toast__item {
+    border-radius: var(--ss-r-pill);
+    box-shadow: var(--ss-shadow-satellite);
+    min-height: 44px;
+    padding: 6px 16px;
+}
+.v-toast__text {
+    font-family: var(--ss-font);
+    font-size: 13px;
+    padding: 8px 4px;
+}
+.v-toast__item--info,
+.v-toast__item--default {
+    background-color: var(--ss-raised-2) !important;
+    color: var(--ss-text-strong) !important;
+}
+.v-toast__item--success {
+    background-color: #15803d !important;
+}
+.v-toast__item--error {
+    background-color: #b91c1c !important;
+}
+.v-toast__item--warning {
+    background-color: #b45309 !important;
+}
+
+/* ---------- Controls ---------- */
+
+.v-application .v-btn {
+    text-transform: none;
+    letter-spacing: normal;
+    font-weight: 500;
+}
+.v-application .v-btn:not(.v-btn--round):not(.v-btn--fab):not(.v-btn--icon):not(.v-btn--tile) {
+    border-radius: var(--ss-r-md);
+}
+.v-application .v-btn.v-btn--has-bg:not(.v-btn--outlined) {
+    box-shadow: none;
+}
+.v-application .theme--dark.v-btn.v-btn--has-bg {
+    background-color: var(--ss-ink-2);
+}
+.v-application .theme--dark.v-btn.v-btn--has-bg.v-btn--disabled {
+    background-color: var(--ss-ink-1) !important;
+}
+.v-application .v-btn--outlined {
+    border-color: var(--ss-line);
+}
+.v-application .v-btn-toggle:not(.v-btn-toggle--group) {
+    border-radius: var(--ss-r-md);
+}
+.v-application .v-btn-toggle > .v-btn.v-btn {
+    border-color: var(--ss-line) !important;
+}
+
+/* Text fields */
+.v-application .v-text-field--outlined:not(.v-text-field--rounded) fieldset,
+.v-application .v-text-field--outlined:not(.v-text-field--rounded) > .v-input__control > .v-input__slot {
+    border-radius: var(--ss-r-md);
+}
+.v-application
+    .theme--dark.v-text-field--outlined:not(.v-input--is-focused):not(.v-input--has-state)
+    > .v-input__control
+    > .v-input__slot
+    fieldset {
+    border-color: var(--ss-line);
+}
+.v-application
+    .theme--dark.v-text-field--outlined:not(.v-input--is-focused):not(.v-input--has-state)
+    > .v-input__control
+    > .v-input__slot:hover
+    fieldset {
+    border-color: var(--ss-ink-5);
+}
+.v-application .theme--dark.v-text-field--outlined > .v-input__control > .v-input__slot {
+    background-color: var(--ss-well);
+}
+.v-application .theme--dark.v-text-field--solo > .v-input__control > .v-input__slot,
+.v-application .theme--dark.v-text-field--filled > .v-input__control > .v-input__slot {
+    background-color: var(--ss-well);
+    border-radius: var(--ss-r-md) var(--ss-r-md) 0 0;
+}
+.v-application .theme--dark.v-label,
+.v-application .theme--dark.v-input input::placeholder,
+.v-application .theme--dark.v-input textarea::placeholder {
+    color: var(--ss-text);
+}
+.v-application .theme--dark.v-input input,
+.v-application .theme--dark.v-input textarea,
+.v-application .theme--dark.v-select .v-select__selection--comma {
+    color: var(--ss-text-strong);
+}
+
+/* Switches, checkboxes, sliders take the accent from Vuetify's primary;
+   only their idle track is mapped */
+.v-application .theme--dark.v-input--switch .v-input--switch__track {
+    color: var(--ss-ink-5);
+}
+.v-application .theme--dark.v-slider .v-slider__track-background {
+    background-color: var(--ss-ink-4) !important;
+}
+
+/* Tabs */
+.v-application .v-tab {
+    text-transform: none;
+    letter-spacing: normal;
+    font-weight: 500;
+}
+.v-application .theme--dark.v-tabs > .v-tabs-bar {
+    background-color: transparent;
+}
+.v-application .theme--dark.v-tabs .v-tab:not(.v-tab--active) {
+    color: var(--ss-text) !important;
+}
+
+/* Chips */
+.v-application .theme--dark.v-chip:not(.v-chip--active) {
+    background: var(--ss-ink-2);
+}
+
+/* ---------- Data tables ---------- */
+
+.v-application .theme--dark.v-data-table {
+    background-color: transparent;
+    color: var(--ss-text-strong);
+}
+.v-application .theme--dark.v-data-table > .v-data-table__wrapper > table > thead > tr > th {
+    color: var(--ss-text-faint);
+    font-weight: 500;
+}
+.v-application .theme--dark.v-data-table > .v-data-table__wrapper > table > thead > tr:last-child > th,
+.v-application
+    .theme--dark.v-data-table
+    > .v-data-table__wrapper
+    > table
+    > tbody
+    > tr:not(:last-child)
+    > td:not(.v-data-table__mobile-row),
+.v-application
+    .theme--dark.v-data-table
+    > .v-data-table__wrapper
+    > table
+    > tbody
+    > tr:not(:last-child)
+    > th:not(.v-data-table__mobile-row) {
+    border-bottom-color: var(--ss-line-faint) !important;
+}
+.v-application
+    .theme--dark.v-data-table
+    > .v-data-table__wrapper
+    > table
+    > tbody
+    > tr:hover:not(.v-data-table__expanded__content):not(.v-data-table__empty-wrapper) {
+    background: var(--ss-ink-1);
+}
+
+/* ---------- App chrome (until the rebuilt shell replaces it) ---------- */
+
+.v-application .theme--dark.v-app-bar.v-toolbar.v-sheet {
+    background-color: var(--ss-canvas);
+    box-shadow: inset 0 -1px 0 var(--ss-line-faint) !important;
+}
+.v-application .theme--dark.v-navigation-drawer {
+    background-color: var(--ss-canvas);
+}
+.v-application .v-navigation-drawer__image {
+    display: none;
+}
+.v-application .theme--dark.v-navigation-drawer .v-navigation-drawer__border {
+    background-color: var(--ss-line-faint);
+}
+
+/* ---------- Focus ---------- */
+
+.v-application :focus-visible {
+    outline: 2px solid var(--ss-accent);
+    outline-offset: 2px;
+}

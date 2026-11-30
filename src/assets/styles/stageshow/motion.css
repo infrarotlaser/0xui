@@ -1,0 +1,51 @@
+/*
+ * Motion rules shared by the kit and the Vuetify bridge.
+ *
+ * Reduced motion: nothing travels, springs or staggers; fades and color
+ * changes stay, so the interface still answers every action. Keyframe
+ * animations are left alone here: loading spinners carry state, and the
+ * kit's decorative animations opt out themselves.
+ */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        transition-delay: 0s !important;
+        transition-property: opacity, color, background-color, border-color, box-shadow, fill, stroke !important;
+        transition-duration: 0.16s !important;
+        transition-timing-function: ease !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* Rolling digits (SsRoll): each digit is a clipped column whose baseline is its first digit's */
+.ss-roll {
+    display: inline-flex;
+    align-items: baseline;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.ss-roll__d {
+    display: inline-flex;
+    flex-direction: column;
+    height: 1.2em;
+    clip-path: inset(0 -3px);
+}
+.ss-roll__s {
+    display: flex;
+    flex-direction: column;
+    flex: none;
+    transition: transform var(--ss-d-roll) var(--ss-e-roll);
+}
+.ss-roll__s > span {
+    display: block;
+    flex: none;
+    height: 1.2em;
+    line-height: 1.2em;
+}
+.ss-roll__c {
+    line-height: 1.2em;
+}
+.ss-roll[data-now] .ss-roll__s {
+    transition: none;
+}

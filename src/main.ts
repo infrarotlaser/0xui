@@ -20,6 +20,9 @@ import 'overlayscrollbars/css/OverlayScrollbars.css'
 // Directives
 import './directives/longpress'
 import './directives/responsive-class'
+// Stageshow: bundled Inter (works offline) and spring curves for the motion tokens
+import '@fontsource-variable/inter'
+import { installSprings } from './plugins/stageshow'
 
 // Echarts
 import ECharts from 'vue-echarts'
@@ -30,9 +33,9 @@ import { SVGRenderer } from 'echarts/renderers'
 import { BarChart, LineChart, PieChart } from 'echarts/charts'
 import { DatasetComponent, GridComponent, LegendComponent, TooltipComponent } from 'echarts/components'
 
-import { defaultMode } from './store/variables'
-
 Vue.config.productionTip = false
+
+installSprings()
 
 Vue.directive('observe-visibility', ObserveVisibility)
 
@@ -71,8 +74,8 @@ const initLoad = async () => {
         await setAndLoadLocale(locale)
 
         // Handle mode outside store init and before vue mount for consistency in dialog
-        const mode = file.defaultMode ?? defaultMode
-        vuetify.framework.theme.dark = mode !== 'light'
+        // Stageshow is dark only, whatever defaultMode config.json sets (docs/redesign/PLAN.md, appearance)
+        vuetify.framework.theme.dark = true
     } catch (e) {
         window.console.error('Failed to load config.json')
         window.console.error(e)

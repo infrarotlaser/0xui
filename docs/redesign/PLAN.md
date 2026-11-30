@@ -37,12 +37,28 @@ Reference material in this folder:
 - **Ported, not rewritten:** tokens, spring solver (`linear()` curves), digit roll, popover origin math,
   reduced-motion rule, touch sizes and the reflow-based entrance from the prototype.
 
-## Pre-existing issue to fix first
+## Pre-existing issue (fixed in step 2)
 
-`vite build` fails on Windows paths containing spaces (this repo lives in `Coding Projects`):
-`vite-plugin-checker` passes the project path unquoted to `tsc` (TS5042). Unit tests (51/51) and
-`tsc --noEmit` pass. Fix: a small change to the checker options in `vite.config.ts` (or move the repo
-to a path without spaces).
+`vite build` failed on Windows paths containing spaces (this repo lives in `Coding Projects`):
+`vite-plugin-checker` passed the project path unquoted to `tsc` (TS5042). Fixed by dropping the
+checker's `root` option in `vite.config.ts`, which defaults to the same folder anyway.
+
+## Progress
+
+| Step                         | Status                                                                   |
+| ---------------------------- | ------------------------------------------------------------------------ |
+| 1. Mock Moonraker            | Done; unmodified Mainsail reaches the dashboard and all scenarios render |
+| 2. Tokens and Vuetify bridge | Done; production build, lint, unit tests and `tsc` pass                  |
+| 3. Component kit             | Next                                                                     |
+
+Step 2 notes:
+
+- Inter is bundled (`@fontsource-variable/inter`), so the UI still works offline like Mainsail's Roboto.
+- The default primary color is now stageshow blue `#3b82f6` (`defaultPrimaryColor`); a primary color
+  the user saved keeps priority.
+- Dark mode is forced, theme CSS files and background images are no longer loaded (appearance
+  decision); `custom.css` still loads. The settings controls for mode/theme/backgrounds are hidden
+  when the Settings dialog is rebuilt.
 
 ## Steps
 

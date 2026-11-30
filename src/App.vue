@@ -81,12 +81,9 @@ export default class App extends Mixins(BaseMixin, ThemeMixin) {
     }
 
     get mainStyle() {
+        // Stageshow: the page is the ground, so no background image (see docs/redesign/PLAN.md, appearance)
         const style: Record<string, string> = {
             paddingLeft: '0',
-        }
-
-        if (this.mainBgImage !== null) {
-            style.backgroundImage = 'url(' + this.mainBgImage + ')'
         }
 
         // overwrite padding left for the sidebar
@@ -218,13 +215,19 @@ export default class App extends Mixins(BaseMixin, ThemeMixin) {
         })
     }
 
-    @Watch('mode')
-    modeChanged(newVal: string): void {
-        const dark = newVal !== 'light'
-        this.$vuetify.theme.dark = dark
-
+    // Root copies of the accent so elements rendered outside v-app (popovers, sheets) share it
+    @Watch('cssVars', { immediate: true })
+    cssVarsChanged(newVal: { [key: string]: string }): void {
         const doc = document.documentElement
-        doc.className = dark ? 'theme--dark' : 'theme--light'
+        doc.style.setProperty('--color-primary', newVal['--color-primary'])
+        doc.style.setProperty('--v-btn-text-primary', newVal['--v-btn-text-primary'])
+    }
+
+    // Stageshow is dark only: the saved light/dark mode setting is ignored (docs/redesign/PLAN.md, appearance)
+    @Watch('mode', { immediate: true })
+    modeChanged(): void {
+        this.$vuetify.theme.dark = true
+        document.documentElement.className = 'theme--dark'
     }
 
     async drawFavicon(val: number): Promise<void> {
@@ -343,24 +346,11 @@ export default class App extends Mixins(BaseMixin, ThemeMixin) {
         this.drawFavicon(this.print_percent)
     }
 
-    @Watch('themeCss')
-    themeCssChanged(newVal: string | null): void {
-        // remove linked CSS file if it exists
-        const style = document.getElementById('theme-css')
-        if (style) style.remove()
-
-        // if themeCss does not exist, stop here and load no CSS file
-        if (newVal === null) return
-
-        // fetch the CSS file and append it to the head
-        fetch(newVal)
-            .then((response) => response.text())
-            .then((css) => {
-                const newStyle = document.createElement('style')
-                newStyle.id = 'theme-css'
-                newStyle.innerHTML = css
-                document.head.appendChild(newStyle)
-            })
+    // Stageshow replaces Mainsail's themes, so theme CSS files are no longer loaded;
+    // .theme/custom.css still is (customStylesheet above). See docs/redesign/PLAN.md, appearance.
+    @Watch('themeCss', { immediate: true })
+    themeCssChanged(): void {
+        document.getElementById('theme-css')?.remove()
     }
 
     @Watch('print_percent')
@@ -403,6 +393,9 @@ export default class App extends Mixins(BaseMixin, ThemeMixin) {
 @import './assets/styles/sidebar.css';
 @import './assets/styles/utils.css';
 @import './assets/styles/updateManager.css';
+@import './assets/styles/stageshow/tokens.css';
+@import './assets/styles/stageshow/motion.css';
+@import './assets/styles/stageshow/vuetify-bridge.css';
 
 :root {
     --app-height: 100%;

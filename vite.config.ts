@@ -82,8 +82,9 @@ export default defineConfig({
         vue(),
         version(),
         checker({
+            // No `root`: it defaults to the Vite root anyway, and when set, the build-time
+            // `tsc -p <root>` call breaks on paths with spaces (TS5042 on Windows).
             typescript: {
-                root: path.resolve(import.meta.dirname),
                 buildMode: false,
             },
         }),
