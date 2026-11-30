@@ -1,470 +1,912 @@
 <template>
-    <div>
+    <div class="status-wrap">
         <min-settings-panel />
         <klippy-state-panel />
-        <panel
+        <ss-panel
             v-if="klipperReadyForGui"
-            :icon="mdiInformation"
-            :title="printerStateOutput"
-            :collapsible="true"
+            :icon="icons.Info"
+            :title="$t('Panels.StatusPanel.Headline')"
+            collapsible
+            hero
             card-class="status-panel">
-            <template #icon>
-                <v-progress-circular
-                    v-if="['paused', 'printing'].includes(printer_state)"
-                    :rotate="-90"
-                    :size="30"
-                    :width="5"
-                    :value="printPercent"
-                    color="primary"
-                    class="mr-3" />
+            <template #buttons-title>
+                <ss-badge :tone="stateTone" dot :pulse="printer_state === 'printing'" class="st__state">
+                    {{ stateTitle }}
+                </ss-badge>
             </template>
             <template #buttons>
-                <v-btn
-                    v-for="button in filteredToolbarButtons"
-                    :key="button.loadingName"
-                    :color="button.color"
-                    :loading="loadings.includes(button.loadingName)"
-                    icon
-                    tile
-                    @click="button.click">
-                    <v-tooltip top>
-                        <template #activator="{ on, attrs }">
-                            <v-icon v-bind="attrs" v-on="on">{{ button.icon }}</v-icon>
-                        </template>
-                        <span>{{ button.text }}</span>
-                    </v-tooltip>
-                </v-btn>
-                <v-menu v-if="multiFunctionButton" left offset-y :close-on-content-click="false" class="pa-0">
-                    <template #activator="{ on, attrs }">
-                        <v-btn icon tile v-bind="attrs" v-on="on">
-                            <v-icon>{{ mdiDotsVertical }}</v-icon>
-                        </v-btn>
+                <ss-menu v-if="moreActions.length" :items="moreActions" :label="$t('Ss.Status.MoreActions')">
+                    <template #activator="{ on, attrs, open }">
+                        <ss-button
+                            icon-only
+                            variant="ghost"
+                            :icon="icons.Ellipsis"
+                            :label="$t('Ss.Status.MoreActions')"
+                            :active="open"
+                            v-bind="attrs"
+                            v-on="on" />
                     </template>
-                    <v-list dense>
-                        <v-list-item
-                            v-for="(entry, index) in multiFunctionMenuButtonsFiltered"
-                            :key="'multiFunction_' + index">
-                            <v-btn small style="width: 100%" @click="entry.click()">
-                                <v-icon left small>{{ entry.icon }}</v-icon>
-                                {{ entry.text }}
-                            </v-btn>
-                        </v-list-item>
-                    </v-list>
-                </v-menu>
+                </ss-menu>
             </template>
-            <status-panel-printstatus-thumbnail />
-            <status-panel-exclude-object :show-dialog.sync="boolShowObjects" @update:showDialog="updateShowDialog" />
-            <status-panel-pause-at-layer-dialog :show-dialog.sync="boolShowPauseAtLayer" />
-            <template v-if="print_stats_message">
-                <v-container>
-                    <v-row>
-                        <v-col class="py-2">
-                            <span class="subtitle-2 px-0 text--disabled">
-                                <v-icon class="mr-2 mt-1 float-left" color="warning" small>
-                                    {{ mdiAlertOutline }}
-                                </v-icon>
-                                {{ print_stats_message }}
+
+            <div class="st">
+                <div v-if="current_filename" class="st__top">
+                    <ss-popover v-if="thumbnailBig" :width="320" align="start" :label="current_filename">
+                        <template #activator="{ on, attrs }">
+                            <button
+                                type="button"
+                                class="st__thumb"
+                                :style="thumbStyle"
+                                :aria-label="current_filename"
+                                v-bind="attrs"
+                                v-on="on">
+                                <img :src="thumbnailBig" alt="" />
+                            </button>
+                        </template>
+                        <div class="st__preview" :style="thumbStyle">
+                            <img :src="thumbnailBig" :alt="current_filename" />
+                        </div>
+                    </ss-popover>
+                    <div v-else class="st__thumb" :style="thumbStyle">
+                        <img v-if="thumbnailSmall" :src="thumbnailSmall" alt="" />
+                        <ss-icon v-else :icon="icons.FileBox" :size="28" />
+                    </div>
+
+                    <div class="st__meta">
+                        <div class="st__name" :title="current_filename">{{ current_filename }}</div>
+                        <div class="st__sub">
+                            <template v-for="(part, i) in subParts">
+                                <span v-if="i" :key="`d${i}`" class="st__dot" aria-hidden="true" />
+                                <span :key="`p${i}`">{{ part }}</span>
+                            </template>
+                        </div>
+                    </div>
+
+                    <div v-if="isActive" class="st__pct">
+                        <ss-roll :value="printPercent" />
+                        <small>%</small>
+                    </div>
+                </div>
+
+                <ss-meter v-if="current_filename" :value="printPercentRaw" :tone="meterTone" :label="stateTitle" />
+
+                <!-- Printing, paused, error, cancelled -->
+                <template v-if="current_filename && printer_state !== 'complete' && printer_state !== 'standby'">
+                    <div class="st__stats">
+                        <ss-tooltip :text="requestedSpeedText" :disabled="live_velocity === null">
+                            <template #activator="{ on, attrs }">
+                                <div class="st__stat" tabindex="0" v-bind="attrs" v-on="on">
+                                    <span class="st__label">{{ $t('Panels.StatusPanel.Speed') }}</span>
+                                    <span class="st__val"><ss-roll :value="speedText" /></span>
+                                </div>
+                            </template>
+                        </ss-tooltip>
+                        <ss-tooltip :text="`${$t('Panels.StatusPanel.Max')}: ${outputMaxFlow}`">
+                            <template #activator="{ on, attrs }">
+                                <div class="st__stat" tabindex="0" v-bind="attrs" v-on="on">
+                                    <span class="st__label">{{ $t('Panels.StatusPanel.Flow') }}</span>
+                                    <span class="st__val"><ss-roll :value="flowText" /></span>
+                                </div>
+                            </template>
+                        </ss-tooltip>
+                        <ss-tooltip :text="filamentTooltip" :disabled="!filamentTooltip">
+                            <template #activator="{ on, attrs }">
+                                <div class="st__stat" tabindex="0" v-bind="attrs" v-on="on">
+                                    <span class="st__label">{{ outputFilamentTitle }}</span>
+                                    <span class="st__val"><ss-roll :value="outputFilamentUsed" /></span>
+                                </div>
+                            </template>
+                        </ss-tooltip>
+                        <ss-tooltip :text="objectHeightText" :disabled="!objectHeightText">
+                            <template #activator="{ on, attrs }">
+                                <div class="st__stat" tabindex="0" v-bind="attrs" v-on="on">
+                                    <span class="st__label">{{ $t('Panels.StatusPanel.Layer') }}</span>
+                                    <span class="st__val">
+                                        {{ $t('Ss.Status.LayerOf', { current: current_layer, max: max_layers }) }}
+                                    </span>
+                                </div>
+                            </template>
+                        </ss-tooltip>
+                    </div>
+                    <div class="st__stats">
+                        <ss-tooltip :text="estimateTooltip">
+                            <template #activator="{ on, attrs }">
+                                <div class="st__stat" tabindex="0" v-bind="attrs" v-on="on">
+                                    <span class="st__label">{{ $t('Panels.StatusPanel.Estimate') }}</span>
+                                    <span class="st__val">
+                                        <ss-roll :value="formatDurationOrDash(estimated_time_avg)" />
+                                    </span>
+                                </div>
+                            </template>
+                        </ss-tooltip>
+                        <div class="st__stat">
+                            <span class="st__label">{{ $t('Panels.StatusPanel.Slicer') }}</span>
+                            <span class="st__val">
+                                <ss-roll :value="formatDurationOrDash(estimated_time_slicer)" />
                             </span>
-                        </v-col>
-                    </v-row>
-                </v-container>
-                <v-divider class="mt-0 mb-0" />
-            </template>
-            <template v-if="display_message">
-                <v-container>
-                    <v-row class="flex-nowrap">
-                        <v-col class="py-2" style="min-width: 0">
-                            <span class="subtitle-2 px-0 text--disabled">
-                                <v-icon class="mr-2 mt-1 float-left" small>{{ mdiMessageProcessingOutline }}</v-icon>
-                                {{ display_message }}
-                            </span>
-                        </v-col>
-                        <v-col class="col-auto py-2">
-                            <v-icon class="text--disabled cursor-pointer" small @click="clearDisplayMessage">
-                                {{ mdiCloseCircle }}
-                            </v-icon>
-                        </v-col>
-                    </v-row>
-                </v-container>
-                <v-divider class="mt-0 mb-0" />
-            </template>
-            <v-tabs v-model="activeTab" fixed-tabs>
-                <v-tab v-if="current_filename" href="#status">
-                    <v-icon>{{ mdiSpeedometer }}</v-icon>
-                </v-tab>
-                <v-tab v-if="displayFilesTab" href="#files">
-                    <v-icon>{{ mdiFileDocumentMultipleOutline }}</v-icon>
-                </v-tab>
-                <v-tab v-if="displayHistoryTab" href="#history">
-                    <v-icon>{{ mdiHistory }}</v-icon>
-                </v-tab>
-                <v-tab href="#jobqueue">
-                    <v-badge :color="jobQueueBadgeColor" :content="jobsCount.toString()" :inline="true">
-                        <v-icon color="disabled">{{ mdiTrayFull }}</v-icon>
-                    </v-badge>
-                </v-tab>
-            </v-tabs>
-            <v-divider class="my-0" />
-            <v-tabs-items v-model="activeTab" class="_border-radius">
-                <v-tab-item v-if="current_filename" value="status">
-                    <status-panel-printstatus />
-                </v-tab-item>
-                <v-tab-item v-if="displayFilesTab" value="files">
-                    <status-panel-gcodefiles />
-                </v-tab-item>
-                <v-tab-item v-if="displayHistoryTab" value="history">
-                    <status-panel-history />
-                </v-tab-item>
-                <v-tab-item value="jobqueue">
-                    <status-panel-jobqueue />
-                </v-tab-item>
-            </v-tabs-items>
-        </panel>
-        <confirmation-dialog
+                        </div>
+                        <ss-tooltip :text="totalTooltip">
+                            <template #activator="{ on, attrs }">
+                                <div class="st__stat" tabindex="0" v-bind="attrs" v-on="on">
+                                    <span class="st__label">{{ $t('Panels.StatusPanel.Total') }}</span>
+                                    <span class="st__val">
+                                        <ss-roll :value="formatDurationOrDash(print_time_total)" />
+                                    </span>
+                                </div>
+                            </template>
+                        </ss-tooltip>
+                        <div class="st__stat">
+                            <span class="st__label">{{ $t('Panels.StatusPanel.ETA') }}</span>
+                            <span class="st__val">{{ eta }}</span>
+                        </div>
+                    </div>
+                </template>
+
+                <!-- Complete -->
+                <div v-else-if="current_filename && printer_state === 'complete'" class="st__stats">
+                    <div class="st__stat">
+                        <span class="st__label">{{ $t('Panels.StatusPanel.Filament') }}</span>
+                        <span class="st__val">{{ filamentUsedText }}</span>
+                    </div>
+                    <div class="st__stat">
+                        <span class="st__label">{{ $t('Panels.StatusPanel.Slicer') }}</span>
+                        <span class="st__val">{{ formatDurationOrDash(current_file.estimated_time ?? 0) }}</span>
+                    </div>
+                    <div class="st__stat">
+                        <span class="st__label">{{ $t('Panels.StatusPanel.Print') }}</span>
+                        <span class="st__val">{{ formatDurationOrDash(print_time) }}</span>
+                    </div>
+                    <div class="st__stat">
+                        <span class="st__label">{{ $t('Panels.StatusPanel.Total') }}</span>
+                        <span class="st__val">{{ formatDurationOrDash(print_time_total) }}</span>
+                    </div>
+                </div>
+
+                <div v-if="print_stats_message" class="st__msg st__msg--warn">
+                    <ss-icon :icon="icons.TriangleAlert" :size="16" />
+                    <span>{{ print_stats_message }}</span>
+                </div>
+                <div v-if="display_message" class="st__msg">
+                    <ss-icon :icon="icons.MessageSquareText" :size="16" />
+                    <span>{{ display_message }}</span>
+                    <ss-button
+                        icon-only
+                        size="sm"
+                        variant="ghost"
+                        :icon="icons.X"
+                        :label="$t('Ss.Status.ClearMessage')"
+                        @click="clearDisplayMessage" />
+                </div>
+
+                <status-panel-exclude-object
+                    :show-dialog.sync="boolShowObjects"
+                    @update:showDialog="updateShowDialog" />
+
+                <div v-if="actions.length" class="st__actions">
+                    <ss-button
+                        v-for="action in actions"
+                        :key="action.loadingName"
+                        :variant="action.variant"
+                        :icon="action.icon"
+                        :loading="loadings.includes(action.loadingName)"
+                        @click="action.click">
+                        {{ action.text }}
+                    </ss-button>
+                </div>
+
+                <status-panel-tune v-if="isActive" />
+            </div>
+
+            <ss-tabs v-model="activeTab" :tabs="tabs" :label="$t('Panels.StatusPanel.Headline')" class="st__tabs" />
+            <div class="st__tab">
+                <status-panel-gcodefiles v-if="activeTab === 'files' && displayFilesTab" />
+                <status-panel-history v-else-if="activeTab === 'history' && displayHistoryTab" />
+                <status-panel-jobqueue v-else-if="activeTab === 'jobqueue'" />
+            </div>
+        </ss-panel>
+
+        <status-panel-pause-at-layer-dialog :show-dialog.sync="boolShowPauseAtLayer" />
+        <ss-confirm-dialog
             v-model="showCancelJobDialog"
-            :icon="mdiStopCircleOutline"
             :title="$t('CancelJobDialog.CancelJob')"
             :text="$t('CancelJobDialog.AreYouSure')"
-            :action-button-text="$t('Buttons.Yes')"
-            :cancel-button-text="$t('Buttons.No')"
+            :action-label="$t('Buttons.Yes')"
+            :cancel-label="$t('Buttons.No')"
+            danger
             @action="cancelJob" />
     </div>
 </template>
 
 <script lang="ts">
-import Component from 'vue-class-component'
-import { Mixins, Watch } from 'vue-property-decorator'
+/**
+ * The print status card (Mainsail StatusPanel). Mainsail's "status" tab
+ * (live speed, flow, filament, layer, estimates) is the card's body; the
+ * files, history and job queue tabs stay as tabs. Actions, loading keys,
+ * confirmations and estimate calculations match Mainsail; the tune row adds
+ * speed, flow and Z offset while a print runs. Differences: docs/redesign/FIXES.md.
+ */
+import { Component, Mixins, Watch } from 'vue-property-decorator'
+import {
+    Brush,
+    Ellipsis,
+    FileBox,
+    Files,
+    History,
+    Info,
+    Layers,
+    ListOrdered,
+    MessageSquareText,
+    Pause,
+    Play,
+    Printer,
+    SquareDashedMousePointer,
+    Square,
+    TriangleAlert,
+    X,
+} from 'lucide'
 import BaseMixin from '@/components/mixins/base'
+import AfcMixin from '@/components/mixins/afc'
 import MinSettingsPanel from '@/components/panels/MinSettingsPanel.vue'
 import KlippyStatePanel from '@/components/panels/KlippyStatePanel.vue'
-import StatusPanelPrintstatus from '@/components/panels/Status/Printstatus.vue'
 import StatusPanelGcodefiles from '@/components/panels/Status/Gcodefiles.vue'
 import StatusPanelHistory from '@/components/panels/Status/History.vue'
 import StatusPanelJobqueue from '@/components/panels/Status/Jobqueue.vue'
 import StatusPanelExcludeObject from '@/components/panels/Status/ExcludeObject.vue'
-import StatusPanelPrintstatusThumbnail from '@/components/panels/Status/PrintstatusThumbnail.vue'
 import StatusPanelPauseAtLayerDialog from '@/components/panels/Status/PauseAtLayerDialog.vue'
-import Panel from '@/components/ui/Panel.vue'
-import {
-    mdiAlertOutline,
-    mdiBroom,
-    mdiCloseCircle,
-    mdiDotsVertical,
-    mdiFileDocumentMultipleOutline,
-    mdiHistory,
-    mdiInformation,
-    mdiLayersPlus,
-    mdiMessageProcessingOutline,
-    mdiPause,
-    mdiPlay,
-    mdiPrinter,
-    mdiSelectionRemove,
-    mdiSpeedometer,
-    mdiStop,
-    mdiStopCircleOutline,
-    mdiTrayFull,
-} from '@mdi/js'
+import StatusPanelTune from '@/components/panels/Status/StatusPanelTune.vue'
+import SsBadge, { SsTone } from '@/components/ss/SsBadge.vue'
+import SsButton, { SsButtonVariant } from '@/components/ss/SsButton.vue'
+import SsConfirmDialog from '@/components/ss/SsConfirmDialog.vue'
+import SsIcon, { SsIconSource } from '@/components/ss/SsIcon.vue'
+import SsMenu, { SsMenuItem } from '@/components/ss/SsMenu.vue'
+import SsMeter from '@/components/ss/SsMeter.vue'
+import SsPanel from '@/components/ss/SsPanel.vue'
+import SsPopover from '@/components/ss/SsPopover.vue'
+import SsRoll from '@/components/ss/SsRoll.vue'
+import SsTabs, { SsTab } from '@/components/ss/SsTabs.vue'
+import SsTooltip from '@/components/ss/SsTooltip.vue'
 import { PrinterStateMacro } from '@/store/printer/types'
-import ConfirmationDialog from '@/components/dialogs/ConfirmationDialog.vue'
+import { FileStateFileThumbnail } from '@/store/files/types'
+import { defaultBigThumbnailBackground, thumbnailBigMin, thumbnailSmallMax, thumbnailSmallMin } from '@/store/variables'
+import { escapePath } from '@/plugins/helpers'
+
+/** The metadata fields of printer.current_file this card reads. */
+interface CurrentFileMeta {
+    filename?: string
+    modified?: number
+    thumbnails?: FileStateFileThumbnail[]
+    filament_type?: string
+    layer_height?: number
+    object_height?: number
+    filament_total?: number
+    estimated_time?: number
+    filament_change_count?: number
+}
+
+interface StatusAction {
+    text: string
+    variant: SsButtonVariant
+    icon: SsIconSource
+    loadingName: string
+    show: () => boolean
+    click: () => void
+}
 
 @Component({
     components: {
-        ConfirmationDialog,
-        KlippyStatePanel,
         MinSettingsPanel,
-        Panel,
-        StatusPanelExcludeObject,
+        KlippyStatePanel,
         StatusPanelGcodefiles,
         StatusPanelHistory,
         StatusPanelJobqueue,
-        StatusPanelPrintstatus,
-        StatusPanelPrintstatusThumbnail,
+        StatusPanelExcludeObject,
         StatusPanelPauseAtLayerDialog,
+        StatusPanelTune,
+        SsBadge,
+        SsButton,
+        SsConfirmDialog,
+        SsIcon,
+        SsMenu,
+        SsMeter,
+        SsPanel,
+        SsPopover,
+        SsRoll,
+        SsTabs,
+        SsTooltip,
     },
 })
-export default class StatusPanel extends Mixins(BaseMixin) {
-    mdiAlertOutline = mdiAlertOutline
-    mdiCloseCircle = mdiCloseCircle
-    mdiDotsVertical = mdiDotsVertical
-    mdiFileDocumentMultipleOutline = mdiFileDocumentMultipleOutline
-    mdiInformation = mdiInformation
-    mdiHistory = mdiHistory
-    mdiMessageProcessingOutline = mdiMessageProcessingOutline
-    mdiSpeedometer = mdiSpeedometer
-    mdiStopCircleOutline = mdiStopCircleOutline
-    mdiTrayFull = mdiTrayFull
+export default class StatusPanel extends Mixins(BaseMixin, AfcMixin) {
+    icons = { Ellipsis, FileBox, Info, MessageSquareText, TriangleAlert, X }
 
     showCancelJobDialog = false
     boolShowObjects = false
     boolShowPauseAtLayer = false
-
     activeTab = 'files'
-    lastFilename = ''
+    maxFlow = 0
 
-    get jobs() {
-        return this.$store.getters['server/jobQueue/getJobs']
-    }
+    /* ---------- state ---------- */
 
-    get jobsCount() {
-        return this.$store.getters['server/jobQueue/getJobsCount']
-    }
-
-    get jobQueueBadgeColor() {
-        return this.jobsCount > 0 ? 'primary darken-2' : 'grey darken-2'
-    }
-
-    get current_filename() {
+    get current_filename(): string {
         return this.$store.state.printer.print_stats?.filename ?? ''
     }
 
-    get current_file() {
+    get current_file(): CurrentFileMeta {
         return this.$store.state.printer.current_file ?? {}
     }
 
-    get printPercent() {
-        return Math.floor(this.$store.getters['printer/getPrintPercent'] * 100)
+    get isActive(): boolean {
+        return ['printing', 'paused'].includes(this.printer_state)
     }
 
-    get printerStateOutput() {
-        if (this.printer_state !== '') {
-            const idle_timeout_state = this.$store.state.printer.idle_timeout?.state
+    get printPercentRaw(): number {
+        return this.$store.getters['printer/getPrintPercent'] ?? 0
+    }
 
-            if (this.printer_state === 'standby' && idle_timeout_state === 'Printing') return 'Busy'
+    get printPercent(): number {
+        return Math.floor(this.printPercentRaw * 100)
+    }
 
-            if (this.printer_state !== '' && ['paused', 'printing'].includes(this.printer_state)) {
-                return (
-                    this.printPercent + '% ' + this.printer_state.charAt(0).toUpperCase() + this.printer_state.slice(1)
-                )
-            }
+    /** Mainsail's printerStateOutput without the percent, which the card shows large. */
+    get stateTitle(): string {
+        if (this.printer_state === '') return this.$t('Panels.StatusPanel.Unknown') as string
+        const idle = this.$store.state.printer.idle_timeout?.state
+        if (this.printer_state === 'standby' && idle === 'Printing') return 'Busy'
+        return this.printer_state.charAt(0).toUpperCase() + this.printer_state.slice(1)
+    }
 
-            return this.printer_state.charAt(0).toUpperCase() + this.printer_state.slice(1)
+    get stateTone(): SsTone {
+        const tones: Record<string, SsTone> = {
+            printing: 'accent',
+            paused: 'warning',
+            complete: 'success',
+            error: 'danger',
+            standby: 'success',
         }
-
-        return this.$t('Panels.StatusPanel.Unknown')
+        return tones[this.printer_state] ?? ''
     }
 
-    get toolbarButtons() {
-        return [
-            {
-                text: this.$t('Panels.StatusPanel.PausePrint'),
-                color: 'warning',
-                icon: mdiPause,
-                loadingName: 'statusPrintPause',
-                status: () => ['printing'].includes(this.printer_state),
-                click: this.btnPauseJob,
-            },
-            {
-                text: this.$t('Panels.StatusPanel.ResumePrint'),
-                color: 'success',
-                icon: mdiPlay,
-                loadingName: 'statusPrintResume',
-                status: () => ['paused'].includes(this.printer_state),
-                click: this.btnResumeJob,
-            },
-            {
-                text: this.$t('Panels.StatusPanel.CancelPrint'),
-                color: 'error',
-                icon: mdiStop,
-                loadingName: 'statusPrintCancel',
-                status: () => {
-                    if (this.$store.state.gui.uiSettings.displayCancelPrint)
-                        return ['paused', 'printing'].includes(this.printer_state)
-
-                    return ['paused'].includes(this.printer_state)
-                },
-                click: this.btnCancelJob,
-            },
-            {
-                text: this.$t('Panels.StatusPanel.ExcludeObject.ExcludeObject'),
-                color: 'warning',
-                icon: mdiSelectionRemove,
-                loadingName: 'excludeObjectButton',
-                status: () => {
-                    if (this.multiFunctionButton || this.printing_objects.length < 2) return false
-
-                    return ['paused', 'printing'].includes(this.printer_state)
-                },
-                click: this.btnExcludeObject,
-            },
-            {
-                text: this.$t('Panels.StatusPanel.PauseAtLayer.PauseAtLayer'),
-                color: 'warning',
-                icon: mdiLayersPlus,
-                loadingName: 'pauseAtLayer',
-                status: () => {
-                    if (this.multiFunctionButton || !this.displayPauseAtLayerButton) return false
-
-                    return ['paused', 'printing'].includes(this.printer_state)
-                },
-                click: this.btnPauseAtLayer,
-            },
-            {
-                text: this.$t('Panels.StatusPanel.ClearPrintStats'),
-                color: 'primary',
-                icon: mdiBroom,
-                loadingName: 'statusPrintClear',
-                status: () => ['error', 'complete', 'cancelled'].includes(this.printer_state),
-                click: this.btnClearJob,
-            },
-            {
-                text: this.$t('Panels.StatusPanel.ReprintJob'),
-                color: 'primary',
-                icon: mdiPrinter,
-                loadingName: 'statusPrintReprint',
-                status: () => ['error', 'complete', 'cancelled'].includes(this.printer_state),
-                click: this.btnReprintJob,
-            },
-        ]
+    get meterTone(): SsTone {
+        const tones: Record<string, SsTone> = { paused: 'warning', complete: 'success', error: 'danger' }
+        return tones[this.printer_state] ?? ''
     }
 
-    get filteredToolbarButtons() {
-        return this.toolbarButtons.filter((button) => button.status())
+    get subParts(): string[] {
+        const f = this.current_file
+        const parts: string[] = []
+        if (f.filament_type) parts.push(f.filament_type)
+        if (f.layer_height) parts.push(`${Number(f.layer_height).toFixed(2)} mm`)
+        if (this.max_layers)
+            parts.push(
+                `${this.$t('Panels.StatusPanel.Layer')} ${this.$t('Ss.Status.LayerOf', { current: this.current_layer, max: this.max_layers })}`
+            )
+        return parts
     }
 
-    get printing_objects() {
-        return this.$store.state.printer.exclude_object?.objects ?? []
+    /* ---------- thumbnails (PrintstatusThumbnail rules) ---------- */
+
+    get thumbnails(): FileStateFileThumbnail[] {
+        return this.current_file.thumbnails ?? []
     }
 
-    get display_message() {
+    thumbUrl(thumb: FileStateFileThumbnail | undefined): string {
+        if (!thumb?.relative_path) return ''
+        const filename: string = this.current_file.filename ?? ''
+        const dir = filename.lastIndexOf('/') !== -1 ? filename.substring(0, filename.lastIndexOf('/') + 1) : ''
+        return `${this.apiUrl}/server/files/gcodes/${escapePath(dir + thumb.relative_path)}?timestamp=${this.current_file.modified}`
+    }
+
+    get thumbnailBig(): string {
+        if (!(this.$store.state.gui.uiSettings.boolBigThumbnail ?? true)) return ''
+        return this.thumbUrl(this.thumbnails.find((t) => t.width >= thumbnailBigMin))
+    }
+
+    get thumbnailSmall(): string {
+        return this.thumbUrl(
+            this.thumbnails.find(
+                (t) =>
+                    t.width >= thumbnailSmallMin &&
+                    t.width <= thumbnailSmallMax &&
+                    t.height >= thumbnailSmallMin &&
+                    t.height <= thumbnailSmallMax
+            )
+        )
+    }
+
+    get thumbStyle(): Record<string, string> {
+        const bg = this.$store.state.gui.uiSettings.bigThumbnailBackground ?? defaultBigThumbnailBackground
+        return bg !== defaultBigThumbnailBackground ? { background: bg } : {}
+    }
+
+    /* ---------- live values (PrintstatusPrinting rules) ---------- */
+
+    get live_velocity(): number | null {
+        const v = this.$store.state.printer.motion_report?.live_velocity
+        return typeof v === 'number' ? Math.abs(Math.round(v)) : null
+    }
+
+    get requested_speed(): number {
+        const speed = this.$store.state.printer.gcode_move?.speed ?? 0
+        const factor = this.$store.state.printer.gcode_move?.speed_factor ?? 0
+        const max = this.$store.state.printer.toolhead?.max_velocity ?? 0
+        return Math.round(Math.min(max, (speed / 60) * factor))
+    }
+
+    get speedText(): string {
+        return `${this.live_velocity ?? this.requested_speed} mm/s`
+    }
+
+    get requestedSpeedText(): string {
+        return `${this.$t('Panels.StatusPanel.Requested')}: ${this.requested_speed} mm/s`
+    }
+
+    get filament_diameter(): number {
+        return this.$store.state.printer.configfile?.settings?.extruder?.filament_diameter ?? 1.75
+    }
+
+    get liveFlow(): number | null {
+        const v = this.$store.state.printer.motion_report?.live_extruder_velocity
+        if (typeof v !== 'number') return null
+        return Math.pow(this.filament_diameter / 2, 2) * Math.PI * Math.max(0, v)
+    }
+
+    get flowText(): string {
+        return this.liveFlow === null ? '--' : `${this.liveFlow.toFixed(1)} mm³/s`
+    }
+
+    get outputMaxFlow(): string {
+        return this.maxFlow ? `${this.maxFlow.toFixed(1)} mm³/s` : '--'
+    }
+
+    get max_layers(): number {
+        return this.$store.getters['printer/getPrintMaxLayers'] ?? 0
+    }
+
+    get current_layer(): number {
+        return this.$store.getters['printer/getPrintCurrentLayer'] ?? 0
+    }
+
+    get objectHeightText(): string {
+        const h = this.current_file.object_height ?? 0
+        return h > 0 ? `${this.$t('Panels.StatusPanel.ObjectHeight')}: ${h} mm` : ''
+    }
+
+    get print_time(): number {
+        return this.$store.state.printer.print_stats?.print_duration ?? 0
+    }
+
+    get print_time_total(): number {
+        return this.$store.state.printer.print_stats?.total_duration ?? 0
+    }
+
+    get filament_used(): number {
+        return this.$store.state.printer.print_stats?.filament_used ?? 0
+    }
+
+    get filamentUsedText(): string {
+        return this.filament_used >= 1000
+            ? `${(this.filament_used / 1000).toFixed(2)} m`
+            : `${this.filament_used.toFixed(2)} mm`
+    }
+
+    get showToolchange(): boolean {
+        return (
+            this.afcExists &&
+            (this.current_file.filament_change_count ?? 0) > 10 &&
+            this.afcCurrentToolchange !== undefined
+        )
+    }
+
+    get outputFilamentTitle(): string {
+        return (
+            this.showToolchange ? this.$t('Panels.StatusPanel.Toolchange') : this.$t('Panels.StatusPanel.Filament')
+        ) as string
+    }
+
+    get outputFilamentUsed(): string {
+        if (this.showToolchange) return `${this.afcCurrentToolchange} / ${this.current_file.filament_change_count}`
+        return this.filamentUsedText
+    }
+
+    get filamentTooltip(): string {
+        const total = this.current_file.filament_total
+        if (!total) return ''
+        const pct = Math.round((this.filament_used / total) * 100)
+        return `${(this.filament_used / 1000).toFixed(2)} / ${(total / 1000).toFixed(2)} m = ${pct} %`
+    }
+
+    get estimated_time_avg(): number {
+        return this.$store.getters['printer/getEstimatedTimeAvg']
+    }
+
+    get estimated_time_slicer(): number {
+        return this.$store.getters['printer/getEstimatedTimeSlicer']
+    }
+
+    get estimateTooltip(): string {
+        const file = this.formatDurationOrDash(this.$store.getters['printer/getEstimatedTimeFile'])
+        const filament = this.formatDurationOrDash(this.$store.getters['printer/getEstimatedTimeFilament'])
+        return `${this.$t('Panels.StatusPanel.File')}: ${file} · ${this.$t('Panels.StatusPanel.Filament')}: ${filament}`
+    }
+
+    get totalTooltip(): string {
+        const diff = this.formatDurationOrDash(this.print_time_total - this.print_time)
+        return `${this.$t('Panels.StatusPanel.Print')}: ${this.formatDurationOrDash(this.print_time)} · ${this.$t('Panels.StatusPanel.Difference')}: ${diff}`
+    }
+
+    get eta(): string {
+        return this.$store.getters['printer/getEstimatedTimeETAFormat']
+    }
+
+    /* ---------- messages ---------- */
+
+    get display_message(): string | null {
         return this.$store.state.printer.display_status?.message ?? null
     }
 
-    get print_stats_message() {
+    get print_stats_message(): string | null {
         return this.$store.state.printer.print_stats?.message ?? null
     }
 
-    get layer_count() {
-        return this.$store.state.printer.print_stats?.info?.total_layer ?? null
+    /* ---------- actions (toolbar buttons and the multi-function menu) ---------- */
+
+    get printing_objects(): unknown[] {
+        return this.$store.state.printer.exclude_object?.objects ?? []
     }
 
-    get multiFunctionMenuButtons() {
+    get macros(): PrinterStateMacro[] {
+        return this.$store.getters['printer/getMacros'] ?? []
+    }
+
+    get displayPauseAtLayerButton(): boolean {
+        const layerCount = this.$store.state.printer.print_stats?.info?.total_layer ?? null
+        const exists = this.macros.some((m) => m.name === 'SET_PAUSE_AT_LAYER' || m.name === 'SET_PAUSE_NEXT_LAYER')
+        return layerCount !== null && exists
+    }
+
+    get canExcludeObjects(): boolean {
+        return this.isActive && this.printing_objects.length > 1
+    }
+
+    get canPauseAtLayer(): boolean {
+        return this.isActive && this.displayPauseAtLayerButton
+    }
+
+    get allActions(): StatusAction[] {
         return [
             {
-                text: this.$t('Panels.StatusPanel.ExcludeObject.ExcludeObject'),
-                loadingName: 'excludeObjectButton',
-                icon: mdiSelectionRemove,
-                status: () => this.printing_objects.length > 1,
-                disabled: () => ['paused', 'printing'].includes(this.printer_state),
-                click: this.btnExcludeObject,
+                text: this.$t('Panels.StatusPanel.PausePrint') as string,
+                variant: 'default',
+                icon: Pause,
+                loadingName: 'statusPrintPause',
+                show: () => this.printer_state === 'printing',
+                click: this.btnPauseJob,
             },
             {
-                text: this.$t('Panels.StatusPanel.PauseAtLayer.PauseAtLayer'),
-                loadingName: 'pauseAtLayer',
-                icon: mdiLayersPlus,
-                status: () => this.displayPauseAtLayerButton,
-                disabled: () => ['paused', 'printing'].includes(this.printer_state),
-                click: this.btnPauseAtLayer,
+                text: this.$t('Panels.StatusPanel.ResumePrint') as string,
+                variant: 'primary',
+                icon: Play,
+                loadingName: 'statusPrintResume',
+                show: () => this.printer_state === 'paused',
+                click: this.btnResumeJob,
+            },
+            {
+                text: this.$t('Panels.StatusPanel.CancelPrint') as string,
+                variant: 'danger',
+                icon: Square,
+                loadingName: 'statusPrintCancel',
+                show: () =>
+                    this.$store.state.gui.uiSettings.displayCancelPrint
+                        ? this.isActive
+                        : this.printer_state === 'paused',
+                click: this.btnCancelJob,
+            },
+            {
+                text: this.$t('Panels.StatusPanel.ReprintJob') as string,
+                variant: 'primary',
+                icon: Printer,
+                loadingName: 'statusPrintReprint',
+                show: () => ['error', 'complete', 'cancelled'].includes(this.printer_state),
+                click: this.btnReprintJob,
+            },
+            {
+                text: this.$t('Panels.StatusPanel.ClearPrintStats') as string,
+                variant: 'default',
+                icon: Brush,
+                loadingName: 'statusPrintClear',
+                show: () => ['error', 'complete', 'cancelled'].includes(this.printer_state),
+                click: this.btnClearJob,
             },
         ]
     }
 
-    get multiFunctionMenuButtonsFiltered() {
-        return this.multiFunctionMenuButtons.filter((button) => button.status())
+    get actions(): StatusAction[] {
+        return this.allActions.filter((a) => a.show())
     }
 
-    get multiFunctionButton() {
-        if (!['paused', 'printing'].includes(this.printer_state)) return false
-
-        return this.multiFunctionMenuButtonsFiltered.length > 1
+    get moreActions(): SsMenuItem[] {
+        const items: SsMenuItem[] = []
+        if (this.canExcludeObjects)
+            items.push({
+                label: this.$t('Panels.StatusPanel.ExcludeObject.ExcludeObject') as string,
+                icon: SquareDashedMousePointer,
+                action: this.btnExcludeObject,
+            })
+        if (this.canPauseAtLayer)
+            items.push({
+                label: this.$t('Panels.StatusPanel.PauseAtLayer.PauseAtLayer') as string,
+                icon: Layers,
+                action: this.btnPauseAtLayer,
+            })
+        return items
     }
 
-    get macros() {
-        return this.$store.getters['printer/getMacros'] ?? []
+    /* ---------- tabs ---------- */
+
+    get jobsCount(): number {
+        return this.$store.getters['server/jobQueue/getJobsCount']
     }
 
-    get existsSetPauseAtLayer() {
-        return this.macros.findIndex((macro: PrinterStateMacro) => macro.name === 'SET_PAUSE_AT_LAYER') !== -1
+    get displayFilesTab(): boolean {
+        return (this.$store.state.gui.uiSettings.dashboardFilesLimit ?? 5) > 0
     }
 
-    get existsSetPauseNextLayer() {
-        return this.macros.findIndex((macro: PrinterStateMacro) => macro.name === 'SET_PAUSE_NEXT_LAYER') !== -1
+    get displayHistoryTab(): boolean {
+        return (this.$store.state.gui.uiSettings.dashboardHistoryLimit ?? 5) > 0
     }
 
-    get displayPauseAtLayerButton() {
-        return this.layer_count !== null && (this.existsSetPauseAtLayer || this.existsSetPauseNextLayer)
+    get tabs(): SsTab[] {
+        const tabs: SsTab[] = []
+        if (this.displayFilesTab)
+            tabs.push({ value: 'files', icon: Files, title: this.$t('Ss.Status.RecentFiles') as string })
+        if (this.displayHistoryTab)
+            tabs.push({ value: 'history', icon: History, title: this.$t('Ss.Status.RecentHistory') as string })
+        tabs.push({
+            value: 'jobqueue',
+            icon: ListOrdered,
+            title: this.$t('Ss.Status.JobQueue') as string,
+            badge: this.jobsCount,
+            badgeActive: this.jobsCount > 0,
+        })
+        return tabs
     }
 
-    get displayFilesTab() {
-        const count = this.$store.state.gui.uiSettings.dashboardFilesLimit ?? 5
-
-        return count > 0
+    @Watch('liveFlow')
+    onLiveFlow(newVal: number | null): void {
+        if (newVal && newVal > this.maxFlow) this.maxFlow = newVal
     }
 
-    get displayHistoryTab() {
-        const count = this.$store.state.gui.uiSettings.dashboardHistoryLimit ?? 5
-
-        return count > 0
+    mounted(): void {
+        if (!this.displayFilesTab) this.activeTab = this.displayHistoryTab ? 'history' : 'jobqueue'
     }
 
-    mounted() {
-        if (this.current_filename !== '') this.activeTab = 'status'
-        if (!this.displayFilesTab) this.activeTab = 'history'
-        if (!this.displayHistoryTab) this.activeTab = 'jobqueue'
+    formatDurationOrDash(seconds: number): string {
+        if (!seconds) return '--'
+        const prefix = seconds < 0 ? '-' : ''
+        let abs = Math.abs(seconds)
+        const h = Math.floor(abs / 3600)
+        abs %= 3600
+        const m = ('0' + Math.floor(abs / 60)).slice(-2)
+        const s = ('0' + Math.floor(abs % 60)).slice(-2)
+        return `${prefix}${h}:${m}:${s}`
     }
 
-    @Watch('current_filename')
-    current_filenameChanged(newVal: string) {
-        if (newVal === '') this.activeTab = 'files'
-        else if (this.lastFilename !== newVal) this.activeTab = 'status'
-
-        this.lastFilename = newVal
-    }
-
-    clearDisplayMessage() {
+    clearDisplayMessage(): void {
         this.$socket.emit('printer.gcode.script', { script: 'M117' })
     }
 
-    updateShowDialog(newVal: boolean) {
+    updateShowDialog(newVal: boolean): void {
         this.boolShowObjects = newVal
     }
 
-    btnPauseJob() {
+    btnPauseJob(): void {
         this.$socket.emit('printer.print.pause', {}, { loading: 'statusPrintPause' })
     }
 
-    btnResumeJob() {
+    btnResumeJob(): void {
         this.$socket.emit('printer.print.resume', {}, { loading: 'statusPrintResume' })
     }
 
-    btnExcludeObject() {
+    btnExcludeObject(): void {
         this.boolShowObjects = true
     }
 
-    btnPauseAtLayer() {
+    btnPauseAtLayer(): void {
         this.boolShowPauseAtLayer = true
     }
 
-    btnCancelJob() {
-        const confirmOnCancelJob = this.$store.state.gui.uiSettings.confirmOnCancelJob
-        if (confirmOnCancelJob) {
+    btnCancelJob(): void {
+        if (this.$store.state.gui.uiSettings.confirmOnCancelJob) {
             this.showCancelJobDialog = true
             return
         }
-
         this.cancelJob()
     }
 
-    cancelJob() {
+    cancelJob(): void {
         this.$socket.emit('printer.print.cancel', {}, { loading: 'statusPrintCancel' })
     }
 
-    btnClearJob() {
+    btnClearJob(): void {
         this.$socket.emit('printer.gcode.script', { script: 'SDCARD_RESET_FILE' }, { loading: 'statusPrintClear' })
     }
 
-    btnReprintJob() {
+    btnReprintJob(): void {
         this.$socket.emit('printer.print.start', { filename: this.current_filename }, { loading: 'statusPrintReprint' })
     }
 }
 </script>
 
 <style scoped>
-._border-radius {
-    border-bottom-left-radius: inherit;
-    border-bottom-right-radius: inherit;
+.st {
+    container-type: inline-size;
+    display: grid;
+    gap: 16px;
+    padding: 6px 18px 18px;
 }
-
-.theme--dark.v-tabs > .v-tabs-bar .v-tab:not(.v-tab--active) > .v-badge > .v-icon {
-    color: rgba(255, 255, 255, 0.6);
+.st__top {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 16px;
+}
+.st__thumb {
+    display: grid;
+    place-items: center;
+    width: 92px;
+    height: 92px;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: 12px;
+    background: radial-gradient(120% 90% at 50% 20%, #1d1d22, var(--ss-well));
+    box-shadow: inset 0 0 0 1px var(--ss-line-faint);
+    color: var(--ss-icon);
+    flex: none;
+}
+button.st__thumb {
+    cursor: zoom-in;
+}
+.st__thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+.st__preview {
+    padding: 10px;
+    background: var(--ss-well);
+}
+.st__preview img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+.st__meta {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+}
+.st__state {
+    margin-left: 4px;
+}
+.st__name {
+    overflow: hidden;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.st__sub {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    color: var(--ss-text);
+    font-size: 12.5px;
+}
+.st__dot {
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: var(--ss-text-faint);
+}
+.st__pct {
+    display: flex;
+    align-items: baseline;
+    font-size: 46px;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1;
+}
+.st__pct small {
+    margin-left: 2px;
+    color: var(--ss-text);
+    font-size: 22px;
+    letter-spacing: 0;
+}
+.st__stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+.st__stat {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+    border-radius: var(--ss-r-sm);
+    outline: none;
+}
+.st__stat:focus-visible {
+    box-shadow: 0 0 0 2px var(--ss-accent);
+}
+.st__label {
+    color: var(--ss-text);
+    font-size: 12px;
+}
+.st__val {
+    overflow: hidden;
+    font-size: 15px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.st__msg {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 6px 8px 12px;
+    border-radius: var(--ss-r-md);
+    background: var(--ss-ink-1);
+    color: var(--ss-text);
+    font-size: 13px;
+}
+.st__msg span {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.st__msg :deep(.ss-icon) {
+    color: var(--ss-icon);
+}
+.st__msg--warn :deep(.ss-icon) {
+    color: var(--ss-warning-text);
+}
+.st__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.st__tabs {
+    margin: 0 8px;
+}
+.st__tab {
+    padding-bottom: 6px;
+}
+/* The reused Vuetify tab contents sit on the card's own surface */
+.st__tab :deep(.v-sheet),
+.st__tab :deep(.v-card),
+.st__tab :deep(.v-data-table) {
+    background: transparent !important;
+}
+@container (max-width: 360px) {
+    .st__stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+@media (max-width: 599px) {
+    .st__top {
+        grid-template-columns: auto minmax(0, 1fr);
+    }
+    .st__thumb {
+        width: 72px;
+        height: 72px;
+    }
+    .st__pct {
+        grid-column: 1 / -1;
+        font-size: 40px;
+    }
+    .st__stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }
 </style>

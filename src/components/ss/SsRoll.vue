@@ -7,7 +7,7 @@
                     <span v-for="d in digits" :key="d">{{ d }}</span>
                 </span>
             </span>
-            <span v-else :key="i" class="ss-roll__c" aria-hidden="true">{{ c.char }}</span>
+            <span v-else :key="i" class="ss-roll__c" aria-hidden="true">{{ display(c.char) }}</span>
         </template>
     </span>
 </template>
@@ -38,6 +38,11 @@ export default class SsRoll extends Vue {
 
     get chars(): RollChar[] {
         return rollChars(this.text)
+    }
+
+    /** A plain space would collapse inside the flex row, so it renders as a no-break space. */
+    display(char: string): string {
+        return char === ' ' ? ' ' : char
     }
 
     @Watch('text', { immediate: true })

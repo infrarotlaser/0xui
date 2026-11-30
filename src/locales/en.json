@@ -1607,6 +1607,14 @@
             "SaveConfig": "Save config",
             "ShowNavigation": "Show navigation",
             "SwitchPrinter": "Switch printer"
+        },
+        "Status": {
+            "ClearMessage": "Clear message",
+            "JobQueue": "Job queue",
+            "LayerOf": "{current} of {max}",
+            "MoreActions": "More print actions",
+            "RecentFiles": "Recent files",
+            "RecentHistory": "Recent prints"
         }
     },
     "Timelapse": {
