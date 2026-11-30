@@ -45,14 +45,16 @@ checker's `root` option in `vite.config.ts`, which defaults to the same folder a
 
 ## Progress
 
-| Step                         | Status                                                                                                                                                              |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1. Mock Moonraker            | Done; unmodified Mainsail reaches the dashboard and all scenarios render                                                                                            |
-| 2. Tokens and Vuetify bridge | Done; production build, lint, unit tests and `tsc` pass                                                                                                             |
-| 3. Component kit             | Done; preview at `/kit` (dev builds only), 71 unit tests pass                                                                                                       |
-| 4. App shell                 | Done; parity checked on the mock at 375, 1024, 1440 and 1920 px; changes in FIXES.md                                                                                |
-| 5. Dashboard panels          | Done: layout + status (aeefc094, 1286ef2f, 750d0ac1, ea572a67), toolhead (36cca648), machine + frames (a4813c44), extruder, temps, misc, macros, console (f2fab827) |
-| 6. Verification              | Mock parity per panel, Console/Files/History/Webcam pages that share rebuilt parts, phone and desktop widths; read-only Voron check still to do                     |
+| Step                         | Status                                                                                                                                                                                      |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Mock Moonraker            | Done; unmodified Mainsail reaches the dashboard and all scenarios render                                                                                                                    |
+| 2. Tokens and Vuetify bridge | Done; production build, lint, unit tests and `tsc` pass                                                                                                                                     |
+| 3. Component kit             | Done; preview at `/kit` (dev builds only), 71 unit tests pass                                                                                                                               |
+| 4. App shell                 | Done; parity checked on the mock at 375, 1024, 1440 and 1920 px; changes in FIXES.md                                                                                                        |
+| 5. Dashboard panels          | Done: layout + status (aeefc094, 1286ef2f, 750d0ac1, ea572a67), toolhead (36cca648), machine + frames (a4813c44), extruder, temps, misc, macros, console (f2fab827)                         |
+| 6. Verification              | Mock parity per panel, Console/Files/History/Webcam pages that share rebuilt parts, phone and desktop widths; read-only Voron check still to do                                             |
+| 7. Review round 1            | Dashboard corrections (c8b9484a): prototype headers, temperatures, one-column tablet, rail labels                                                                                           |
+| 8. Remaining pages           | Heightmap, History + maintenance, Files, Machine, Console, Settings, Timelapse, Viewer, Farm, global dialogs and editor (ffad03d0..5798c019); AFC/MMU/Spoolman/webcam internals still later |
 
 Step 3 notes:
 
@@ -136,7 +138,7 @@ Unit tests for the kit's logic.
   sends a command or writes a setting (collapsing a panel writes to the Moonraker database) without the
   user's OK.
 
-## Out of scope for phase 1
+## Out of scope for phase 1 (pages since rebuilt in step 8, except the integration internals)
 
 Files, Console, Heightmap, History, Machine, Timelapse, Viewer, Webcam page, Farm and Settings pages,
 and the internals of the MMU, AFC, Spoolman and Webcam panels. They get the token bridge only.
