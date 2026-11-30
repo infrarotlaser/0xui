@@ -1,57 +1,67 @@
 <template>
-    <v-dialog v-model="showDialog" width="400" :fullscreen="isMobile">
-        <panel card-class="confirm-top-corner-menu-dialog" :icon="iconToUse" :title="title" :margin-bottom="false">
-            <template #buttons>
-                <v-btn icon tile @click="close">
-                    <v-icon>{{ mdiCloseThick }}</v-icon>
-                </v-btn>
-            </template>
-            <v-card-text>{{ text }}</v-card-text>
-            <v-card-actions>
-                <v-spacer />
-                <v-btn text @click="close">{{ cancelButtonComputed }}</v-btn>
-                <v-btn text :color="actionButtonColor" @click="action">{{ actionButtonText }}</v-btn>
-            </v-card-actions>
-        </panel>
-    </v-dialog>
+    <ss-dialog v-model="showDialog" :title="title" :width="400" card-class="confirm-top-corner-menu-dialog">
+        <template #icon><ss-icon :icon="iconToUse" :size="18" class="cfd__icon" /></template>
+        <p class="cfd__text">{{ text }}</p>
+        <template #actions>
+            <ss-button variant="ghost" @click="close">{{ cancelButtonComputed }}</ss-button>
+            <ss-button :variant="actionVariant" @click="action">{{ actionButtonText }}</ss-button>
+        </template>
+    </ss-dialog>
 </template>
+
 <script lang="ts">
-import Component from 'vue-class-component'
-import Panel from '@/components/ui/Panel.vue'
-import { Mixins, Prop, VModel } from 'vue-property-decorator'
+/**
+ * Generic "are you sure" dialog (Mainsail ConfirmationDialog), same props and
+ * events: v-model, title, text, action-button-text, cancel-button-text,
+ * action-button-color (a Vuetify color name: error/red tones make the button
+ * solid red, anything else primary) and icon; emits `action`.
+ */
+import { Component, Mixins, Prop, VModel } from 'vue-property-decorator'
+import { TriangleAlert } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
-import { mdiAlert, mdiCloseThick } from '@mdi/js'
+import SsButton from '@/components/ss/SsButton.vue'
+import SsDialog from '@/components/ss/SsDialog.vue'
+import SsIcon, { SsIconSource } from '@/components/ss/SsIcon.vue'
 
-@Component({
-    components: { Panel },
-})
+@Component({ components: { SsButton, SsDialog, SsIcon } })
 export default class ConfirmationDialog extends Mixins(BaseMixin) {
-    mdiAlert = mdiAlert
-    mdiCloseThick = mdiCloseThick
-
     @VModel({ type: Boolean }) showDialog!: boolean
-    @Prop({ type: String, required: true }) title!: string
-    @Prop({ type: String, required: true }) text!: string
-    @Prop({ type: String, required: true }) actionButtonText!: string
-    @Prop({ type: String, default: '' }) cancelButtonText!: string
-    @Prop({ type: String, default: 'error' }) actionButtonColor!: string
-    @Prop({ type: String, default: null }) icon!: string | null
+    @Prop({ type: String, required: true }) declare readonly title: string
+    @Prop({ type: String, required: true }) declare readonly text: string
+    @Prop({ type: String, required: true }) declare readonly actionButtonText: string
+    @Prop({ type: String, default: '' }) declare readonly cancelButtonText: string
+    @Prop({ type: String, default: 'error' }) declare readonly actionButtonColor: string
+    @Prop({ type: String, default: null }) declare readonly icon: string | null
 
-    get iconToUse() {
-        return this.icon ?? this.mdiAlert
+    get iconToUse(): SsIconSource {
+        return this.icon ?? TriangleAlert
     }
 
     get cancelButtonComputed(): string {
         return this.cancelButtonText || this.$t('Buttons.Cancel').toString()
     }
 
-    action() {
+    get actionVariant(): string {
+        return /^(error|red)/.test(this.actionButtonColor ?? '') ? 'solid-danger' : 'primary'
+    }
+
+    action(): void {
         this.$emit('action')
         this.showDialog = false
     }
 
-    close() {
+    close(): void {
         this.showDialog = false
     }
 }
 </script>
+
+<style scoped>
+.cfd__icon {
+    color: var(--ss-icon);
+}
+.cfd__text {
+    margin: 0;
+    white-space: pre-line;
+}
+</style>

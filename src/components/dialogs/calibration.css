@@ -1,0 +1,40 @@
+/* Shared by the calibration dialogs (manual probe, bed screws, screws tilt): joined button groups */
+.mp__group {
+    display: flex;
+    overflow: hidden;
+    border-radius: var(--ss-r-md);
+    background: var(--ss-ink-1);
+    box-shadow: inset 0 0 0 1px var(--ss-line-faint);
+}
+.mp__cap {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 28px;
+    color: var(--ss-icon-faint);
+}
+.mp__btn {
+    flex: 1 1 0;
+    min-width: 0;
+    height: var(--ss-control);
+    padding: 0 2px;
+    border: 0;
+    background: none;
+    color: var(--ss-text);
+    font: 500 12px var(--ss-font);
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: background-color 0.12s ease;
+    box-shadow: inset 1px 0 0 var(--ss-line-faint);
+}
+.mp__btn:hover {
+    background: var(--ss-ink-2);
+    color: var(--ss-text-strong);
+}
+.mp__btn:active {
+    background: var(--ss-ink-3);
+}
+.mp__btn:focus-visible {
+    outline: 2px solid var(--ss-accent);
+    outline-offset: -2px;
+}

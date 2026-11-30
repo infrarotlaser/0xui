@@ -1,34 +1,32 @@
 <template>
-    <v-tooltip right color="panel">
+    <ss-tooltip :max-width="260">
         <template #activator="{ on, attrs }">
-            <v-icon v-bind="attrs" v-on="on">
-                {{ mdiHelpCircleOutline }}
-            </v-icon>
+            <button type="button" class="about__btn" :aria-label="$t('Ss.Dialogs.About')" v-bind="attrs" v-on="on">
+                <ss-icon :icon="icons.CircleHelp" :size="20" />
+            </button>
         </template>
-        <v-container class="version-container pa-0">
-            <div><img height="12" src="/img/logo.svg" alt="mainsail-logo" /></div>
-            <div>v{{ mainsailVersion }}</div>
-            <div>
-                <v-icon small class="moonraker-logo">{{ mdiMoonWaningCrescent }}</v-icon>
-            </div>
-            <div>{{ moonrakerVersion }}</div>
-            <div><img height="12" src="/img/klipper.svg" class="klipper-logo" alt="klipper-logo" /></div>
-            <div>{{ klipperVersion }}</div>
-        </v-container>
-    </v-tooltip>
+        <div class="about">
+            <img height="12" src="/img/logo.svg" alt="mainsail-logo" />
+            <span>v{{ mainsailVersion }}</span>
+            <ss-icon :icon="icons.Moon" :size="13" class="about__moon" />
+            <span>{{ moonrakerVersion }}</span>
+            <img height="12" src="/img/klipper.svg" class="about__klipper" alt="klipper-logo" />
+            <span>{{ klipperVersion }}</span>
+        </div>
+    </ss-tooltip>
 </template>
 
 <script lang="ts">
-import BaseMixin from '../mixins/base'
-import { Mixins } from 'vue-property-decorator'
-import Component from 'vue-class-component'
-import { mdiCloseThick, mdiHelpCircleOutline, mdiMoonWaningCrescent } from '@mdi/js'
+/** The versions of Mainsail, Moonraker and Klipper in a tooltip (Mainsail AboutDialog). */
+import { Component, Mixins } from 'vue-property-decorator'
+import { CircleHelp, Moon } from 'lucide'
+import BaseMixin from '@/components/mixins/base'
+import SsIcon from '@/components/ss/SsIcon.vue'
+import SsTooltip from '@/components/ss/SsTooltip.vue'
 
-@Component({})
+@Component({ components: { SsIcon, SsTooltip } })
 export default class AboutDialog extends Mixins(BaseMixin) {
-    mdiHelpCircleOutline = mdiHelpCircleOutline
-    mdiCloseThick = mdiCloseThick
-    mdiMoonWaningCrescent = mdiMoonWaningCrescent
+    icons = { CircleHelp, Moon }
 
     get mainsailVersion(): string {
         return this.$store.state.packageVersion
@@ -45,15 +43,38 @@ export default class AboutDialog extends Mixins(BaseMixin) {
 </script>
 
 <style scoped>
-.klipper-logo {
-    transform: rotate(90deg);
+.about__btn {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--ss-r-md);
+    background: none;
+    color: var(--ss-icon);
+    cursor: pointer;
 }
-.moonraker-logo {
-    transform: rotate(45deg);
-    color: #ebc815;
+.about__btn:hover {
+    background: var(--ss-ink-2);
+    color: var(--ss-text-strong);
 }
-.version-container {
+.about__btn:focus-visible {
+    outline: 2px solid var(--ss-accent);
+    outline-offset: -2px;
+}
+.about {
     display: grid;
     grid-template-columns: 20px auto;
+    gap: 4px 6px;
+    align-items: center;
+    font: 12px var(--ss-mono);
+}
+.about__klipper {
+    transform: rotate(90deg);
+}
+.about__moon {
+    color: #ebc815;
+    transform: rotate(45deg);
 }
 </style>

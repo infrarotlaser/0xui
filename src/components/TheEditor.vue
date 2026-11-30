@@ -1,245 +1,252 @@
 <template>
     <div>
-        <v-dialog
-            v-model="show"
-            persistent
-            fullscreen
-            hide-overlay
-            :transition="false"
-            @close="close"
+        <div
+            v-if="show"
+            ref="layer"
+            class="ted"
+            role="dialog"
+            aria-modal="true"
+            :aria-label="title"
+            tabindex="-1"
             @keydown.esc="escClose"
             @keydown.ctrl.shift.s.prevent="restartServiceNameExists && save(restartServiceName)"
             @keydown.meta.shift.s.prevent="restartServiceNameExists && save(restartServiceName)"
-            @keydown.ctrl.s.prevent="save(null)"
-            @keydown.meta.s.prevent="save(null)">
-            <panel card-class="editor-dialog" :icon="editorIcon" :title="title">
-                <template #buttons>
-                    <v-btn v-if="!markdownPreview" text tile class="d-none d-md-flex" @click="dialogDevices = true">
-                        <v-icon small class="mr-1">{{ mdiUsb }}</v-icon>
-                        {{ $t('Editor.DeviceDialog') }}
-                    </v-btn>
-                    <v-btn v-if="isMarkdown && isWriteable" text tile @click="markdownEditing = !markdownEditing">
-                        <v-icon small class="mr-1">
-                            {{ markdownToggleIcon }}
-                        </v-icon>
-                        {{ markdownToggleLabel }}
-                    </v-btn>
-                    <v-btn
-                        v-if="restartServiceName === 'klipper'"
-                        text
-                        tile
-                        :href="klipperConfigReference"
-                        target="_blank"
-                        class="d-none d-md-flex">
-                        <v-icon small class="mr-1">{{ mdiHelp }}</v-icon>
-                        {{ $t('Editor.ConfigReference') }}
-                    </v-btn>
-                    <v-btn v-if="existsFileStructure" text tile class="d-none d-md-flex" @click="toggleFileStructure">
-                        <v-icon small class="mr-1">{{ mdiFormatListCheckbox }}</v-icon>
-                        {{ $t('Editor.FileStructure') }}
-                    </v-btn>
-                    <v-btn
-                        v-if="restartServiceNameExists"
-                        color="primary"
-                        text
-                        tile
-                        class="d-none d-sm-flex"
-                        @click="save(restartServiceName)">
-                        <v-icon small class="mr-1">{{ mdiRestart }}</v-icon>
-                        {{ $t('Editor.SaveRestart') }}
-                    </v-btn>
-                    <v-btn v-if="isWriteable && !markdownPreview" icon tile @click="save(null)">
-                        <v-icon>{{ mdiContentSave }}</v-icon>
-                    </v-btn>
-                    <v-btn icon tile @click="close">
-                        <v-icon>{{ mdiCloseThick }}</v-icon>
-                    </v-btn>
-                </template>
-                <v-card-text class="pa-0 d-flex">
-                    <keep-alive v-if="show">
-                        <codemirror-async
-                            v-if="!markdownPreview"
-                            ref="editor"
-                            v-model="sourcecode"
-                            :name="filename"
-                            :file-extension="fileExtension"
-                            class="codemirror"
-                            :class="{ withSidebar: existsFileStructure && fileStructureSidebar }"
-                            @ready="restorePosition"
-                            @lineChange="lineChanges" />
-                        <markdown-preview-async v-else :source="sourcecode" :source-url="sourceUrl" />
-                    </keep-alive>
-                    <div v-if="existsFileStructure && fileStructureSidebar" class="d-none d-md-flex structure-sidebar">
-                        <v-treeview
-                            activatable
-                            dense
-                            :active="structureActive"
-                            :open="structureOpen"
-                            :item-key="treeviewItemKeyProp"
-                            :items="configFileStructure"
-                            class="w-100"
-                            @update:active="activeChanges">
-                            <template #label="{ item }">
-                                <div
-                                    class="cursor-pointer _structure-sidebar-item"
-                                    :class="
-                                        item.type == 'item' ? '_structure-sidebar-key' : '_structure-sidebar-section'
-                                    "
-                                    @click="activeChangesItemClick">
-                                    {{ item.name }}
-                                </div>
-                            </template>
-                            <template v-if="restartServiceName === 'klipper'" #append="{ item }">
-                                <v-btn
-                                    v-if="item.type == 'section'"
-                                    icon
-                                    small
-                                    plain
-                                    color="grey darken-2"
-                                    :href="klipperConfigReference + '#' + item.name.split(' ')[0]"
-                                    target="_blank">
-                                    <v-icon small class="mr-1">{{ mdiHelpCircle }}</v-icon>
-                                </v-btn>
-                            </template>
-                        </v-treeview>
-                    </div>
-                </v-card-text>
-            </panel>
-        </v-dialog>
-        <v-snackbar v-model="loaderBool" :timeout="-1" fixed right bottom>
-            <div>
-                {{ snackbarHeadline }}
-                <br />
-                <strong>{{ filename }}</strong>
+            @keydown.ctrl.s.exact.prevent="save(null)"
+            @keydown.meta.s.exact.prevent="save(null)">
+            <header class="ted__bar editor-dialog">
+                <ss-icon :icon="editorIcon" :size="18" class="ted__icon" />
+                <h2 class="ted__title" :title="title">
+                    <span class="ted__path">{{ titlePath }}</span>
+                    <span v-if="!isWriteable" class="ted__ro">{{ $t('Editor.FileReadOnly') }}</span>
+                    <span v-else-if="changed" class="ted__dirty" :aria-label="$t('Editor.UnsavedChanges')">●</span>
+                </h2>
+                <span class="ted__spacer" />
+                <ss-button
+                    v-if="!markdownPreview"
+                    variant="ghost"
+                    size="sm"
+                    :icon="icons.Usb"
+                    class="ted__md-up"
+                    @click="dialogDevices = true">
+                    {{ $t('Editor.DeviceDialog') }}
+                </ss-button>
+                <ss-button
+                    v-if="isMarkdown && isWriteable"
+                    variant="ghost"
+                    size="sm"
+                    :icon="markdownToggleIcon"
+                    @click="markdownEditing = !markdownEditing">
+                    {{ markdownToggleLabel }}
+                </ss-button>
+                <ss-button
+                    v-if="restartServiceName === 'klipper'"
+                    variant="ghost"
+                    size="sm"
+                    :icon="icons.BookOpen"
+                    :href="klipperConfigReference"
+                    target="_blank"
+                    class="ted__md-up">
+                    {{ $t('Editor.ConfigReference') }}
+                </ss-button>
+                <ss-button
+                    v-if="existsFileStructure"
+                    variant="ghost"
+                    size="sm"
+                    :icon="icons.ListTree"
+                    :active="fileStructureSidebar"
+                    class="ted__md-up"
+                    @click="toggleFileStructure">
+                    {{ $t('Editor.FileStructure') }}
+                </ss-button>
+                <ss-button
+                    v-if="restartServiceNameExists"
+                    size="sm"
+                    :icon="icons.RotateCw"
+                    class="ted__sm-up"
+                    @click="save(restartServiceName)">
+                    {{ $t('Editor.SaveRestart') }}
+                </ss-button>
+                <ss-button
+                    v-if="isWriteable && !markdownPreview"
+                    variant="primary"
+                    size="sm"
+                    :icon="icons.Save"
+                    @click="save(null)">
+                    {{ $t('Buttons.Save') }}
+                </ss-button>
+                <ss-button variant="ghost" icon-only :icon="icons.X" :label="$t('Buttons.Close')" @click="close" />
+            </header>
+            <div class="ted__body">
+                <keep-alive>
+                    <codemirror-async
+                        v-if="!markdownPreview"
+                        ref="editor"
+                        v-model="sourcecode"
+                        :name="filename"
+                        :file-extension="fileExtension"
+                        class="codemirror ted__code"
+                        @ready="restorePosition"
+                        @lineChange="lineChanges" />
+                    <markdown-preview-async v-else :source="sourcecode" :source-url="sourceUrl" class="ted__md" />
+                </keep-alive>
+                <nav
+                    v-if="existsFileStructure && fileStructureSidebar"
+                    class="ted__tree"
+                    :aria-label="$t('Editor.FileStructure')">
+                    <ul class="ted__sections">
+                        <li v-for="section in configFileStructure" :key="section.line">
+                            <div class="ted__node" :data-active="structureActive.includes(section.line) ? '' : null">
+                                <button
+                                    type="button"
+                                    class="ted__twisty"
+                                    :aria-expanded="String(structureOpen.includes(section.line))"
+                                    :aria-label="section.name"
+                                    :disabled="!section.children || !section.children.length"
+                                    @click="toggleOpen(section.line)">
+                                    <ss-icon
+                                        v-if="section.children && section.children.length"
+                                        :icon="icons.ChevronRight"
+                                        :size="13"
+                                        :data-open="structureOpen.includes(section.line) ? '' : null" />
+                                </button>
+                                <button
+                                    type="button"
+                                    class="ted__label ted__label--section"
+                                    @click="goto(section.line)">
+                                    {{ section.name }}
+                                </button>
+                                <a
+                                    v-if="restartServiceName === 'klipper'"
+                                    class="ted__doc"
+                                    :href="klipperConfigReference + '#' + section.name.split(' ')[0]"
+                                    target="_blank"
+                                    rel="noopener"
+                                    :aria-label="$t('Editor.ConfigReference') + ': ' + section.name">
+                                    <ss-icon :icon="icons.CircleHelp" :size="13" />
+                                </a>
+                            </div>
+                            <ul v-if="structureOpen.includes(section.line)" class="ted__items">
+                                <li
+                                    v-for="item in section.children"
+                                    :key="item.line"
+                                    class="ted__node ted__node--item"
+                                    :data-active="structureActive.includes(item.line) ? '' : null">
+                                    <button type="button" class="ted__label ted__label--key" @click="goto(item.line)">
+                                        {{ item.name }}
+                                    </button>
+                                </li>
+                            </ul>
+                        </li>
+                    </ul>
+                </nav>
             </div>
-            <template v-if="loaderProgress.total > 0">
-                <span class="mr-1">
-                    ({{ formatFilesize(loaderProgress.loaded) }}/{{ formatFilesize(loaderProgress.total) }})
-                </span>
-                {{ Math.round((100 * loaderProgress.loaded) / loaderProgress.total) }} % @ {{ loaderProgress.speed }}/s
-                <br />
-                <v-progress-linear
-                    class="mt-2"
-                    :value="(100 * loaderProgress.loaded) / loaderProgress.total"></v-progress-linear>
-            </template>
-            <template v-else>
-                <v-progress-linear class="mt-2" indeterminate></v-progress-linear>
-            </template>
-            <template #action="{ attrs }">
-                <v-btn color="red" text v-bind="attrs" style="min-width: auto" tile @click="cancelDownload">
-                    <v-icon class="0">{{ mdiClose }}</v-icon>
-                </v-btn>
-            </template>
-        </v-snackbar>
-        <v-dialog v-model="dialogConfirmChange" persistent :width="600">
-            <panel
-                card-class="editor-confirm-change-dialog"
-                :icon="mdiHelpCircle"
-                :title="$t('Editor.UnsavedChanges')"
-                :margin-bottom="false">
-                <template #buttons>
-                    <v-btn icon tile @click="dialogConfirmChange = false">
-                        <v-icon>{{ mdiCloseThick }}</v-icon>
-                    </v-btn>
+        </div>
+
+        <transition name="ted-toast">
+            <div v-if="loaderBool" class="ted__toast" role="status" aria-live="polite">
+                <div class="ted__toast-head">
+                    <span class="ted__toast-title">
+                        {{ snackbarHeadline }}
+                        <strong>{{ filename }}</strong>
+                    </span>
+                    <ss-button
+                        variant="ghost"
+                        size="sm"
+                        icon-only
+                        :icon="icons.X"
+                        :label="$t('Buttons.Cancel')"
+                        class="ted__toast-cancel"
+                        @click="cancelDownload" />
+                </div>
+                <template v-if="loaderProgress.total > 0">
+                    <ss-meter :value="loaderProgress.loaded / loaderProgress.total" :label="snackbarHeadline" />
+                    <span class="ted__toast-meta">
+                        ({{ formatFilesize(loaderProgress.loaded) }}/{{ formatFilesize(loaderProgress.total) }})
+                        {{ Math.round((100 * loaderProgress.loaded) / loaderProgress.total) }} % @
+                        {{ loaderProgress.speed }}/s
+                    </span>
                 </template>
-                <v-card-text class="pt-3">
-                    <v-row>
-                        <v-col>
-                            <p class="body-1 mb-2">{{ $t('Editor.UnsavedChangesMessage', { filename: filename }) }}</p>
-                            <p class="body-2">{{ $t('Editor.UnsavedChangesSubMessage') }}</p>
-                        </v-col>
-                    </v-row>
-                </v-card-text>
-                <v-card-actions>
-                    <v-spacer />
-                    <v-btn text @click="discardChanges">
-                        {{ $t('Editor.DontSave') }}
-                    </v-btn>
-                    <v-btn text color="primary" @click="save">
-                        {{ $t('Editor.SaveClose') }}
-                    </v-btn>
-                    <template v-if="restartServiceNameExists">
-                        <v-btn text color="primary" @click="save(restartServiceName)">
-                            {{ $t('Editor.SaveRestart') }}
-                        </v-btn>
-                    </template>
-                </v-card-actions>
-            </panel>
-        </v-dialog>
+                <div v-else class="ted__bar-indet" role="progressbar" :aria-label="snackbarHeadline" />
+            </div>
+        </transition>
+
+        <ss-dialog
+            v-model="dialogConfirmChange"
+            :title="$t('Editor.UnsavedChanges')"
+            :width="560"
+            persistent
+            card-class="editor-confirm-change-dialog">
+            <template #icon><ss-icon :icon="icons.CircleHelp" :size="18" class="ted__icon" /></template>
+            <p class="ted__confirm">{{ $t('Editor.UnsavedChangesMessage', { filename: filename }) }}</p>
+            <p class="ted__confirm-sub">{{ $t('Editor.UnsavedChangesSubMessage') }}</p>
+            <template #actions>
+                <ss-button variant="ghost" @click="discardChanges">{{ $t('Editor.DontSave') }}</ss-button>
+                <ss-button :variant="restartServiceNameExists ? 'default' : 'primary'" @click="save(null)">
+                    {{ $t('Editor.SaveClose') }}
+                </ss-button>
+                <ss-button v-if="restartServiceNameExists" variant="primary" @click="save(restartServiceName)">
+                    {{ $t('Editor.SaveRestart') }}
+                </ss-button>
+            </template>
+        </ss-dialog>
         <devices-dialog v-model="dialogDevices" />
     </div>
 </template>
 
 <script lang="ts">
+/**
+ * The file editor (Mainsail TheEditor): full screen over the app, CodeMirror
+ * (or the Markdown preview), the config file structure sidebar, devices
+ * dialog, config reference, save (Ctrl/⌘+S), save & restart the matching
+ * service (Ctrl/⌘+Shift+S), close with the unsaved changes prompt, Escape to
+ * close when enabled, download/upload progress with cancel, and the
+ * remembered cursor position for config files.
+ */
 import { Component, Mixins, Ref, Watch } from 'vue-property-decorator'
+import { BookOpen, ChevronRight, CircleHelp, FilePen, FileText, ListTree, RotateCw, Save, Usb, X } from 'lucide'
+import type { EditorView } from '@codemirror/view'
 import BaseMixin from '@/components/mixins/base'
 import { capitalize, escapePath, formatFilesize, windowBeforeUnloadFunction } from '@/plugins/helpers'
-import Panel from '@/components/ui/Panel.vue'
 import CodemirrorAsync from '@/components/inputs/CodemirrorAsync'
 import type Codemirror from '@/components/inputs/Codemirror.vue'
-import {
-    mdiClose,
-    mdiCloseThick,
-    mdiContentSave,
-    mdiFileDocumentOutline,
-    mdiFileDocumentEditOutline,
-    mdiHelp,
-    mdiHelpCircle,
-    mdiRestart,
-    mdiUsb,
-    mdiFormatListCheckbox,
-} from '@mdi/js'
 import DevicesDialog from '@/components/dialogs/DevicesDialog.vue'
 import { ConfigFileSection } from '@/store/files/types'
-import type { EditorView } from '@codemirror/view'
 import { EditorPositionMemory } from '@/plugins/codemirror/EditorPositionMemory'
+import SsButton from '@/components/ss/SsButton.vue'
+import SsDialog from '@/components/ss/SsDialog.vue'
+import SsIcon, { SsIconSource } from '@/components/ss/SsIcon.vue'
+import SsMeter from '@/components/ss/SsMeter.vue'
 
 const editorPositions = new EditorPositionMemory()
 
 @Component({
     components: {
-        DevicesDialog,
-        Panel,
         CodemirrorAsync,
+        DevicesDialog,
         MarkdownPreviewAsync: () => import('@/components/inputs/MarkdownPreview.vue'),
+        SsButton,
+        SsDialog,
+        SsIcon,
+        SsMeter,
     },
 })
 export default class TheEditor extends Mixins(BaseMixin) {
+    @Ref() readonly editor!: typeof Codemirror
+
+    icons = { BookOpen, ChevronRight, CircleHelp, ListTree, RotateCw, Save, Usb, X }
+
     dialogConfirmChange = false
     dialogDevices = false
     markdownEditing = false
-    treeviewItemKeyProp = 'line' as const
     structureActive: number[] = []
     structureOpen: number[] = []
-    structureActiveChangedBySidebar: boolean = false
-
     formatFilesize = formatFilesize
 
-    /**
-     * Icons
-     */
-    mdiCloseThick = mdiCloseThick
-    mdiHelp = mdiHelp
-    mdiContentSave = mdiContentSave
-    mdiRestart = mdiRestart
-    mdiClose = mdiClose
-    mdiHelpCircle = mdiHelpCircle
-    mdiFileDocumentEditOutline = mdiFileDocumentEditOutline
-    mdiFileDocumentOutline = mdiFileDocumentOutline
-    mdiUsb = mdiUsb
-    mdiFormatListCheckbox = mdiFormatListCheckbox
-
-    @Ref() readonly editor!: typeof Codemirror
-
-    get changed() {
+    get changed(): boolean {
         return this.$store.state.editor.changed ?? false
     }
 
-    get changedOutput() {
-        return this.changed ? '*' : ''
-    }
-
-    get show() {
+    get show(): boolean {
         return this.$store.state.editor.bool ?? false
     }
 
@@ -253,41 +260,39 @@ export default class TheEditor extends Mixins(BaseMixin) {
 
     get filenameWithoutExtension(): string {
         if (this.filename.lastIndexOf('.')) return this.filename.slice(0, this.filename.lastIndexOf('.'))
-
         return this.filename
     }
 
-    get fileExtension() {
+    get fileExtension(): string {
         if (this.filename.lastIndexOf('.')) return this.filename.slice(this.filename.lastIndexOf('.') + 1).toLowerCase()
-
         return ''
     }
 
-    get fileroot() {
+    get fileroot(): string {
         return this.$store.state.editor.fileroot ?? 'gcodes'
     }
 
-    get isMarkdown() {
+    get isMarkdown(): boolean {
         return this.fileExtension === 'md'
     }
 
-    get markdownPreview() {
+    get markdownPreview(): boolean {
         return this.isMarkdown && (!this.markdownEditing || !this.isWriteable)
     }
 
-    get editorIcon(): string {
-        return this.isWriteable && !this.markdownPreview ? this.mdiFileDocumentEditOutline : this.mdiFileDocumentOutline
+    get editorIcon(): SsIconSource {
+        return this.isWriteable && !this.markdownPreview ? FilePen : FileText
     }
 
-    get markdownToggleIcon(): string {
-        return this.markdownPreview ? this.mdiFileDocumentEditOutline : this.mdiFileDocumentOutline
+    get markdownToggleIcon(): SsIconSource {
+        return this.markdownPreview ? FilePen : FileText
     }
 
-    get markdownToggleLabel() {
-        return this.markdownPreview ? this.$t('Editor.Edit') : this.$t('Editor.Preview')
+    get markdownToggleLabel(): string {
+        return (this.markdownPreview ? this.$t('Editor.Edit') : this.$t('Editor.Preview')).toString()
     }
 
-    get sourceUrl() {
+    get sourceUrl(): string {
         const path = [this.fileroot, this.filepath, this.filename].filter(Boolean).join('/')
         return `${this.$store.getters['socket/getUrl']}/server/files/${escapePath(path)}`
     }
@@ -296,19 +301,19 @@ export default class TheEditor extends Mixins(BaseMixin) {
         return this.$store.state.editor.permissions ?? 'r'
     }
 
-    get isWriteable() {
+    get isWriteable(): boolean {
         return this.permissions.includes('w')
     }
 
-    get sourcecode() {
+    get sourcecode(): string {
         return this.$store.state.editor.sourcecode ?? ''
     }
 
-    set sourcecode(newVal) {
+    set sourcecode(newVal: string) {
         this.$store.dispatch('editor/updateSourcecode', newVal)
     }
 
-    get loaderBool() {
+    get loaderBool(): boolean {
         return this.$store.state.editor.loaderBool ?? false
     }
 
@@ -316,77 +321,67 @@ export default class TheEditor extends Mixins(BaseMixin) {
         return this.$store.state.editor.loaderProgress ?? {}
     }
 
-    get snackbarHeadline() {
-        let directionUppercase = this.$t('Editor.Downloading')
+    get snackbarHeadline(): string {
+        let directionUppercase = this.$t('Editor.Downloading').toString()
         if (this.loaderProgress.direction) directionUppercase = capitalize(this.loaderProgress.direction)
-
-        return this.$t(`Editor.${directionUppercase}`)
+        return this.$t(`Editor.${directionUppercase}`).toString()
     }
 
-    get availableServices() {
+    get availableServices(): string[] {
         return this.$store.state.server.system_info?.available_services ?? []
     }
 
-    get restartAllowedOrPossible() {
+    get restartAllowedOrPossible(): boolean | null {
         if (!this.isWriteable) return null
         if (['printing', 'paused'].includes(this.printer_state)) return null
-
         return true
     }
 
-    get restartServiceName() {
-        // check for generic services <service>.conf (like moonraker.conf, crowsnest.conf, sonar.conf)
+    get restartServiceName(): string | null {
+        // generic services <service>.conf (moonraker.conf, crowsnest.conf, sonar.conf)
         if (this.availableServices.includes(this.filenameWithoutExtension) && this.fileExtension === 'conf')
             return this.filenameWithoutExtension
-
-        // old webcam service DEPRECATED
+        // old webcam service (deprecated)
         if (this.filename.startsWith('webcam') && ['conf', 'txt'].includes(this.fileExtension)) return 'webcamd'
-
-        // check for mooncord config files
+        // mooncord config files
         if (this.filename.startsWith('mooncord') && this.fileExtension === 'json') return 'mooncord'
-
-        // fallback for moonraker with multi instances
+        // moonraker with multiple instances
         if (this.filename === 'moonraker.conf') return 'moonraker'
-
-        // all .cfg files will be klipper config files
+        // every .cfg is a klipper config file
         if (this.fileExtension === 'cfg') return 'klipper'
-
         return null
     }
 
-    get restartServiceNameExists() {
+    get restartServiceNameExists(): boolean {
         if (!this.restartAllowedOrPossible) return false
-
-        // hide the button, if there is no service found
         if (this.restartServiceName === null) return false
-
-        // klipper and moonraker uses specific api calls instead of generic service restart
+        // klipper and moonraker use their own API calls instead of a service restart
         if (['klipper', 'moonraker'].includes(this.restartServiceName)) return true
-
         return this.availableServices.includes(this.restartServiceName)
     }
 
-    get confirmUnsavedChanges() {
+    get confirmUnsavedChanges(): boolean {
         return this.$store.state.gui.editor.confirmUnsavedChanges ?? false
     }
 
-    get escToClose() {
+    get escToClose(): boolean {
         return this.$store.state.gui.editor.escToClose ?? false
     }
 
-    get title() {
-        const title = this.filepath ? `${this.filepath}/${this.filename}` : this.filename
-
-        if (!this.isWriteable) return `${title} (${this.$t('Editor.FileReadOnly')})`
-
-        return `${title} ${this.changedOutput}`
+    get titlePath(): string {
+        return this.filepath ? `${this.filepath}/${this.filename}` : this.filename
     }
 
-    get fileStructureSidebar() {
+    get title(): string {
+        if (!this.isWriteable) return `${this.titlePath} (${this.$t('Editor.FileReadOnly')})`
+        return `${this.titlePath} ${this.changed ? '*' : ''}`
+    }
+
+    get fileStructureSidebar(): boolean {
         return this.$store.state.gui.editor.fileStructureSidebar
     }
 
-    set fileStructureSidebar(newVal) {
+    set fileStructureSidebar(newVal: boolean) {
         this.$store.dispatch('gui/saveSetting', { name: 'editor.fileStructureSidebar', value: newVal })
     }
 
@@ -398,234 +393,371 @@ export default class TheEditor extends Mixins(BaseMixin) {
         const structure: ConfigFileSection[] = []
 
         for (let i = 0; i < lines.length; i++) {
-            const line = lines[i]
-            const matches = [...line.matchAll(regex)]
-
-            // break if no matches were found
+            const matches = [...lines[i].matchAll(regex)]
             if (matches.length === 0) continue
 
-            const match = matches[0]
-            if (match['groups']['section']) {
-                structure.push({
-                    name: match['groups']['section'],
-                    type: 'section',
-                    line: i + 1,
-                    children: [],
-                })
-
+            const groups = matches[0].groups ?? {}
+            if (groups.section) {
+                structure.push({ name: groups.section, type: 'section', line: i + 1, children: [] })
                 continue
             }
 
-            if (structure.length && match['groups']['name']) {
-                structure[structure.length - 1]['children'].push({
-                    name: match['groups']['name'],
-                    type: 'item',
-                    line: i + 1,
-                })
+            if (structure.length && groups.name) {
+                structure[structure.length - 1].children?.push({ name: groups.name, type: 'item', line: i + 1 })
             }
         }
 
         return structure
     }
 
-    get existsFileStructure() {
+    get existsFileStructure(): boolean {
         return this.configFileStructure.length > 0
     }
 
-    toggleFileStructure() {
+    @Watch('changed')
+    changedChanged(newVal: boolean): void {
+        if (!this.confirmUnsavedChanges) return
+        if (newVal) {
+            window.addEventListener('beforeunload', windowBeforeUnloadFunction)
+            return
+        }
+        window.removeEventListener('beforeunload', windowBeforeUnloadFunction)
+    }
+
+    @Watch('show')
+    showChanged(newVal: boolean): void {
+        this.markdownEditing = false
+        document.documentElement.classList.toggle('ted-open', newVal)
+        if (newVal) this.$nextTick(() => (this.$refs.layer as HTMLElement | undefined)?.focus({ preventScroll: true }))
+    }
+
+    beforeDestroy(): void {
+        document.documentElement.classList.remove('ted-open')
+    }
+
+    toggleFileStructure(): void {
         this.fileStructureSidebar = !this.fileStructureSidebar
     }
 
-    restorePosition(view: EditorView) {
+    restorePosition(view: EditorView): void {
         if (this.fileroot !== 'config') return
-
         const key = JSON.stringify([this.$store.getters['socket/getUrl'], this.fileroot, this.filepath, this.filename])
         editorPositions.restore(view, key)
     }
 
-    cancelDownload() {
+    cancelDownload(): void {
         this.$store.dispatch('editor/cancelLoad')
     }
 
-    escClose() {
+    escClose(): void {
+        // an open dialog above the editor handles Escape itself
+        if (this.dialogConfirmChange || this.dialogDevices) return
         if (this.escToClose) this.close()
     }
 
-    close() {
+    close(): void {
         if (this.confirmUnsavedChanges) this.promptUnsavedChanges()
         else this.$store.dispatch('editor/close')
     }
 
-    discardChanges() {
+    discardChanges(): void {
         this.dialogConfirmChange = false
         this.$store.dispatch('editor/close')
     }
 
-    promptUnsavedChanges() {
+    promptUnsavedChanges(): void {
         if (!this.changed || !this.isWriteable) this.$store.dispatch('editor/close')
         else this.dialogConfirmChange = true
     }
 
-    save(restartServiceName: string | null = null) {
+    save(restartServiceName: string | null = null): void {
         if (!this.isWriteable) return
 
         this.dialogConfirmChange = false
-
         this.$store.dispatch('editor/saveFile', {
             content: this.sourcecode,
             restartServiceName: restartServiceName,
         })
     }
 
-    // Relies on event bubbling to flip the flag before treeview active change is handled
-    activeChangesItemClick() {
-        this.structureActiveChangedBySidebar = true
+    toggleOpen(line: number): void {
+        const i = this.structureOpen.indexOf(line)
+        if (i === -1) this.structureOpen.push(line)
+        else this.structureOpen.splice(i, 1)
     }
 
-    activeChanges(activeItems: Array<ConfigFileSection[typeof this.treeviewItemKeyProp]>) {
-        if (!this.structureActiveChangedBySidebar) {
-            return
-        }
-
-        this.structureActiveChangedBySidebar = false
-
-        if (!activeItems.length) {
-            return
-        }
-
-        this.editor?.gotoLine(activeItems[0])
+    goto(line: number): void {
+        this.structureActive = [line]
+        this.editor?.gotoLine(line)
     }
 
-    lineChanges(line: number) {
-        this.configFileStructure?.map((item) => {
+    /** The cursor moved: highlight its section or key and open its section. */
+    lineChanges(line: number): void {
+        this.configFileStructure?.forEach((item) => {
             if (item.line == line) {
                 this.structureActive = [line]
-            } else {
-                item.children?.map((child) => {
-                    if (child.line == line) {
-                        this.structureActive = [line]
-                        if (!this.structureOpen.includes(item.line)) this.structureOpen.push(item.line)
-                    }
-                })
+                return
             }
+            item.children?.forEach((child) => {
+                if (child.line == line) {
+                    this.structureActive = [line]
+                    if (!this.structureOpen.includes(item.line)) this.structureOpen.push(item.line)
+                }
+            })
         })
-    }
-
-    @Watch('changed')
-    changedChanged(newVal: boolean) {
-        if (!this.confirmUnsavedChanges) return
-
-        if (newVal) {
-            window.addEventListener('beforeunload', windowBeforeUnloadFunction)
-            return
-        }
-
-        window.removeEventListener('beforeunload', windowBeforeUnloadFunction)
-    }
-
-    @Watch('show')
-    showChanged() {
-        this.markdownEditing = false
     }
 }
 </script>
+
 <style scoped>
-::v-deep .ͼ1 .cm-panel.cm-search *:focus:not(.focus-visible) {
+.ted {
+    position: fixed;
+    inset: 0;
+    z-index: 199;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    background: var(--ss-canvas);
+    color: var(--ss-text-strong);
+    font-family: var(--ss-font);
     outline: none;
 }
-
-::v-deep .ͼ1 .cm-panel.cm-search input[type='checkbox'] {
-    width: 2.2em;
-    height: 2.2em;
-    color: dodgerblue;
-    vertical-align: middle;
-    -webkit-appearance: none;
-    border: 10px;
-    outline: 0;
-    flex-grow: 0;
-    border-radius: 4px;
-    background: var(--v-toolbar-base);
-    transition: background 300ms;
-    cursor: pointer;
-    margin-right: 0.5em;
+.ted__bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 52px;
+    padding: calc(6px + env(safe-area-inset-top, 0px)) max(10px, env(safe-area-inset-right, 0px)) 6px
+        max(16px, env(safe-area-inset-left, 0px));
+    border-bottom: 1px solid var(--ss-line-faint);
+    background: var(--ss-surface);
 }
-
-/* Pseudo element for check styling */
-
-::v-deep .ͼ1 .cm-panel.cm-search input[type='checkbox']::before {
-    content: '';
-    color: transparent;
-    display: block;
-    width: inherit;
-    height: inherit;
-    border-radius: inherit;
-    border: 2px;
-    background-color: transparent;
-    background-size: contain;
-    box-shadow: inset 0 0 0 1px #ccd3d8;
-    font-size: 16px;
+.ted__icon {
+    flex: none;
+    color: var(--ss-icon);
 }
-
-/* Checked */
-
-::v-deep .ͼ1 .cm-panel.cm-search input[type='checkbox']:checked {
-    background-color: var(--color-primary);
+.ted__title {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+    margin: 0 0 0 4px;
+    font-size: 13.5px;
+    font-weight: 600;
 }
-
-::v-deep .ͼ1 .cm-panel.cm-search input[type='checkbox']:checked::before {
-    box-shadow: none;
-    background-color: var(--color-primary);
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E %3Cpath d='M15.88 8.29L10 14.17l-1.88-1.88a.996.996 0 1 0-1.41 1.41l2.59 2.59c.39.39 1.02.39 1.41 0L17.3 9.7a.996.996 0 0 0 0-1.41c-.39-.39-1.03-.39-1.42 0z' fill='%23fffff'/%3E %3C/svg%3E");
-}
-
-@media screen and (min-width: 960px) {
-    .codemirror:not(.withSidebar) {
-        width: 100%;
-    }
-    .codemirror.withSidebar {
-        width: calc(100% - 300px);
-    }
-}
-
-.structure-sidebar {
-    position: relative;
-    z-index: 1;
-    width: 300px;
-    overflow-y: auto;
-    max-height: calc(100vh - 48px);
-    border-left: 1px solid #272727;
-    box-shadow: -4px 0 8px rgba(0, 0, 0, 0.35);
-    clip-path: inset(0 0 0 -12px);
-}
-
-html.theme--light .structure-sidebar {
-    border-left-color: rgba(0, 0, 0, 0.12);
-    box-shadow: -4px 0 8px rgba(0, 0, 0, 0.12);
-}
-
-._structure-sidebar-item {
-    text-overflow: ellipsis;
+.ted__path {
     overflow: hidden;
+    font-family: var(--ss-mono);
+    font-weight: 500;
+    text-overflow: ellipsis;
     white-space: nowrap;
 }
-
-._structure-sidebar-section {
+.ted__dirty {
+    color: var(--ss-warning-text);
+    font-size: 10px;
+}
+.ted__ro {
+    padding: 1px 7px;
+    border-radius: var(--ss-r-pill);
+    background: var(--ss-ink-2);
+    color: var(--ss-text);
+    font-size: 11px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+.ted__spacer {
+    flex: 1;
+}
+.ted__body {
+    display: flex;
+    min-height: 0;
+}
+.ted__code,
+.ted__md {
+    flex: 1;
+    min-width: 0;
+    overflow: auto;
+}
+.ted__code :deep(.cm-editor) {
+    height: 100%;
+}
+.ted__tree {
+    flex: none;
+    width: 300px;
+    overflow-y: auto;
+    padding: 8px 6px;
+    border-left: 1px solid var(--ss-line-faint);
+    background: var(--ss-surface);
+}
+.ted__sections,
+.ted__items {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.ted__items {
+    padding-left: 20px;
+}
+.ted__node {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    min-height: 28px;
+    border-radius: var(--ss-r-sm);
+}
+.ted__node[data-active] {
+    background: var(--ss-accent-soft);
+}
+.ted__twisty {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 20px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ss-icon);
+    cursor: pointer;
+}
+.ted__twisty:disabled {
+    cursor: default;
+}
+.ted__twisty :deep(.ss-icon) {
+    transition: transform var(--ss-d-snappy) var(--ss-e-snappy);
+}
+.ted__twisty :deep(.ss-icon[data-open]) {
+    transform: rotate(90deg);
+}
+.ted__label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    padding: 3px 4px;
+    border: 0;
+    background: none;
+    font: 12.5px var(--ss-mono);
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.ted__label--section {
     color: #4ec9b0;
 }
-
-._structure-sidebar-key {
-    color: #569cd6;
+.ted__label--key {
+    color: #7cb7ef;
 }
-
-html.theme--light ._structure-sidebar-section {
-    color: #267f99;
+.ted__label:focus-visible,
+.ted__twisty:focus-visible,
+.ted__doc:focus-visible {
+    outline: 2px solid var(--ss-accent);
+    outline-offset: -2px;
+    border-radius: 4px;
 }
-
-html.theme--light ._structure-sidebar-key {
-    color: #0000ff;
+.ted__doc {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    color: var(--ss-icon-faint);
 }
+.ted__doc:hover {
+    color: var(--ss-text-strong);
+}
+.ted__toast {
+    position: fixed;
+    right: max(16px, env(safe-area-inset-right, 0px));
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    z-index: 290;
+    display: grid;
+    gap: 8px;
+    width: min(360px, calc(100vw - 32px));
+    padding: 12px 12px 12px 14px;
+    border-radius: var(--ss-r-lg);
+    background: var(--ss-raised-2);
+    box-shadow: var(--ss-shadow-float);
+    font: 13px var(--ss-font);
+}
+.ted__toast-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.ted__toast-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.ted__toast-cancel :deep(.ss-icon) {
+    color: var(--ss-danger-text);
+}
+.ted__toast-meta {
+    color: var(--ss-text-faint);
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+}
+.ted__bar-indet {
+    position: relative;
+    height: 3px;
+    overflow: hidden;
+    border-radius: 2px;
+    background: var(--ss-ink-2);
+}
+.ted__bar-indet::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    width: 40%;
+    background: var(--ss-accent);
+    animation: ted-load 1.2s cubic-bezier(0.45, 0, 0.2, 1) infinite;
+}
+@keyframes ted-load {
+    from {
+        transform: translateX(-100%);
+    }
+    to {
+        transform: translateX(250%);
+    }
+}
+.ted-toast-enter-active,
+.ted-toast-leave-active {
+    transition:
+        opacity 0.2s ease,
+        transform var(--ss-d-smooth) var(--ss-e-smooth);
+}
+.ted-toast-enter,
+.ted-toast-leave-to {
+    opacity: 0;
+    transform: translateY(12px);
+}
+.ted__confirm {
+    margin: 0 0 6px;
+    color: var(--ss-text-strong);
+}
+.ted__confirm-sub {
+    margin: 0;
+    color: var(--ss-text);
+    font-size: 12.5px;
+}
+@media (max-width: 959px) {
+    .ted__md-up,
+    .ted__tree {
+        display: none !important;
+    }
+}
+@media (max-width: 599px) {
+    .ted__sm-up {
+        display: none !important;
+    }
+}
+</style>
 
-::v-deep .v-treeview-node__level + .v-treeview-node__level {
-    width: 12px;
+<style>
+/* No page scrolling behind the editor */
+html.ted-open,
+html.ted-open body {
+    overflow: hidden !important;
 }
 </style>

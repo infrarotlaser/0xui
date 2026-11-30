@@ -1,414 +1,353 @@
 <template>
-    <v-dialog v-model="showDialog" persistent :width="400">
-        <panel
-            card-class="select-printer-dialog"
-            :icon="mdiConnection"
-            :title="panelTitle"
-            :margin-bottom="false"
-            toolbar-color="toolbar">
-            <template #buttons>
-                <template v-if="!isConnecting && !connectingFailed">
-                    <template v-if="dialogEditPrinter.bool">
-                        <v-btn icon tile class="minwidth-0" @click="dialogEditPrinter.bool = false">
-                            <v-icon>{{ mdiCloseThick }}</v-icon>
-                        </v-btn>
-                    </template>
-                    <template v-else-if="dialogAddPrinter.bool">
-                        <v-btn
-                            v-if="dialogAddPrinter.bool"
-                            icon
-                            tile
-                            class="minwidth-0"
-                            @click="dialogAddPrinter.bool = false">
-                            <v-icon>{{ mdiCloseThick }}</v-icon>
-                        </v-btn>
-                    </template>
-                    <template v-else-if="printers.length > 0">
-                        <v-btn icon tile class="minwidth-0" color="primary" @click="checkPrinters">
-                            <v-icon>{{ mdiSync }}</v-icon>
-                        </v-btn>
-                    </template>
-                </template>
+    <ss-dialog
+        :value="showDialog"
+        :title="panelTitle"
+        :width="440"
+        persistent
+        hide-close
+        card-class="select-printer-dialog">
+        <template #icon><ss-icon :icon="icons.Printer" :size="18" class="spd2__icon" /></template>
+        <template #header-actions>
+            <template v-if="!isConnecting && !connectingFailed">
+                <ss-button
+                    v-if="dialogEditPrinter.bool || dialogAddPrinter.bool"
+                    variant="ghost"
+                    icon-only
+                    :icon="icons.X"
+                    :label="$t('Buttons.Close')"
+                    @click="closeForm" />
+                <ss-button
+                    v-else-if="printers.length > 0"
+                    variant="ghost"
+                    icon-only
+                    :icon="icons.RefreshCw"
+                    :label="$t('Ss.Dialogs.CheckPrinters')"
+                    @click="checkPrinters" />
             </template>
-            <template v-if="isConnecting || (isConnected && !guiIsReady)">
-                <v-card-text>
-                    <v-progress-linear color="primary" indeterminate />
-                </v-card-text>
-            </template>
-            <template v-else-if="connectingFailed">
-                <v-card-text>
+        </template>
+
+        <!-- connecting / initializing -->
+        <div
+            v-if="isConnecting || (isConnected && !guiIsReady)"
+            class="spd2__bar"
+            role="progressbar"
+            :aria-label="panelTitle" />
+
+        <!-- connection failed -->
+        <div v-else-if="connectingFailed" class="spd2__stack">
+            <p class="spd2__text">
+                {{
+                    $t('SelectPrinterDialog.CannotConnectTo', {
+                        host: parseInt(port) !== 80 ? hostname + ':' + port : hostname,
+                    })
+                }}
+            </p>
+        </div>
+
+        <!-- add / edit form -->
+        <form
+            v-else-if="dialogAddPrinter.bool || dialogEditPrinter.bool"
+            id="select-printer-form"
+            class="spd2__form"
+            @submit.prevent="dialogAddPrinter.bool ? addPrinter() : updatePrinter()">
+            <div class="spd2__row">
+                <ss-text-field
+                    v-model="form.hostname"
+                    :label="$t('SelectPrinterDialog.HostnameIp')"
+                    :error="touched.hostname ? hostnameError : ''"
+                    class="spd2__host"
+                    @blur="touched.hostname = true" />
+                <ss-text-field
+                    v-model="form.port"
+                    inputmode="numeric"
+                    :label="$t('SelectPrinterDialog.Port')"
+                    :error="portError"
+                    class="spd2__port" />
+            </div>
+            <div v-if="showOptionalSettings" class="spd2__row spd2__row--even">
+                <ss-text-field v-model="form.path" :label="$t('SelectPrinterDialog.Path')" :error="pathError" />
+                <ss-text-field v-model="form.name" :label="$t('SelectPrinterDialog.Name')" />
+            </div>
+        </form>
+
+        <!-- printer list -->
+        <div v-else class="spd2__stack">
+            <ul v-if="printers.length" class="spd2__list">
+                <li v-for="(printer, index) in printers" :key="index">
+                    <ss-list-row clickable @click="connect(printer)">
+                        <template #lead>
+                            <ss-spinner v-if="printer.socket.isConnecting" :size="18" />
+                            <ss-icon
+                                v-else
+                                :icon="printer.socket.isConnected ? icons.CircleCheck : icons.CircleX"
+                                :size="18"
+                                :class="printer.socket.isConnected ? 'spd2__ok' : 'spd2__bad'" />
+                        </template>
+                        {{ getPrinterName(printer.id) }}
+                        <template v-if="canAddPrinters" #trail>
+                            <ss-button
+                                variant="ghost"
+                                size="sm"
+                                icon-only
+                                :icon="icons.Pencil"
+                                :label="$t('SelectPrinterDialog.EditPrinter')"
+                                @click.stop.prevent="editPrinter(printer)" />
+                        </template>
+                    </ss-list-row>
+                </li>
+            </ul>
+            <template v-if="instancesDB === 'browser'">
+                <div v-if="showCorsInfo" class="spd2__info">
+                    <p v-if="printers.length === 0">{{ $t('SelectPrinterDialog.Hello') }}</p>
+                    <p>{{ $t('SelectPrinterDialog.RememberToAdd', { cors: currentUrl }) }}</p>
                     <p>
-                        {{
-                            $t('SelectPrinterDialog.CannotConnectTo', {
-                                host: parseInt(port) !== 80 ? hostname + ':' + port : hostname,
-                            })
-                        }}
+                        {{ $t('SelectPrinterDialog.YouCanFindMore') }}
+                        <a href="https://docs.mainsail.xyz/remotemode" target="_blank" rel="noopener">
+                            https://docs.mainsail.xyz/remotemode
+                        </a>
                     </p>
-                    <div class="text-center">
-                        <v-btn text color="white" class="mr-3" @click="switchToChangePrinter">
-                            {{ $t('SelectPrinterDialog.ChangePrinter') }}
-                        </v-btn>
-                        <v-btn text color="primary" @click="reconnect">{{ $t('SelectPrinterDialog.TryAgain') }}</v-btn>
-                    </div>
-                </v-card-text>
+                </div>
             </template>
-            <template v-else-if="dialogAddPrinter.bool">
-                <v-form v-model="addPrinterValid" @submit.prevent="addPrinter">
-                    <v-card-text>
-                        <v-row>
-                            <v-col class="col-8">
-                                <v-text-field
-                                    v-model="dialogAddPrinter.hostname"
-                                    :rules="[
-                                        (v) => !!v || $t('SelectPrinterDialog.HostnameRequired'),
-                                        (v) => !v.startsWith('http:') || $t('SelectPrinterDialog.HostnameInvalid'),
-                                        (v) => !v.startsWith('https:') || $t('SelectPrinterDialog.HostnameInvalid'),
-                                    ]"
-                                    :label="$t('SelectPrinterDialog.HostnameIp')"
-                                    required
-                                    outlined
-                                    hide-details="auto"
-                                    dense />
-                            </v-col>
-                            <v-col class="col-4">
-                                <v-text-field
-                                    v-model="dialogAddPrinter.port"
-                                    :rules="[(v) => !!v || $t('SelectPrinterDialog.PortRequired')]"
-                                    :label="$t('SelectPrinterDialog.Port')"
-                                    hide-details="auto"
-                                    required
-                                    outlined
-                                    dense />
-                            </v-col>
-                        </v-row>
-                        <v-row v-if="showOptionalSettings">
-                            <v-col :cols="6">
-                                <v-text-field
-                                    v-model="dialogAddPrinter.path"
-                                    :rules="[(v) => !v || v.startsWith('/') || 'Path must start with /']"
-                                    :label="$t('SelectPrinterDialog.Path')"
-                                    hide-details="auto"
-                                    outlined
-                                    dense />
-                            </v-col>
-                            <v-col :cols="6">
-                                <v-text-field
-                                    v-model="dialogAddPrinter.name"
-                                    :label="$t('SelectPrinterDialog.Name')"
-                                    outlined
-                                    hide-details="auto"
-                                    dense />
-                            </v-col>
-                        </v-row>
-                    </v-card-text>
-                    <v-card-actions>
-                        <v-checkbox
-                            v-model="showOptionalSettings"
-                            class="ml-2"
-                            :on-icon="mdiShowOptional"
-                            :off-icon="mdiHideOptional"
-                            :true-value="false"
-                            :false-value="true" />
-                        <v-spacer />
-                        <v-btn color="primary" text class="middle" type="submit" :disabled="!addPrinterValid">
-                            {{ $t('SelectPrinterDialog.AddPrinter') }}
-                        </v-btn>
-                    </v-card-actions>
-                </v-form>
+            <p v-else-if="instancesDB === 'json' && printers.length === 0" class="spd2__text">
+                {{ $t('SelectPrinterDialog.AddPrintersToJson') }}
+            </p>
+        </div>
+
+        <template v-if="showActions" #actions>
+            <template v-if="connectingFailed">
+                <ss-button variant="ghost" @click="switchToChangePrinter">
+                    {{ $t('SelectPrinterDialog.ChangePrinter') }}
+                </ss-button>
+                <ss-button variant="primary" :icon="icons.RotateCw" @click="reconnect">
+                    {{ $t('SelectPrinterDialog.TryAgain') }}
+                </ss-button>
             </template>
-            <template v-else-if="dialogEditPrinter.bool">
-                <v-form v-model="editPrinterValid" @submit.prevent="updatePrinter">
-                    <v-card-text>
-                        <v-row>
-                            <v-col class="col-8">
-                                <v-text-field
-                                    v-model="dialogEditPrinter.hostname"
-                                    :rules="[
-                                        (v) => !!v || $t('SelectPrinterDialog.HostnameRequired'),
-                                        (v) => !v.startsWith('http:') || $t('SelectPrinterDialog.HostnameInvalid'),
-                                        (v) => !v.startsWith('https:') || $t('SelectPrinterDialog.HostnameInvalid'),
-                                    ]"
-                                    :label="$t('SelectPrinterDialog.HostnameIp')"
-                                    required
-                                    outlined
-                                    dense
-                                    hide-details="auto" />
-                            </v-col>
-                            <v-col class="col-4">
-                                <v-text-field
-                                    v-model="dialogEditPrinter.port"
-                                    :rules="[(v) => !!v || $t('SelectPrinterDialog.PortRequired')]"
-                                    :label="$t('SelectPrinterDialog.Port')"
-                                    required
-                                    outlined
-                                    dense
-                                    hide-details="auto" />
-                            </v-col>
-                        </v-row>
-                        <v-row v-if="showOptionalSettings">
-                            <v-col :cols="6">
-                                <v-text-field
-                                    v-model="dialogEditPrinter.path"
-                                    :rules="[(v) => !v || v.startsWith('/') || 'Path must start with /']"
-                                    :label="$t('SelectPrinterDialog.Path')"
-                                    hide-details="auto"
-                                    outlined
-                                    dense />
-                            </v-col>
-                            <v-col :cols="6">
-                                <v-text-field
-                                    v-model="dialogEditPrinter.name"
-                                    :label="$t('SelectPrinterDialog.Name')"
-                                    outlined
-                                    hide-details="auto"
-                                    dense />
-                            </v-col>
-                        </v-row>
-                    </v-card-text>
-                    <v-card-actions>
-                        <v-btn color="red" icon tile class="minwidth-0 rounded" @click="delPrinter">
-                            <v-icon small>{{ mdiDelete }}</v-icon>
-                        </v-btn>
-                        <v-checkbox
-                            v-model="showOptionalSettings"
-                            class="ml-2"
-                            :on-icon="mdiShowOptional"
-                            :off-icon="mdiHideOptional"
-                            :true-value="false"
-                            :false-value="true" />
-                        <v-spacer />
-                        <v-btn color="primary" text type="submit" :disabled="!editPrinterValid">
-                            {{ $t('SelectPrinterDialog.UpdatePrinter') }}
-                        </v-btn>
-                    </v-card-actions>
-                </v-form>
+            <template v-else-if="dialogAddPrinter.bool || dialogEditPrinter.bool">
+                <ss-button
+                    v-if="dialogEditPrinter.bool"
+                    variant="danger"
+                    icon-only
+                    :icon="icons.Trash2"
+                    :label="$t('Buttons.Delete')"
+                    @click="delPrinter" />
+                <ss-button
+                    variant="ghost"
+                    :icon="icons.Settings2"
+                    :active="showOptionalSettings"
+                    @click="showOptionalSettings = !showOptionalSettings">
+                    {{ $t('Ss.Dialogs.MoreOptions') }}
+                </ss-button>
+                <span class="spd2__spacer" />
+                <ss-button variant="primary" type="submit" form="select-printer-form" :disabled="!formValid">
+                    {{
+                        dialogAddPrinter.bool
+                            ? $t('SelectPrinterDialog.AddPrinter')
+                            : $t('SelectPrinterDialog.UpdatePrinter')
+                    }}
+                </ss-button>
             </template>
-            <template v-else>
-                <v-card-text class="mt-3">
-                    <v-row v-if="printers.length">
-                        <v-col class="px-6">
-                            <v-row v-for="(printer, index) in printers" :key="index">
-                                <v-col
-                                    class="rounded transition-swing toolbar py-2 px-2 mb-2 overflow-hidden"
-                                    style="cursor: pointer"
-                                    @click="connect(printer)">
-                                    <v-row align="center">
-                                        <v-col class="col-auto pr-0">
-                                            <v-progress-circular
-                                                v-if="printer.socket.isConnecting"
-                                                indeterminate
-                                                color="primary"
-                                                size="24"
-                                                width="2.5" />
-                                            <v-icon
-                                                v-if="!printer.socket.isConnecting"
-                                                :color="printer.socket.isConnected ? 'green' : 'red'">
-                                                {{ printer.socket.isConnected ? mdiCheckboxMarkedCircle : mdiCancel }}
-                                            </v-icon>
-                                        </v-col>
-                                        <v-col>{{ getPrinterName(printer.id) }}</v-col>
-                                        <v-col v-if="canAddPrinters" class="col-auto pa-0">
-                                            <v-btn
-                                                tile
-                                                text
-                                                icon
-                                                large
-                                                class="mr-1"
-                                                @click.stop.prevent="editPrinter(printer)">
-                                                <v-icon small>{{ mdiPencil }}</v-icon>
-                                            </v-btn>
-                                        </v-col>
-                                    </v-row>
-                                </v-col>
-                            </v-row>
-                        </v-col>
-                    </v-row>
-                    <template v-if="instancesDB === 'browser'">
-                        <v-row v-if="showCorsInfo">
-                            <v-col>
-                                <p v-if="printers.length === 0" class="text-center">
-                                    {{ $t('SelectPrinterDialog.Hello') }}
-                                </p>
-                                <p class="text-center">
-                                    {{ $t('SelectPrinterDialog.RememberToAdd', { cors: currentUrl }) }}
-                                </p>
-                                <p class="text-center mb-0">
-                                    {{ $t('SelectPrinterDialog.YouCanFindMore') }}
-                                    <br />
-                                    <a href="https://docs.mainsail.xyz/remotemode" target="_blank">
-                                        https://docs.mainsail.xyz/remotemode
-                                    </a>
-                                    .
-                                </p>
-                            </v-col>
-                        </v-row>
-                        <v-row>
-                            <v-col class="text-center mt-0">
-                                <v-btn text color="primary" @click="createPrinter">
-                                    {{ $t('SelectPrinterDialog.AddPrinter') }}
-                                </v-btn>
-                            </v-col>
-                        </v-row>
-                    </template>
-                    <v-row v-else-if="instancesDB === 'json' && printers.length === 0">
-                        <v-col class="text-center mt-0">
-                            <p class="text-center">
-                                {{ $t('SelectPrinterDialog.AddPrintersToJson') }}
-                            </p>
-                        </v-col>
-                    </v-row>
-                </v-card-text>
-            </template>
-        </panel>
-    </v-dialog>
+            <ss-button
+                v-else-if="instancesDB === 'browser'"
+                variant="primary"
+                :icon="icons.Plus"
+                @click="createPrinter">
+                {{ $t('SelectPrinterDialog.AddPrinter') }}
+            </ss-button>
+        </template>
+    </ss-dialog>
 </template>
 
 <script lang="ts">
+/**
+ * Remote printer selection (Mainsail TheSelectPrinterDialog), shown when the
+ * instances DB is the browser or a JSON file: the saved printers with their
+ * connection state (click to connect, pencil to edit), add / edit / delete
+ * with hostname, port, path and name, the CORS hint, the ?printer=name auto
+ * connect, and the connecting / failed states. Fixes: the CORS hint shows
+ * whenever a saved printer is not connected (upstream's check never
+ * returned true once a printer existed), and the path rule is translated.
+ */
 import { Component, Mixins } from 'vue-property-decorator'
-import BaseMixin from './mixins/base'
+import { CircleCheck, CircleX, Pencil, Plus, Printer, RefreshCw, RotateCw, Settings2, Trash2, X } from 'lucide'
+import BaseMixin from '@/components/mixins/base'
 import { FarmPrinterState } from '@/store/farm/printer/types'
-import Panel from '@/components/ui/Panel.vue'
 import { GuiRemoteprintersStatePrinter } from '@/store/gui/remoteprinters/types'
-import {
-    mdiCancel,
-    mdiCheckboxMarkedCircle,
-    mdiCloseThick,
-    mdiCog,
-    mdiCogOff,
-    mdiConnection,
-    mdiDelete,
-    mdiPencil,
-    mdiSync,
-} from '@mdi/js'
+import SsButton from '@/components/ss/SsButton.vue'
+import SsDialog from '@/components/ss/SsDialog.vue'
+import SsIcon from '@/components/ss/SsIcon.vue'
+import SsListRow from '@/components/ss/SsListRow.vue'
+import SsSpinner from '@/components/ss/SsSpinner.vue'
+import SsTextField from '@/components/ss/SsTextField.vue'
 
-@Component({
-    components: { Panel },
-})
+interface PrinterForm {
+    bool: boolean
+    id?: string
+    hostname: string
+    port: number | string
+    path: string
+    name: string
+}
+
+@Component({ components: { SsButton, SsDialog, SsIcon, SsListRow, SsSpinner, SsTextField } })
 export default class TheSelectPrinterDialog extends Mixins(BaseMixin) {
-    addPrinterValid = false
-    dialogAddPrinter = {
-        bool: false,
-        hostname: '',
-        port: 7125,
-        path: '/',
-        name: '',
+    icons = {
+        CircleCheck,
+        CircleX,
+        Pencil,
+        Plus,
+        Printer,
+        RefreshCw,
+        RotateCw,
+        Settings2,
+        Trash2,
+        X,
     }
-    editPrinterValid = false
-    dialogEditPrinter = {
-        bool: false,
-        id: '',
-        hostname: '',
-        port: 0,
-        path: '/',
-        name: '',
-    }
+
+    dialogAddPrinter: PrinterForm = { bool: false, hostname: '', port: 7125, path: '/', name: '' }
+    dialogEditPrinter: PrinterForm = { bool: false, id: '', hostname: '', port: 0, path: '/', name: '' }
     showOptionalSettings = false
+    touched = { hostname: false }
 
-    /**
-     * Icons
-     */
-    mdiConnection = mdiConnection
-    mdiCloseThick = mdiCloseThick
-    mdiSync = mdiSync
-    mdiDelete = mdiDelete
-    mdiPencil = mdiPencil
-    mdiCheckboxMarkedCircle = mdiCheckboxMarkedCircle
-    mdiCancel = mdiCancel
-    mdiShowOptional = mdiCog
-    mdiHideOptional = mdiCogOff
-
-    get printers() {
+    get printers(): GuiRemoteprintersStatePrinter[] {
         return this.$store.getters['gui/remoteprinters/getRemoteprinters'] ?? []
     }
 
-    get canAddPrinters() {
+    get canAddPrinters(): boolean {
         return this.instancesDB !== 'json'
     }
 
-    get protocol() {
+    get protocol(): string {
         return this.$store.state.socket.protocol
     }
 
-    get defaultMoonrakerPort() {
+    get defaultMoonrakerPort(): number {
         return this.protocol === 'wss' ? 7130 : 7125
     }
 
-    get hostname() {
+    get hostname(): string {
         return this.$store.state.socket.hostname
     }
 
-    get port() {
+    get port(): string {
         return this.$store.state.socket.port
     }
 
-    get path() {
+    get path(): string {
         return this.$store.state.socket.path
     }
 
-    get name() {
-        return this.$store.state.printer
-    }
-
-    get formatHostname() {
+    get formatHostname(): string {
         return this.hostname + (this.port !== '' ? ':' + this.port : '') + (this.path !== '' ? this.path : '')
     }
 
-    get isConnected() {
+    get isConnected(): boolean {
         return this.$store.state.socket.isConnected
     }
 
-    get isConnecting() {
+    get isConnecting(): boolean {
         return this.$store.state.socket.isConnecting
     }
 
-    get connectingFailed() {
+    get connectingFailed(): boolean {
         return this.$store.state.socket.connectingFailed
     }
 
-    get showDialog() {
+    get showDialog(): boolean {
         return !this.isConnected || (this.isConnected && !this.guiIsReady)
     }
 
-    get currentUrl() {
+    get showActions(): boolean {
+        if (this.isConnecting || (this.isConnected && !this.guiIsReady)) return false
+        if (this.connectingFailed || this.dialogAddPrinter.bool || this.dialogEditPrinter.bool) return true
+        return this.instancesDB === 'browser'
+    }
+
+    get currentUrl(): string {
         let output = document.location.protocol + '//' + window.location.hostname
         if (parseInt(window.location.port) !== 80 && window.location.port !== '') output += ':' + window.location.port
-
         return output
     }
 
-    get showCorsInfo() {
-        if (this.printers.length) {
-            this.printers.forEach((printer: GuiRemoteprintersStatePrinter) => {
-                if (printer && !printer.socket?.isConnected) return true
-            })
-
-            return false
-        }
-
-        return true
+    /** No printers yet, or any saved printer is not connected. */
+    get showCorsInfo(): boolean {
+        if (!this.printers.length) return true
+        return this.printers.some((printer) => printer && !printer.socket?.isConnected)
     }
 
-    get panelTitle() {
-        if (this.dialogAddPrinter.bool) return this.$t('SelectPrinterDialog.AddPrinter')
-        else if (this.dialogEditPrinter.bool) return this.$t('SelectPrinterDialog.EditPrinter')
-        else if (this.isConnecting) return this.$t('SelectPrinterDialog.Connecting', { host: this.formatHostname })
-        else if (this.isConnected && !this.guiIsReady) return this.$t('ConnectionDialog.Initializing')
-        else if (this.connectingFailed)
-            return this.$t('SelectPrinterDialog.ConnectionFailed', { host: this.formatHostname })
-        else return this.$t('SelectPrinterDialog.SelectPrinter')
+    get panelTitle(): string {
+        if (this.dialogAddPrinter.bool) return this.$t('SelectPrinterDialog.AddPrinter').toString()
+        if (this.dialogEditPrinter.bool) return this.$t('SelectPrinterDialog.EditPrinter').toString()
+        if (this.isConnecting)
+            return this.$t('SelectPrinterDialog.Connecting', { host: this.formatHostname }).toString()
+        if (this.isConnected && !this.guiIsReady) return this.$t('ConnectionDialog.Initializing').toString()
+        if (this.connectingFailed)
+            return this.$t('SelectPrinterDialog.ConnectionFailed', { host: this.formatHostname }).toString()
+        return this.$t('SelectPrinterDialog.SelectPrinter').toString()
     }
 
-    getPrinterName(namespace: string) {
+    /** The form being edited (add or edit). */
+    get form(): PrinterForm {
+        return this.dialogAddPrinter.bool ? this.dialogAddPrinter : this.dialogEditPrinter
+    }
+
+    get hostnameError(): string {
+        const v = String(this.form.hostname ?? '')
+        if (!v) return this.$t('SelectPrinterDialog.HostnameRequired').toString()
+        if (v.startsWith('http:') || v.startsWith('https:'))
+            return this.$t('SelectPrinterDialog.HostnameInvalid').toString()
+        return ''
+    }
+
+    get portError(): string {
+        return String(this.form.port ?? '') ? '' : this.$t('SelectPrinterDialog.PortRequired').toString()
+    }
+
+    get pathError(): string {
+        const v = String(this.form.path ?? '')
+        return !v || v.startsWith('/') ? '' : this.$t('Ss.Dialogs.PathMustStartWithSlash').toString()
+    }
+
+    get formValid(): boolean {
+        return !this.hostnameError && !this.portError && !this.pathError
+    }
+
+    mounted(): void {
+        this.$store.dispatch('gui/remoteprinters/initFromLocalstorage').then(() => {
+            if (!('printer' in this.$route.query)) return
+
+            const name = this.$route.query.printer.toString().toLowerCase()
+            const matching = this.printers.filter((printer) => printer.name?.toLowerCase() === name)
+            if (matching.length == 0) {
+                window.console.error(`No printer with given name '${name}' found. Showing selection dialog instead.`)
+                return
+            }
+            if (matching.length > 1) {
+                window.console.error(`Multiple printers with name '${name}' found. Showing selection dialog instead.`)
+                return
+            }
+
+            this.connect(matching[0] as unknown as FarmPrinterState)
+        })
+    }
+
+    getPrinterName(namespace: string): string {
         return this.$store.getters['farm/getPrinterName'](namespace)
     }
 
-    createPrinter() {
+    closeForm(): void {
+        this.dialogAddPrinter.bool = false
+        this.dialogEditPrinter.bool = false
+    }
+
+    createPrinter(): void {
         this.dialogAddPrinter.hostname = ''
         this.dialogAddPrinter.port = this.defaultMoonrakerPort
+        this.touched.hostname = false
         this.dialogAddPrinter.bool = true
     }
 
-    addPrinter() {
+    addPrinter(): void {
+        if (!this.formValid) return
         const values = {
             hostname: this.dialogAddPrinter.hostname,
             port: this.dialogAddPrinter.port,
@@ -423,18 +362,19 @@ export default class TheSelectPrinterDialog extends Mixins(BaseMixin) {
         this.dialogAddPrinter.name = ''
     }
 
-    editPrinter(printer: GuiRemoteprintersStatePrinter) {
+    editPrinter(printer: GuiRemoteprintersStatePrinter): void {
         this.dialogEditPrinter.hostname = printer.hostname
         this.dialogEditPrinter.port = printer.port
         this.dialogEditPrinter.id = printer.id ?? ''
         this.dialogEditPrinter.path = printer.path ?? '/'
         this.dialogEditPrinter.name = printer.name ?? ''
+        this.touched.hostname = true
         this.dialogEditPrinter.bool = true
-
         this.showOptionalSettings = printer.name ? printer.name.length > 0 : false
     }
 
-    updatePrinter() {
+    updatePrinter(): void {
+        if (!this.formValid) return
         const values = {
             hostname: this.dialogEditPrinter.hostname,
             port: this.dialogEditPrinter.port,
@@ -442,25 +382,22 @@ export default class TheSelectPrinterDialog extends Mixins(BaseMixin) {
             id: this.dialogEditPrinter.id,
             name: this.dialogEditPrinter.name,
         }
-        this.$store.dispatch('gui/remoteprinters/update', {
-            id: this.dialogEditPrinter.id,
-            values,
-        })
-
+        this.$store.dispatch('gui/remoteprinters/update', { id: this.dialogEditPrinter.id, values })
         this.dialogEditPrinter.bool = false
     }
 
-    delPrinter() {
+    delPrinter(): void {
         this.$store.dispatch('gui/remoteprinters/delete', this.dialogEditPrinter.id)
         this.dialogEditPrinter.bool = false
     }
 
-    connect(printer: FarmPrinterState) {
+    connect(printer: FarmPrinterState): void {
         this.$store.dispatch('socket/setData', {
             hostname: printer.socket.hostname,
             port: printer.socket.port,
             path: printer.socket.path,
         })
+
         const normPath = printer.socket.path.replaceAll(/(^\/*)|(\/*$)/g, '')
         const url =
             this.protocol +
@@ -474,46 +411,112 @@ export default class TheSelectPrinterDialog extends Mixins(BaseMixin) {
         this.$socket.reconnect()
     }
 
-    reconnect() {
+    reconnect(): void {
         this.$socket.reconnect()
     }
 
-    switchToChangePrinter() {
+    switchToChangePrinter(): void {
         this.$socket.close()
         this.$store.dispatch('socket/setData', { connectingFailed: false })
     }
 
-    checkPrinters() {
-        this.printers.forEach((printer: GuiRemoteprintersStatePrinter) => {
+    checkPrinters(): void {
+        this.printers.forEach((printer) => {
             if (printer && !printer.socket?.isConnected && !printer.socket?.isConnecting) {
                 this.$store.dispatch('farm/' + printer.id + '/connect')
             }
         })
     }
-
-    mounted() {
-        this.$store.dispatch('gui/remoteprinters/initFromLocalstorage').then(() => {
-            if (!('printer' in this.$route.query)) return
-
-            const name = this.$route.query.printer.toString().toLowerCase()
-            const matching = this.printers.filter(
-                (printer: GuiRemoteprintersStatePrinter) => printer.name?.toLowerCase() === name
-            )
-
-            // no printers found with this name
-            if (matching.length == 0) {
-                window.console.error(`No printer with given name '${name}' found. Showing selection dialog instead.`)
-                return
-            }
-
-            // multiple printers found with this name
-            if (matching.length > 1) {
-                window.console.error(`Multiple printers with name '${name}' found. Showing selection dialog instead.`)
-                return
-            }
-
-            this.connect(matching[0])
-        })
-    }
 }
 </script>
+
+<style scoped>
+.spd2__icon {
+    color: var(--ss-icon);
+}
+.spd2__stack {
+    display: grid;
+    gap: 12px;
+}
+.spd2__text {
+    margin: 0;
+    color: var(--ss-text-strong);
+    text-align: center;
+}
+.spd2__form {
+    display: grid;
+    gap: 12px;
+}
+.spd2__row {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 10px;
+}
+.spd2__row--even {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.spd2__list {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.spd2__list :deep(.ss-row) {
+    background: var(--ss-ink-1);
+}
+.spd2__ok {
+    color: var(--ss-success-text);
+}
+.spd2__bad {
+    color: var(--ss-danger-text);
+}
+.spd2__info {
+    display: grid;
+    gap: 8px;
+    color: var(--ss-text);
+    font-size: 12.5px;
+    line-height: 1.5;
+    text-align: center;
+}
+.spd2__info p {
+    margin: 0;
+}
+.spd2__info a {
+    color: var(--ss-accent-text);
+    overflow-wrap: anywhere;
+}
+.spd2__spacer {
+    flex: 1;
+}
+.spd2__bar {
+    position: relative;
+    height: 3px;
+    margin: 6px 0;
+    overflow: hidden;
+    border-radius: 2px;
+    background: var(--ss-ink-2);
+}
+.spd2__bar::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    width: 40%;
+    border-radius: 2px;
+    background: var(--ss-accent);
+    animation: spd2-load 1.2s cubic-bezier(0.45, 0, 0.2, 1) infinite;
+}
+@keyframes spd2-load {
+    from {
+        transform: translateX(-100%);
+    }
+    to {
+        transform: translateX(250%);
+    }
+}
+@media (max-width: 420px) {
+    .spd2__row {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+</style>

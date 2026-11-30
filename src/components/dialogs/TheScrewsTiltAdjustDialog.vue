@@ -1,98 +1,77 @@
 <template>
-    <v-dialog :value="showDialog" width="400" persistent :fullscreen="isMobile">
-        <panel
-            :title="$t('ScrewsTiltAdjust.Headline')"
-            :icon="mdiArrowCollapseDown"
-            card-class="manual_probe-dialog"
-            :margin-bottom="false"
-            style="overflow: hidden"
-            :height="isMobile ? 0 : 548">
-            <template #buttons>
-                <v-btn icon tile @click="clearScrewsTiltAdjust">
-                    <v-icon>{{ mdiCloseThick }}</v-icon>
-                </v-btn>
-            </template>
-            <v-card-text v-if="error">
-                <v-row>
-                    <v-col>
-                        <v-alert border="left" text type="error">{{ $t('ScrewsTiltAdjust.ErrorText') }}</v-alert>
-                    </v-col>
-                </v-row>
-            </v-card-text>
-            <v-card-text v-if="Object.keys(results).length">
-                <template v-for="(result, name, index) of results">
-                    <v-divider v-if="index" :key="`result-divider-${name}`" class="my-1" />
-                    <the-screws-tilt-adjust-dialog-entry
-                        :key="`result-${name}-${name}`"
-                        :name="name.toString()"
-                        :result="result" />
-                </template>
-            </v-card-text>
-            <v-card-actions>
-                <v-spacer />
-                <v-btn text @click="retryScrewsTiltAdjust">
-                    {{ $t('ScrewsTiltAdjust.Retry') }}
-                </v-btn>
-                <v-btn color="primary" text @click="clearScrewsTiltAdjust">
-                    {{ $t('ScrewsTiltAdjust.Accept') }}
-                </v-btn>
-            </v-card-actions>
-        </panel>
-    </v-dialog>
+    <ss-dialog
+        :value="!!showDialog"
+        :title="$t('ScrewsTiltAdjust.Headline').toString()"
+        :width="440"
+        persistent
+        card-class="manual_probe-dialog"
+        @input="!$event && clearScrewsTiltAdjust()">
+        <template #icon><ss-icon :icon="icons.RotateCw" :size="18" class="sta__icon" /></template>
+        <p v-if="error" class="sta__error" role="alert">{{ $t('ScrewsTiltAdjust.ErrorText') }}</p>
+        <ul v-if="Object.keys(results).length" class="sta__list">
+            <the-screws-tilt-adjust-dialog-entry
+                v-for="(result, name) of results"
+                :key="`result-${name}`"
+                :name="name.toString()"
+                :result="result" />
+        </ul>
+        <template #actions>
+            <ss-button variant="ghost" @click="retryScrewsTiltAdjust">{{ $t('ScrewsTiltAdjust.Retry') }}</ss-button>
+            <ss-button variant="primary" @click="clearScrewsTiltAdjust">{{ $t('ScrewsTiltAdjust.Accept') }}</ss-button>
+        </template>
+    </ss-dialog>
 </template>
 
 <script lang="ts">
+/**
+ * SCREWS_TILT_CALCULATE results (Mainsail TheScrewsTiltAdjustDialog): one row
+ * per screw with the turn to make (or "base"), shown unless disabled or the
+ * command ran with MAX_DEVIATION. Retry repeats the last
+ * SCREWS_TILT_CALCULATE command; Accept or closing clears the results.
+ */
 import { Component, Mixins } from 'vue-property-decorator'
+import { RotateCw } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
-import Panel from '@/components/ui/Panel.vue'
-import Responsive from '@/components/ui/Responsive.vue'
-import SettingsRow from '@/components/settings/SettingsRow.vue'
-import { mdiArrowCollapseDown, mdiCloseThick } from '@mdi/js'
 import ControlMixin from '@/components/mixins/control'
 import TheScrewsTiltAdjustDialogEntry from '@/components/dialogs/TheScrewsTiltAdjustDialogEntry.vue'
+import SsButton from '@/components/ss/SsButton.vue'
+import SsDialog from '@/components/ss/SsDialog.vue'
+import SsIcon from '@/components/ss/SsIcon.vue'
 import { ServerStateEvent } from '@/store/server/types'
-@Component({
-    components: { TheScrewsTiltAdjustDialogEntry, Panel, Responsive, SettingsRow },
-})
+
+@Component({ components: { SsButton, SsDialog, SsIcon, TheScrewsTiltAdjustDialogEntry } })
 export default class TheScrewsTiltAdjustDialog extends Mixins(BaseMixin, ControlMixin) {
-    mdiArrowCollapseDown = mdiArrowCollapseDown
-    mdiCloseThick = mdiCloseThick
+    icons = { RotateCw }
 
-    get state() {
-        return this.$store.state.printer.screws_tilt_adjust ?? {}
-    }
-
-    get error() {
+    get error(): boolean {
         return this.$store.state.printer.screws_tilt_adjust?.error ?? false
     }
 
-    get max_deviation() {
+    get max_deviation(): number | null {
         return this.$store.state.printer.screws_tilt_adjust?.max_deviation ?? null
     }
 
-    get results() {
+    get results(): Record<string, unknown> {
         return this.$store.state.printer.screws_tilt_adjust?.results ?? {}
     }
 
-    get showDialog() {
-        // don't display the dialog, if the user disabled it in the UI settings
+    get showDialog(): boolean {
+        // the user disabled it in the UI settings
         if (!this.boolScrewsTiltAdjustDialog) return false
-
-        // don't display the dialog, if the user add the MAX_DEVIATION attribute to the SCREWS_TILT_CALCULATE command
+        // SCREWS_TILT_CALCULATE ran with MAX_DEVIATION
         if (this.max_deviation !== null) return false
-
-        return this.error || Object.keys(this.results).length
+        return this.error || Object.keys(this.results).length > 0
     }
 
-    get boolScrewsTiltAdjustDialog() {
+    get boolScrewsTiltAdjustDialog(): boolean {
         return this.$store.state.gui.uiSettings.boolScrewsTiltAdjustDialog ?? true
     }
 
-    clearScrewsTiltAdjust() {
+    clearScrewsTiltAdjust(): void {
         this.$store.dispatch('printer/clearScrewsTiltAdjust')
     }
 
-    async retryScrewsTiltAdjust() {
+    async retryScrewsTiltAdjust(): Promise<void> {
         const entries = [...(this.$store.state.server.events ?? [])]
         const lastCommand = entries
             .reverse()
@@ -100,10 +79,28 @@ export default class TheScrewsTiltAdjustDialog extends Mixins(BaseMixin, Control
                 (entry: ServerStateEvent) =>
                     entry.type === 'command' && entry.message.startsWith('SCREWS_TILT_CALCULATE')
             )
-
         await this.$store.dispatch('printer/clearScrewsTiltAdjust')
-
         this.doSend(lastCommand?.message ?? 'SCREWS_TILT_CALCULATE')
     }
 }
 </script>
+
+<style scoped>
+.sta__icon {
+    color: var(--ss-icon);
+}
+.sta__error {
+    margin: 0 0 12px;
+    padding: 10px 12px;
+    border-radius: var(--ss-r-md);
+    background: var(--ss-danger-soft);
+    color: var(--ss-danger-text);
+    font-size: 12.5px;
+}
+.sta__list {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+</style>

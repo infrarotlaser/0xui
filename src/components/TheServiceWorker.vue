@@ -1,25 +1,26 @@
 <template>
-    <v-dialog v-model="showDialog" persistent max-width="400" class="mx-0">
-        <panel
-            :title="$t('App.TheServiceWorker.TitleNeedUpdate')"
-            card-class="service-worker-dialog"
-            :margin-bottom="false">
-            <v-card-text>
-                <p>{{ $t('App.TheServiceWorker.DescriptionNeedUpdate') }}</p>
-            </v-card-text>
-            <v-card-actions>
-                <v-spacer />
-                <v-btn text color="primary" @click="update">{{ $t('App.TheServiceWorker.Update') }}</v-btn>
-            </v-card-actions>
-        </panel>
-    </v-dialog>
+    <ss-dialog
+        v-model="showDialog"
+        :title="$t('App.TheServiceWorker.TitleNeedUpdate')"
+        :width="400"
+        persistent
+        hide-close
+        card-class="service-worker-dialog">
+        <p class="sw__text">{{ $t('App.TheServiceWorker.DescriptionNeedUpdate') }}</p>
+        <template #actions>
+            <ss-button variant="primary" @click="update">{{ $t('App.TheServiceWorker.Update') }}</ss-button>
+        </template>
+    </ss-dialog>
 </template>
 <script lang="ts">
 import Component from 'vue-class-component'
 import { Mixins } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
+import SsButton from '@/components/ss/SsButton.vue'
+import SsDialog from '@/components/ss/SsDialog.vue'
 
-@Component
+/** The "new version available" prompt of the PWA service worker (Mainsail TheServiceWorker). */
+@Component({ components: { SsButton, SsDialog } })
 export default class TheServiceWorker extends Mixins(BaseMixin) {
     showDialog = false
     updateSW: ((reloadPage?: boolean | undefined) => Promise<void>) | null = null
@@ -58,3 +59,9 @@ export default class TheServiceWorker extends Mixins(BaseMixin) {
     }
 }
 </script>
+
+<style scoped>
+.sw__text {
+    margin: 0;
+}
+</style>

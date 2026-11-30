@@ -1,176 +1,185 @@
 <template>
-    <v-dialog :value="showDialog" width="400" persistent :fullscreen="isMobile">
-        <panel
-            :title="$t('BedScrews.Headline').toString()"
-            :icon="mdiArrowCollapseDown"
-            card-class="manual_probe-dialog"
-            :margin-bottom="false"
-            style="overflow: hidden"
-            :height="isMobile ? 0 : 548">
-            <template #buttons>
-                <v-btn icon tile @click="sendAbort">
-                    <v-icon>{{ mdiCloseThick }}</v-icon>
-                </v-btn>
-            </template>
-            <v-card-text>
-                <v-row>
-                    <v-col>
-                        <v-text-field
-                            v-model="currentScrewName"
-                            :label="$t('BedScrews.ScrewName')"
-                            outlined
-                            dense
-                            clearable
-                            hide-details></v-text-field>
-                    </v-col>
-                </v-row>
-                <v-row>
-                    <v-col cols="6">
-                        <v-text-field
-                            v-model="currentScrewOutput"
-                            :label="$t('BedScrews.ScrewIndex')"
-                            outlined
-                            dense
-                            clearable
-                            hide-details></v-text-field>
-                    </v-col>
-                    <v-col cols="6">
-                        <v-text-field
-                            v-model="acceptedScrewOutput"
-                            :label="$t('BedScrews.ScrewAccepted')"
-                            outlined
-                            dense
-                            clearable
-                            hide-details></v-text-field>
-                    </v-col>
-                </v-row>
-                <v-row>
-                    <v-col>
-                        <p class="text-center mb-0" v-html="$t('BedScrews.Description')" />
-                    </v-col>
-                </v-row>
-            </v-card-text>
-            <v-card-actions>
-                <v-spacer></v-spacer>
-                <v-btn text :loading="loadingAbort" @click="sendAbort">
-                    {{ $t('BedScrews.Abort') }}
-                </v-btn>
-                <v-btn color="primary" text :loading="loadingAdjusted" @click="sendAdjusted">
-                    {{ $t('BedScrews.Adjusted') }}
-                </v-btn>
-                <v-btn color="primary" text :loading="loadingAccept" @click="sendAccept">
-                    {{ $t('BedScrews.Accept') }}
-                </v-btn>
-            </v-card-actions>
-        </panel>
-    </v-dialog>
+    <ss-dialog
+        :value="showDialog"
+        :title="$t('BedScrews.Headline').toString()"
+        :width="420"
+        persistent
+        card-class="manual_probe-dialog"
+        @input="!$event && sendAbort()">
+        <template #icon><ss-icon :icon="icons.Wrench" :size="18" class="bs__icon" /></template>
+        <div class="bs">
+            <div class="bs__now">
+                <span class="bs__label">{{ $t('BedScrews.ScrewName') }}</span>
+                <span class="bs__name">{{ currentScrewName }}</span>
+            </div>
+            <dl class="bs__facts">
+                <div>
+                    <dt>{{ $t('BedScrews.ScrewIndex') }}</dt>
+                    <dd>{{ currentScrewOutput }}</dd>
+                </div>
+                <div>
+                    <dt>{{ $t('BedScrews.ScrewAccepted') }}</dt>
+                    <dd>{{ acceptedScrewOutput }}</dd>
+                </div>
+            </dl>
+            <!-- eslint-disable-next-line vue/no-v-html -->
+            <p class="bs__desc" v-html="$t('BedScrews.Description')" />
+        </div>
+        <template #actions>
+            <ss-button variant="ghost" :loading="loadingAbort" @click="sendAbort">
+                {{ $t('BedScrews.Abort') }}
+            </ss-button>
+            <ss-button :loading="loadingAdjusted" @click="sendAdjusted">{{ $t('BedScrews.Adjusted') }}</ss-button>
+            <ss-button variant="primary" :loading="loadingAccept" @click="sendAccept">
+                {{ $t('BedScrews.Accept') }}
+            </ss-button>
+        </template>
+    </ss-dialog>
 </template>
 
 <script lang="ts">
+/**
+ * BED_SCREWS_ADJUST helper (Mainsail TheBedScrewsDialog): shown while
+ * bed_screws is active on a homed printer (unless boolBedScrewsDialog is
+ * off). The current screw and progress, then ABORT / ADJUSTED / ACCEPT.
+ * Fixes: each button shows its own spinner (upstream sent the manual probe
+ * loading keys), and screws without a name are counted (and named
+ * "screwN", Klipper's own fallback is its coordinates).
+ */
 import { Component, Mixins } from 'vue-property-decorator'
+import { Wrench } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
-import Panel from '@/components/ui/Panel.vue'
-import Responsive from '@/components/ui/Responsive.vue'
-
-import { mdiArrowCollapseDown, mdiInformation, mdiCloseThick } from '@mdi/js'
 import ControlMixin from '@/components/mixins/control'
-@Component({
-    components: { Panel, Responsive },
-})
+import SsButton from '@/components/ss/SsButton.vue'
+import SsDialog from '@/components/ss/SsDialog.vue'
+import SsIcon from '@/components/ss/SsIcon.vue'
+
+@Component({ components: { SsButton, SsDialog, SsIcon } })
 export default class TheBedScrewsDialog extends Mixins(BaseMixin, ControlMixin) {
-    mdiArrowCollapseDown = mdiArrowCollapseDown
-    mdiInformation = mdiInformation
-    mdiCloseThick = mdiCloseThick
+    icons = { Wrench }
 
-    get showDialog() {
+    get showDialog(): boolean {
         if (!this.boolBedScrewsDialog) return false
-
-        const is_active = this.$store.state.printer.bed_screws?.is_active ?? false
-
-        return is_active && this.homedAxes.includes('xyz')
+        const isActive = this.$store.state.printer.bed_screws?.is_active ?? false
+        return isActive && this.homedAxes.includes('xyz')
     }
 
-    get boolBedScrewsDialog() {
+    get boolBedScrewsDialog(): boolean {
         return this.$store.state.gui.uiSettings.boolBedScrewsDialog ?? true
     }
 
-    get config() {
+    get config(): Record<string, string> {
         return this.$store.state.printer.configfile?.settings?.bed_screws ?? {}
     }
 
-    get bed_screws_state() {
-        return this.$store.state.printer.bed_screws?.state
+    get current_screw(): number {
+        return this.$store.state.printer.bed_screws?.current_screw ?? 0
     }
 
-    get current_screw() {
-        return this.$store.state.printer.bed_screws?.current_screw
+    get accepted_screws(): number {
+        return this.$store.state.printer.bed_screws?.accepted_screws ?? 0
     }
 
-    get accepted_screws() {
-        return this.$store.state.printer.bed_screws?.accepted_screws
-    }
-
-    get loadingAbort() {
+    get loadingAbort(): boolean {
         return this.loadings.includes('bedScrewsAbort')
     }
 
-    get loadingAccept() {
+    get loadingAccept(): boolean {
         return this.loadings.includes('bedScrewsAccept')
     }
 
-    get loadingAdjusted() {
+    get loadingAdjusted(): boolean {
         return this.loadings.includes('bedScrewsAdjusted')
     }
 
-    get screwNames() {
-        const configKeys = Object.keys(this.config)
-        const screwNameKeys = configKeys.filter((name: string) => name.startsWith('screw') && name.endsWith('_name'))
-
-        const output: string[] = []
-        screwNameKeys?.forEach((fullName: string) => {
-            const index = fullName.indexOf('_')
-            const number = parseInt(fullName.slice(5, index))
-
-            output[number - 1] = this.config[`screw${number}_name`] ?? ''
-        })
-
-        return output
+    /** Names in screw order; a screw without screwN_name is called "screwN". */
+    get screwNames(): string[] {
+        const numbers = Object.keys(this.config)
+            .map((key) => /^screw(\d+)$/.exec(key)?.[1])
+            .filter((n): n is string => n !== undefined)
+            .map((n) => parseInt(n, 10))
+            .sort((a, b) => a - b)
+        return numbers.map((n) => this.config[`screw${n}_name`] ?? `screw${n}`)
     }
 
-    get countScrews() {
+    get countScrews(): number {
         return this.screwNames.length
     }
 
-    get currentScrewName() {
+    get currentScrewName(): string {
         return this.screwNames[this.current_screw] ?? 'UNKNOWN'
     }
 
-    get currentScrewOutput() {
-        return this.$t('BedScrews.ScrewOutput', { current: this.current_screw, max: this.countScrews })
+    get currentScrewOutput(): string {
+        return this.$t('BedScrews.ScrewOutput', { current: this.current_screw, max: this.countScrews }).toString()
     }
 
-    get acceptedScrewOutput() {
-        return this.$t('BedScrews.ScrewOutput', { current: this.accepted_screws, max: this.countScrews })
+    get acceptedScrewOutput(): string {
+        return this.$t('BedScrews.ScrewOutput', { current: this.accepted_screws, max: this.countScrews }).toString()
     }
 
-    sendAbort() {
-        const gcode = `ABORT`
+    send(gcode: string, loading: string): void {
         this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode }, { loading: 'manualProbeAbort' })
+        this.$socket.emit('printer.gcode.script', { script: gcode }, { loading })
     }
 
-    sendAccept() {
-        const gcode = `ACCEPT`
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode }, { loading: 'manualProbeAccept' })
+    sendAbort(): void {
+        this.send('ABORT', 'bedScrewsAbort')
     }
 
-    sendAdjusted() {
-        const gcode = `ADJUSTED`
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode }, { loading: 'manualProbeAccept' })
+    sendAccept(): void {
+        this.send('ACCEPT', 'bedScrewsAccept')
+    }
+
+    sendAdjusted(): void {
+        this.send('ADJUSTED', 'bedScrewsAdjusted')
     }
 }
 </script>
 
-<style scoped></style>
+<style scoped>
+.bs {
+    display: grid;
+    gap: 16px;
+}
+.bs__icon {
+    color: var(--ss-icon);
+}
+.bs__now {
+    display: grid;
+    gap: 4px;
+    padding: 14px 16px;
+    border-radius: var(--ss-r-md);
+    background: var(--ss-ink-1);
+}
+.bs__label,
+.bs__facts dt {
+    color: var(--ss-text-faint);
+    font-size: 11.5px;
+}
+.bs__name {
+    color: var(--ss-text-strong);
+    font-size: 20px;
+    font-weight: 600;
+}
+.bs__facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0;
+}
+.bs__facts dd {
+    margin: 2px 0 0;
+    color: var(--ss-text-strong);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+}
+.bs__desc {
+    margin: 0;
+    color: var(--ss-text);
+    font-size: 12.5px;
+    line-height: 1.5;
+    text-align: center;
+}
+</style>

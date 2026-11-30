@@ -30,6 +30,35 @@ import {
     yamlLightHighlightStyle,
 } from '@/plugins/codemirror/highlightStyles'
 
+/** Stageshow surfaces, gutter, selection and mono font over the VS Code dark syntax colors. */
+const stageshowTheme = EditorView.theme(
+    {
+        '&': { backgroundColor: 'var(--ss-canvas)', color: 'var(--ss-text-strong)', height: '100%' },
+        '.cm-scroller': { fontFamily: 'var(--ss-mono)', fontSize: '13px', lineHeight: '1.6' },
+        '.cm-gutters': {
+            backgroundColor: 'var(--ss-canvas)',
+            color: 'var(--ss-text-faint)',
+            borderRight: '1px solid var(--ss-line-faint)',
+        },
+        '.cm-activeLineGutter': { backgroundColor: 'var(--ss-ink-1)', color: 'var(--ss-text)' },
+        '.cm-activeLine': { backgroundColor: 'rgba(255, 255, 255, 0.025)' },
+        '.cm-cursor, .cm-dropCursor': { borderLeftColor: 'var(--ss-accent)' },
+        '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection': {
+            backgroundColor: 'rgba(59, 130, 246, 0.28) !important',
+        },
+        '.cm-panels': { backgroundColor: 'var(--ss-surface)', color: 'var(--ss-text-strong)' },
+        '.cm-panels.cm-panels-bottom': { borderTop: '1px solid var(--ss-line-faint)' },
+        '.cm-searchMatch': { backgroundColor: 'rgba(255, 200, 80, 0.22)', outline: 'none' },
+        '.cm-tooltip': {
+            backgroundColor: 'var(--ss-raised-2)',
+            border: '0',
+            borderRadius: '8px',
+            boxShadow: 'var(--ss-shadow-float)',
+        },
+    },
+    { dark: true }
+)
+
 @Component
 export default class Codemirror extends Mixins(BaseMixin, ThemeMixin) {
     private content = ''
@@ -92,6 +121,7 @@ export default class Codemirror extends Mixins(BaseMixin, ThemeMixin) {
             EditorView.theme({}, { dark: this.themeMode === 'dark' }),
             basicSetup,
             this.vscodeTheme,
+            stageshowTheme,
             indentUnit.of(' '.repeat(this.tabSize)),
             keymap.of([
                 { key: 'Tab', run: insertSmartTab },
