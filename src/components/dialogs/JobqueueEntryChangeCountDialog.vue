@@ -19,7 +19,7 @@
                         size="sm"
                         icon-only
                         :icon="icons.Minus"
-                        :label="$t('Ss.Decrease')"
+                        :label="$t('Ss.Decrease', { label: $t('JobQueue.Count') })"
                         :disabled="count <= 1"
                         @click="setCount(count - 1)" />
                     <ss-button
@@ -27,7 +27,7 @@
                         size="sm"
                         icon-only
                         :icon="icons.Plus"
-                        :label="$t('Ss.Increase')"
+                        :label="$t('Ss.Increase', { label: $t('JobQueue.Count') })"
                         @click="setCount(count + 1)" />
                 </template>
             </ss-text-field>

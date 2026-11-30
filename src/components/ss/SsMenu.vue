@@ -23,7 +23,8 @@
                         v-else
                         :key="`i${i}`"
                         type="button"
-                        role="menuitem"
+                        :role="item.selected === undefined ? 'menuitem' : 'menuitemcheckbox'"
+                        :aria-checked="item.selected === undefined ? null : String(!!item.selected)"
                         class="ss-menu__item"
                         :data-tone="item.tone || null"
                         :disabled="item.disabled"

@@ -69,28 +69,7 @@
             </div>
         </div>
 
-        <ss-dialog v-model="saveOffsetDialog" :title="$t('Panels.ZoffsetPanel.SaveInfoHeadline')" :width="320">
-            {{
-                printerIsPrinting
-                    ? $t('Panels.ZoffsetPanel.SaveInfoDescriptionPrint')
-                    : $t('Panels.ZoffsetPanel.SaveInfoDescription')
-            }}
-            <template #actions>
-                <template v-if="printerIsPrinting">
-                    <ss-button variant="primary" @click="saveOffsetDialog = false">
-                        {{ $t('Panels.ZoffsetPanel.Ok') }}
-                    </ss-button>
-                </template>
-                <template v-else>
-                    <ss-button variant="ghost" @click="saveOffsetDialog = false">
-                        {{ $t('Panels.ZoffsetPanel.Later') }}
-                    </ss-button>
-                    <ss-button variant="primary" :loading="loadings.includes('topbarSaveConfig')" @click="saveConfig">
-                        {{ $t('Ss.Shell.SaveConfig') }}
-                    </ss-button>
-                </template>
-            </template>
-        </ss-dialog>
+        <zoffset-save-dialog v-model="saveOffsetDialog" />
     </div>
 </template>
 
@@ -106,11 +85,11 @@ import { ArrowDown, ArrowUp, Minus, Plus, RotateCcw, Save } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
 import ZoffsetMixin from '@/components/mixins/zoffset'
 import SsButton from '@/components/ss/SsButton.vue'
-import SsDialog from '@/components/ss/SsDialog.vue'
 import SsMenu, { SsMenuItem } from '@/components/ss/SsMenu.vue'
 import SsRoll from '@/components/ss/SsRoll.vue'
+import ZoffsetSaveDialog from '@/components/panels/ToolheadControls/ZoffsetSaveDialog.vue'
 
-@Component({ components: { SsButton, SsDialog, SsMenu, SsRoll } })
+@Component({ components: { SsButton, SsMenu, SsRoll, ZoffsetSaveDialog } })
 export default class StatusPanelTune extends Mixins(BaseMixin, ZoffsetMixin) {
     icons = { ArrowDown, ArrowUp, Minus, Plus }
     SPEED_STEP = 5
@@ -202,11 +181,6 @@ export default class StatusPanelTune extends Mixins(BaseMixin, ZoffsetMixin) {
         const gcode = this.$store.state.gui.control.offsetZSaveOption ?? this.autoSaveZOffsetOption
         this.send(gcode)
         this.saveOffsetDialog = true
-    }
-
-    saveConfig(): void {
-        this.send('SAVE_CONFIG', 'topbarSaveConfig')
-        this.saveOffsetDialog = false
     }
 }
 </script>

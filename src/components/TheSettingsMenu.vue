@@ -68,6 +68,7 @@
 import Component from 'vue-class-component'
 import { Mixins, Prop, Ref, Watch } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
+import { EventBus, OPEN_SETTINGS } from '@/plugins/eventBus'
 import SettingsGeneralTab from '@/components/settings/SettingsGeneralTab.vue'
 import SettingsWebcamsTab from '@/components/settings/SettingsWebcamsTab.vue'
 import SettingsMacrosTab from '@/components/settings/SettingsMacrosTab.vue'
@@ -138,8 +139,17 @@ export default class TheSettingsMenu extends Mixins(BaseMixin) {
     showSettings = false
     activeTab = 'general'
 
-    open(): void {
+    open(tab: string | null = null): void {
+        if (tab) this.activeTab = tab
         this.showSettings = true
+    }
+
+    mounted(): void {
+        EventBus.$on(OPEN_SETTINGS, this.open)
+    }
+
+    beforeDestroy(): void {
+        EventBus.$off(OPEN_SETTINGS, this.open)
     }
 
     get tabTitles() {

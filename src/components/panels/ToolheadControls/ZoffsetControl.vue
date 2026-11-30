@@ -1,249 +1,211 @@
 <template>
-    <responsive
-        :breakpoints="{
-            xsmall: (el) => el.width <= 285,
-            medium: (el) => el.width <= 510,
-        }">
-        <template #default="{ el }">
-            <v-container class="pa-0">
-                <v-row>
-                    <v-col class="v-subheader text--secondary pr-0">
-                        <v-icon small class="mr-2">
-                            {{ mdiLayersOutline }}
-                        </v-icon>
-                        <span>{{ $t('Panels.ZoffsetPanel.Headline') }}: {{ zOffset }}</span>
-                    </v-col>
-                    <v-col class="v-subheader justify-end pl-0">
-                        <div class="d-flex align-center">
-                            <v-btn
-                                v-if="z_gcode_offset !== 0"
-                                :loading="loadings.includes('babySteppingClear')"
-                                text
-                                small
-                                plain
-                                class="px-2 mr-1"
-                                @click="clearZOffset()">
-                                <v-icon small>{{ mdiBroom }}</v-icon>
-                                <span v-if="!el.is.xsmall" class="ml-1">{{ $t('Panels.ZoffsetPanel.Clear') }}</span>
-                            </v-btn>
-                            <v-btn
-                                v-if="showSaveButton"
-                                color="primary"
-                                text
-                                small
-                                plain
-                                class="px-2"
-                                @click="saveZOffset">
-                                <v-icon small>{{ mdiContentSave }}</v-icon>
-                                <span v-if="!el.is.xsmall" class="ml-1">{{ $t('Buttons.Save') }}</span>
-                            </v-btn>
-                        </div>
-                    </v-col>
-                </v-row>
-                <v-row dense>
-                    <v-col :class="!el.is.medium ? 'order-1 col-6' : 'col-12'">
-                        <div class="d-flex align-center">
-                            <v-item-group class="_btn-group">
-                                <v-btn
-                                    v-for="(offset, index) in offsetsZ"
-                                    :key="`offsetsUp-${index}`"
-                                    small
-                                    class="_btn-qs flex-grow-1 px-1"
-                                    @click="sendBabyStepUp(offset)">
-                                    <v-icon v-if="index === 0 && !el.is.xsmall" left small class="mr-1 ml-n1">
-                                        {{ mdiArrowExpandUp }}
-                                    </v-icon>
-                                    <span>&plus;{{ offset }}</span>
-                                </v-btn>
-                            </v-item-group>
-                        </div>
-                    </v-col>
-                    <v-col :class="!el.is.medium ? 'order-0 col-6' : 'col-12'">
-                        <v-item-group v-if="!el.is.medium" class="_btn-group">
-                            <v-btn
-                                v-for="(offset, index) in offsetsZ.slice().reverse()"
-                                :key="`offsetsDown-${index}`"
-                                small
-                                class="_btn-qs flex-grow-1 px-1"
-                                @click="sendBabyStepDown(offset)">
-                                <span>&minus;{{ offset }}</span>
-                                <v-icon
-                                    v-if="index === offsetsZ.length - 1 && !el.is.xsmall"
-                                    left
-                                    small
-                                    class="mr-n1 ml-1">
-                                    {{ mdiArrowCollapseDown }}
-                                </v-icon>
-                            </v-btn>
-                        </v-item-group>
-                        <v-item-group v-else class="_btn-group">
-                            <v-btn
-                                v-for="(offset, index) in offsetsZ"
-                                :key="`offsetsDown-${index}`"
-                                small
-                                class="_btn-qs flex-grow-1 px-1"
-                                @click="sendBabyStepDown(offset)">
-                                <v-icon v-if="index === 0 && !el.is.xsmall" left small class="mr-1 ml-n1">
-                                    {{ mdiArrowCollapseDown }}
-                                </v-icon>
-                                <span>&minus;{{ offset }}</span>
-                            </v-btn>
-                        </v-item-group>
-                    </v-col>
-                </v-row>
-
-                <v-dialog v-model="saveOffsetDialog" max-width="290">
-                    <panel
-                        :title="$t('Panels.ZoffsetPanel.SaveInfoHeadline')"
-                        :icon="mdiInformation"
-                        card-class="zoffset-saveinfo-dialog"
-                        :margin-bottom="false">
-                        <v-card-text v-if="printerIsPrinting" class="mt-3">
-                            {{ $t('Panels.ZoffsetPanel.SaveInfoDescriptionPrint') }}
-                        </v-card-text>
-                        <v-card-text v-else class="mt-3">
-                            {{ $t('Panels.ZoffsetPanel.SaveInfoDescription') }}
-                        </v-card-text>
-                        <v-card-actions v-if="printerIsPrinting">
-                            <v-spacer></v-spacer>
-                            <v-btn text @click="saveOffsetDialog = false">{{ $t('Panels.ZoffsetPanel.Ok') }}</v-btn>
-                        </v-card-actions>
-                        <v-card-actions v-else>
-                            <v-spacer></v-spacer>
-                            <v-btn color="primary" text @click="saveConfig">
-                                {{ $t('Panels.ZoffsetPanel.SaveConfig') }}
-                            </v-btn>
-                            <v-btn text @click="saveOffsetDialog = false">{{ $t('Panels.ZoffsetPanel.Later') }}</v-btn>
-                        </v-card-actions>
-                    </panel>
-                </v-dialog>
-            </v-container>
-        </template>
-    </responsive>
+    <div class="zo">
+        <div class="zo__head">
+            <ss-icon :icon="icons.Layers" :size="16" class="zo__icon" />
+            <span class="zo__label">{{ $t('Panels.ZoffsetPanel.Headline') }}</span>
+            <span class="zo__value">{{ zOffset }}</span>
+            <span class="zo__spacer" />
+            <ss-button
+                v-if="z_gcode_offset !== 0"
+                variant="ghost"
+                size="sm"
+                :icon="icons.Eraser"
+                :loading="loadings.includes('babySteppingClear')"
+                @click="clearZOffset">
+                {{ $t('Panels.ZoffsetPanel.Clear') }}
+            </ss-button>
+            <ss-button
+                v-if="showSaveButton"
+                variant="ghost"
+                size="sm"
+                :icon="icons.Save"
+                class="zo__save"
+                @click="saveZOffset">
+                {{ $t('Buttons.Save') }}
+            </ss-button>
+        </div>
+        <div class="zo__groups">
+            <div class="zo__group" role="group" :aria-label="$t('Ss.Toolhead.ZOffsetDown')">
+                <button
+                    v-for="offset in offsetsDown"
+                    :key="`down-${offset}`"
+                    type="button"
+                    class="zo__btn"
+                    :aria-label="`${$t('Panels.ZoffsetPanel.Headline')} −${offset}`"
+                    @click="sendBabyStepDown(offset)">
+                    −{{ offset }}
+                </button>
+                <span class="zo__cap" aria-hidden="true"><ss-icon :icon="icons.ArrowDownToLine" :size="14" /></span>
+            </div>
+            <div class="zo__group" role="group" :aria-label="$t('Ss.Toolhead.ZOffsetUp')">
+                <span class="zo__cap" aria-hidden="true"><ss-icon :icon="icons.ArrowUpFromLine" :size="14" /></span>
+                <button
+                    v-for="offset in offsetsZ"
+                    :key="`up-${offset}`"
+                    type="button"
+                    class="zo__btn"
+                    :aria-label="`${$t('Panels.ZoffsetPanel.Headline')} +${offset}`"
+                    @click="sendBabyStepUp(offset)">
+                    +{{ offset }}
+                </button>
+            </div>
+        </div>
+        <zoffset-save-dialog v-model="saveOffsetDialog" />
+    </div>
 </template>
 
 <script lang="ts">
+/**
+ * Z offset baby steps (Mainsail ZoffsetControl): the current offset, clear,
+ * save to the probe or endstop when Klipper supports it, and a down and an
+ * up group of the configured offsets. Lowering sits left, raising right;
+ * on narrow cards they stack. Same commands as upstream, minus its trailing
+ * space when the printer isn't homed.
+ */
 import { Component, Mixins } from 'vue-property-decorator'
+import { ArrowDownToLine, ArrowUpFromLine, Eraser, Layers, Save } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
-import Panel from '@/components/ui/Panel.vue'
-import Responsive from '@/components/ui/Responsive.vue'
-
-import {
-    mdiBroom,
-    mdiContentSave,
-    mdiArrowCollapseDown,
-    mdiInformation,
-    mdiArrowExpandUp,
-    mdiLayersOutline,
-} from '@mdi/js'
 import ZoffsetMixin from '@/components/mixins/zoffset'
-@Component({
-    components: { Panel, Responsive },
-})
+import SsButton from '@/components/ss/SsButton.vue'
+import SsIcon from '@/components/ss/SsIcon.vue'
+import ZoffsetSaveDialog from '@/components/panels/ToolheadControls/ZoffsetSaveDialog.vue'
+
+@Component({ components: { SsButton, SsIcon, ZoffsetSaveDialog } })
 export default class ZoffsetControl extends Mixins(BaseMixin, ZoffsetMixin) {
-    mdiBroom = mdiBroom
-    mdiContentSave = mdiContentSave
-    mdiArrowCollapseDown = mdiArrowCollapseDown
-    mdiInformation = mdiInformation
-    mdiArrowExpandUp = mdiArrowExpandUp
-    mdiLayersOutline = mdiLayersOutline
+    icons = { ArrowDownToLine, ArrowUpFromLine, Eraser, Layers, Save }
 
     saveOffsetDialog = false
 
-    get offsetsZ() {
-        return this.$store.state.gui.control.offsetsZ
+    get offsetsZ(): number[] {
+        return this.$store.state.gui.control.offsetsZ ?? []
     }
 
-    get homed_axis() {
+    get offsetsDown(): number[] {
+        return this.offsetsZ.slice().reverse()
+    }
+
+    get homed_axis(): string {
         return this.$store.state.printer.toolhead?.homed_axes ?? ''
     }
 
-    get offsetZSaveOption() {
+    get offsetZSaveOption(): string | null {
         return this.$store.state.gui.control.offsetZSaveOption ?? null
     }
 
-    sendBabyStepDown(offset: number): void {
-        const gcode = `SET_GCODE_OFFSET Z_ADJUST=-${offset} ${this.homed_axis === 'xyz' ? 'MOVE=1' : ''}`
+    get move(): string {
+        return this.homed_axis === 'xyz' ? ' MOVE=1' : ''
+    }
+
+    send(gcode: string, loading?: string): void {
         this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode }, { loading: 'babyStepDown' })
+        this.$socket.emit('printer.gcode.script', { script: gcode }, loading ? { loading } : undefined)
+    }
+
+    sendBabyStepDown(offset: number): void {
+        this.send(`SET_GCODE_OFFSET Z_ADJUST=-${offset}${this.move}`, 'babyStepDown')
     }
 
     sendBabyStepUp(offset: number): void {
-        const gcode = `SET_GCODE_OFFSET Z_ADJUST=+${offset} ${this.homed_axis === 'xyz' ? 'MOVE=1' : ''}`
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode }, { loading: 'babyStepUp' })
+        this.send(`SET_GCODE_OFFSET Z_ADJUST=+${offset}${this.move}`, 'babyStepUp')
     }
 
     clearZOffset(): void {
-        const gcode = 'SET_GCODE_OFFSET Z=0' + (this.homed_axis === 'xyz' ? ' MOVE=1' : '')
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode }, { loading: 'babySteppingClear' })
+        this.send('SET_GCODE_OFFSET Z=0' + this.move, 'babySteppingClear')
     }
 
     saveZOffset(): void {
-        let gcode = this.offsetZSaveOption
-        if (gcode === null) gcode = this.autoSaveZOffsetOption
-
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode })
+        this.send(this.offsetZSaveOption ?? this.autoSaveZOffsetOption)
         this.saveOffsetDialog = true
-    }
-
-    saveConfig(): void {
-        const gcode = 'SAVE_CONFIG'
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode }, { loading: 'topbarSaveConfig' })
-        this.saveOffsetDialog = false
     }
 }
 </script>
 
 <style scoped>
-.v-btn-toggle {
-    width: 100%;
+.zo {
+    display: grid;
+    gap: 8px;
+    font-family: var(--ss-font);
 }
-
-._btn-group {
-    border-radius: 4px;
-    display: inline-flex;
-    flex-wrap: nowrap;
-    max-width: 100%;
-    min-width: 100%;
-    width: 100%;
-
-    .v-btn {
-        border-radius: 0;
-        border-color: rgba(255, 255, 255, 0.12);
-        border-style: solid;
-        border-width: thin;
-        box-shadow: none;
-        height: 28px;
-        opacity: 0.8;
-        min-width: auto !important;
-    }
-
-    .v-btn:first-child {
-        border-top-left-radius: inherit;
-        border-bottom-left-radius: inherit;
-    }
-
-    .v-btn:last-child {
-        border-top-right-radius: inherit;
-        border-bottom-right-radius: inherit;
-    }
-
-    .v-btn:not(:first-child) {
-        border-left-width: 0;
-    }
+.zo__head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
 }
-
-html.theme--light ._btn-group .v-btn {
-    border-color: rgba(0, 0, 0, 0.12);
+.zo__icon {
+    color: var(--ss-icon);
 }
-
-._btn-qs {
-    font-size: 0.8rem !important;
-    font-weight: 400;
-    max-height: 28px;
+.zo__label {
+    color: var(--ss-text);
+    font-size: 12.5px;
+    font-weight: 500;
+}
+.zo__value {
+    color: var(--ss-text-strong);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+}
+.zo__spacer {
+    flex: 1;
+}
+.zo__save {
+    color: var(--ss-accent-text);
+}
+.zo__save :deep(.ss-icon) {
+    color: var(--ss-accent-text);
+}
+.zo__groups {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+.zo__group {
+    display: flex;
+    overflow: hidden;
+    border-radius: var(--ss-r-md);
+    background: var(--ss-ink-1);
+    box-shadow: inset 0 0 0 1px var(--ss-line-faint);
+}
+.zo__cap {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 26px;
+    color: var(--ss-icon-faint);
+}
+.zo__btn {
+    flex: 1 1 0;
+    min-width: 0;
+    height: var(--ss-control);
+    padding: 0 2px;
+    border: 0;
+    background: none;
+    color: var(--ss-text);
+    font: 500 12px var(--ss-font);
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: background-color 0.12s ease;
+}
+.zo__btn + .zo__btn,
+.zo__cap + .zo__btn,
+.zo__btn + .zo__cap {
+    box-shadow: inset 1px 0 0 var(--ss-line-faint);
+}
+.zo__btn:hover {
+    background: var(--ss-ink-2);
+    color: var(--ss-text-strong);
+}
+.zo__btn:active {
+    background: var(--ss-ink-3);
+}
+.zo__btn:focus-visible {
+    outline: 2px solid var(--ss-accent);
+    outline-offset: -2px;
+}
+@container (max-width: 480px) {
+    .zo__groups {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
 </style>

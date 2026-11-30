@@ -1596,6 +1596,7 @@
         "Decrease": "Decrease {label}",
         "Expand": "Expand {title}",
         "Increase": "Increase {label}",
+        "Lock": "Lock",
         "Off": "Off",
         "Reset": "Reset to default",
         "Shell": {
@@ -1618,7 +1619,23 @@
             "MoreActions": "More print actions",
             "RecentFiles": "Recent files",
             "RecentHistory": "Recent prints"
-        }
+        },
+        "Toolhead": {
+            "BedMesh": "Loaded bed mesh",
+            "HomeAll": "Home all",
+            "HomeAxis": "Home {axis}",
+            "LivePosition": "Live position",
+            "MoreActions": "More toolhead actions",
+            "MotorsOff": "Motors off",
+            "MoveAxis": "Move {axis}",
+            "MoveAxisTo": "Move {axis} to",
+            "NotHomed": "Not homed",
+            "ShowParts": "Toolhead panel parts",
+            "StepMm": "Step (mm)",
+            "ZOffsetDown": "Lower Z offset",
+            "ZOffsetUp": "Raise Z offset"
+        },
+        "Unlock": "Unlock"
     },
     "Timelapse": {
         "AllFiles": "All",

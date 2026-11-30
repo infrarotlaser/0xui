@@ -1,131 +1,78 @@
 <template>
-    <panel
+    <ss-panel
         v-if="klipperReadyForGui"
-        :icon="mdiGamepad"
+        :icon="icons.Move"
         :title="$t('Panels.ToolheadControlPanel.Headline')"
-        :collapsible="true"
+        collapsible
         card-class="toolhead-control-panel">
-        <!-- PANEL-HEADER 3-DOT-MENU -->
+        <template #buttons-title>
+            <ss-badge v-if="homedAxes !== 'xyz'" tone="warning" dot>{{ $t('Ss.Toolhead.NotHomed') }}</ss-badge>
+        </template>
         <template #buttons>
-            <v-menu v-if="showButtons" left offset-y :close-on-content-click="false" class="pa-0">
-                <template #activator="{ on, attrs }">
-                    <v-btn icon tile v-bind="attrs" :disabled="['printing'].includes(printer_state)" v-on="on">
-                        <v-icon>{{ mdiDotsVertical }}</v-icon>
-                    </v-btn>
+            <ss-menu v-if="showButtons" :items="calibrationItems" :label="$t('Ss.Toolhead.MoreActions')">
+                <template #activator="{ on, attrs, open }">
+                    <ss-button
+                        icon-only
+                        variant="ghost"
+                        :icon="icons.Ellipsis"
+                        :label="$t('Ss.Toolhead.MoreActions')"
+                        :active="open"
+                        :disabled="isPrinting"
+                        v-bind="attrs"
+                        v-on="on" />
                 </template>
-                <v-list dense>
-                    <v-list-item v-if="controlStyle !== 'bars' && actionButton !== 'm84'">
-                        <v-btn small style="width: 100%" @click="doSend('M84')">
-                            <v-icon left small>{{ mdiEngineOff }}</v-icon>
-                            {{ $t('Settings.ControlTab.MotorsOff', { isDefault: '' }) }}
-                        </v-btn>
-                    </v-list-item>
-                    <v-list-item v-if="controlStyle !== 'bars' && existsZtilt && actionButton !== 'ztilt'">
-                        <v-btn small style="width: 100%" @click="doZtilt">Z-Tilt Adjust</v-btn>
-                    </v-list-item>
-                    <v-list-item v-if="controlStyle !== 'bars' && existsQGL && actionButton !== 'qgl'">
-                        <v-btn small style="width: 100%" @click="doQGL">Quad Gantry Level</v-btn>
-                    </v-list-item>
-                    <!-- SPECIAL BUTTONS ALWAYS INSIDE 3-DOT MENU -->
-                    <v-list-item v-if="existsBedTilt">
-                        <v-btn small style="width: 100%" @click="doSend('BED_TILT_CALIBRATE')">
-                            BED TILT CALIBRATE
-                        </v-btn>
-                    </v-list-item>
-                    <v-list-item v-if="existsBedScrews">
-                        <v-btn small style="width: 100%" @click="doSend('BED_SCREWS_ADJUST')">BED SCREWS ADJUST</v-btn>
-                    </v-list-item>
-                    <v-list-item v-if="existsDeltaCalibrate">
-                        <v-btn small style="width: 100%" @click="doSend('DELTA_CALIBRATE')">DELTA CALIBRATE</v-btn>
-                    </v-list-item>
-                    <v-list-item v-if="existsScrewsTilt">
-                        <div class="d-flex align-center" style="width: 100%">
-                            <v-btn
-                                small
-                                style="border-top-right-radius: 0; border-bottom-right-radius: 0"
-                                @click="doSend('SCREWS_TILT_CALCULATE')">
-                                SCREWS TILT CALCULATE
-                            </v-btn>
-                            <v-menu offset-y left :close-on-content-click="false">
-                                <template #activator="{ on, attrs }">
-                                    <v-btn
-                                        small
-                                        v-bind="attrs"
-                                        class="px-0"
-                                        style="min-width: 32px; border-top-left-radius: 0; border-bottom-left-radius: 0"
-                                        v-on="on">
-                                        <v-icon>{{ mdiMenuDown }}</v-icon>
-                                    </v-btn>
-                                </template>
-                                <v-list dense>
-                                    <v-list-item>
-                                        <v-btn
-                                            small
-                                            style="width: 100%"
-                                            @click="doSend('SCREWS_TILT_CALCULATE DIRECTION=CW')">
-                                            <v-icon left small style="transform: scaleX(-1)">{{ mdiRestore }}</v-icon>
-                                            <span>CW</span>
-                                        </v-btn>
-                                    </v-list-item>
-                                    <v-list-item>
-                                        <v-btn
-                                            small
-                                            style="width: 100%"
-                                            @click="doSend('SCREWS_TILT_CALCULATE DIRECTION=CCW')">
-                                            <v-icon left small>{{ mdiRestore }}</v-icon>
-                                            <span>CCW</span>
-                                        </v-btn>
-                                    </v-list-item>
-                                </v-list>
-                            </v-menu>
-                        </div>
-                    </v-list-item>
-                </v-list>
-            </v-menu>
+            </ss-menu>
             <toolhead-panel-settings />
         </template>
-        <!-- MOVE TO CONTROL -->
-        <move-to-control />
-        <!-- AXIS CONTROL -->
-        <v-container v-if="axisControlVisible">
-            <component :is="`${controlStyle}-control`" />
-        </v-container>
-        <!-- Z-OFFSET CONTROL -->
-        <v-divider v-if="showZOffset" />
-        <v-container v-if="showZOffset">
-            <zoffset-control />
-        </v-container>
-        <!-- SPEED FACTOR -->
-        <v-divider v-if="showSpeedFactor" />
-        <v-container v-if="showSpeedFactor">
-            <tool-slider
-                :label="$t('Panels.ToolheadControlPanel.SpeedFactor')"
-                :icon="mdiSpeedometer"
-                :target="speedFactor"
-                :min="1"
-                :max="200"
-                :multi="100"
-                :step="5"
-                :dynamic-range="true"
-                :has-input-field="true"
-                command="M220"
-                attribute-name="S" />
-        </v-container>
-    </panel>
+
+        <div class="th">
+            <move-to-control />
+            <section v-if="axisControlVisible" class="th__section">
+                <component :is="`${controlStyle}-control`" />
+            </section>
+            <section v-if="showZOffset" class="th__section th__section--line">
+                <zoffset-control />
+            </section>
+            <section v-if="showSpeedFactor" class="th__section th__section--line">
+                <tool-slider
+                    :label="$t('Panels.ToolheadControlPanel.SpeedFactor')"
+                    :icon="icons.Gauge"
+                    :target="speedFactor"
+                    :min="1"
+                    :max="200"
+                    :multi="100"
+                    :step="5"
+                    :dynamic-range="true"
+                    :has-input-field="true"
+                    command="M220"
+                    attribute-name="S" />
+            </section>
+        </div>
+    </ss-panel>
 </template>
 
 <script lang="ts">
+/**
+ * Toolhead (Mainsail ToolheadControlPanel): position and move-to fields, the
+ * jog controls in the chosen style (bars, cross or circle), Z offset baby
+ * steps and the speed factor. The "more" menu holds the calibration commands
+ * Klipper offers; the cog toggles which parts show.
+ */
 import { Component, Mixins } from 'vue-property-decorator'
-import BarsControl from '@/components/panels/ToolheadControls/BarsControl.vue'
-import BaseMixin from '../mixins/base'
-import CircleControl from '@/components/panels/ToolheadControls/CircleControl.vue'
+import { Ellipsis, Gauge, Move, PowerOff, RotateCcw, RotateCw } from 'lucide'
+import BaseMixin from '@/components/mixins/base'
 import ControlMixin from '@/components/mixins/control'
+import BarsControl from '@/components/panels/ToolheadControls/BarsControl.vue'
+import CircleControl from '@/components/panels/ToolheadControls/CircleControl.vue'
 import CrossControl from '@/components/panels/ToolheadControls/CrossControl.vue'
 import MoveToControl from '@/components/panels/ToolheadControls/MoveToControl.vue'
-import Panel from '@/components/ui/Panel.vue'
-import ToolSlider from '@/components/inputs/ToolSlider.vue'
+import ToolheadPanelSettings from '@/components/panels/ToolheadControls/ToolheadPanelSettings.vue'
 import ZoffsetControl from '@/components/panels/ToolheadControls/ZoffsetControl.vue'
-import { mdiDotsVertical, mdiEngineOff, mdiGamepad, mdiSpeedometer, mdiMenuDown, mdiRestore } from '@mdi/js'
+import ToolSlider from '@/components/inputs/ToolSlider.vue'
+import SsBadge from '@/components/ss/SsBadge.vue'
+import SsButton from '@/components/ss/SsButton.vue'
+import SsMenu, { SsMenuItem } from '@/components/ss/SsMenu.vue'
+import SsPanel from '@/components/ss/SsPanel.vue'
 
 @Component({
     components: {
@@ -133,42 +80,37 @@ import { mdiDotsVertical, mdiEngineOff, mdiGamepad, mdiSpeedometer, mdiMenuDown,
         CircleControl,
         CrossControl,
         MoveToControl,
-        Panel,
+        SsBadge,
+        SsButton,
+        SsMenu,
+        SsPanel,
+        ToolheadPanelSettings,
         ToolSlider,
         ZoffsetControl,
     },
 })
 export default class ToolheadControlPanel extends Mixins(BaseMixin, ControlMixin) {
-    mdiDotsVertical = mdiDotsVertical
-    mdiEngineOff = mdiEngineOff
-    mdiGamepad = mdiGamepad
-    mdiSpeedometer = mdiSpeedometer
-    mdiRestore = mdiRestore
-    mdiMenuDown = mdiMenuDown
+    icons = { Ellipsis, Gauge, Move }
 
     get controlStyle(): string {
         return this.$store.state.gui.control.style ?? 'bars'
-    }
-
-    get actionButton(): string {
-        return this.$store.state.gui.control.actionButton ?? this.defaultActionButton
     }
 
     get speedFactor(): number {
         return this.$store.state.printer?.gcode_move?.speed_factor ?? 1
     }
 
-    get isPrinting() {
+    get isPrinting(): boolean {
         return ['printing'].includes(this.printer_state)
     }
 
-    get axisControlVisible() {
+    get axisControlVisible(): boolean {
         if (!this.showControl) return false
 
         return !(this.isPrinting && (this.$store.state.gui.control.hideDuringPrint ?? false))
     }
 
-    get showButtons() {
+    get showButtons(): boolean {
         if (this.controlStyle !== 'bars' && (this.existsZtilt || this.existsQGL)) return true
 
         return this.existsBedScrews || this.existsBedTilt || this.existsDeltaCalibrate || this.existsScrewsTilt
@@ -185,5 +127,62 @@ export default class ToolheadControlPanel extends Mixins(BaseMixin, ControlMixin
     get showSpeedFactor(): boolean {
         return this.$store.state.gui.view.toolhead.showSpeedFactor ?? true
     }
+
+    /** Upstream's 3-dot menu: the style's own action button is left out, the rest always shows. */
+    get calibrationItems(): SsMenuItem[] {
+        const items: SsMenuItem[] = []
+        const notBars = this.controlStyle !== 'bars'
+        if (notBars && this.actionButton !== 'm84')
+            items.push({
+                label: this.$t('Settings.ControlTab.MotorsOff', { isDefault: '' }).toString(),
+                icon: PowerOff,
+                hint: 'M84',
+                action: () => this.doSend('M84'),
+            })
+        if (notBars && this.existsZtilt && this.actionButton !== 'ztilt')
+            items.push({ label: 'Z-Tilt Adjust', hint: 'Z_TILT_ADJUST', action: this.doZtilt })
+        if (notBars && this.existsQGL && this.actionButton !== 'qgl')
+            items.push({ label: 'Quad Gantry Level', hint: 'QUAD_GANTRY_LEVEL', action: this.doQGL })
+
+        const special: SsMenuItem[] = []
+        if (this.existsBedTilt)
+            special.push({ label: 'Bed tilt calibrate', action: () => this.doSend('BED_TILT_CALIBRATE') })
+        if (this.existsBedScrews)
+            special.push({ label: 'Bed screws adjust', action: () => this.doSend('BED_SCREWS_ADJUST') })
+        if (this.existsDeltaCalibrate)
+            special.push({ label: 'Delta calibrate', action: () => this.doSend('DELTA_CALIBRATE') })
+        if (this.existsScrewsTilt)
+            special.push(
+                { label: 'Screws tilt calculate', action: () => this.doSend('SCREWS_TILT_CALCULATE') },
+                {
+                    label: 'Screws tilt calculate',
+                    hint: 'CW',
+                    icon: RotateCw,
+                    action: () => this.doSend('SCREWS_TILT_CALCULATE DIRECTION=CW'),
+                },
+                {
+                    label: 'Screws tilt calculate',
+                    hint: 'CCW',
+                    icon: RotateCcw,
+                    action: () => this.doSend('SCREWS_TILT_CALCULATE DIRECTION=CCW'),
+                }
+            )
+
+        if (items.length && special.length) items.push({ divider: true })
+        return [...items, ...special]
+    }
 }
 </script>
+
+<style scoped>
+.th {
+    container-type: inline-size;
+    display: grid;
+    gap: 16px;
+    padding: 2px 18px 18px;
+}
+.th__section--line {
+    padding-top: 16px;
+    border-top: 1px solid var(--ss-line-faint);
+}
+</style>

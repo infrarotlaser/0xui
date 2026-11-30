@@ -1,0 +1,25 @@
+/* Shared by the jog styles: home and level buttons are accent once done, amber before (Mainsail's primary/warning). */
+.jog-homed,
+.jog-unhomed {
+    font-weight: 600;
+}
+.jog-homed {
+    color: var(--ss-accent-text) !important;
+}
+.jog-unhomed {
+    color: var(--ss-warning-text) !important;
+}
+.jog-homed :deep(.ss-icon) {
+    color: var(--ss-accent-text) !important;
+}
+.jog-unhomed :deep(.ss-icon) {
+    color: var(--ss-warning-text) !important;
+}
+.bars__home.jog-homed,
+.pb--home.jog-homed {
+    background: var(--ss-accent-soft);
+}
+.bars__home.jog-unhomed,
+.pb--home.jog-unhomed {
+    background: var(--ss-warning-soft);
+}

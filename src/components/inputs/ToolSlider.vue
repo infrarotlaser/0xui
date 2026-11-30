@@ -1,115 +1,103 @@
 <template>
-    <v-row dense>
-        <v-col class="pa-0">
-            <v-subheader class="_tool-slider-subheader px-1">
-                <v-icon small class="mr-2">
-                    {{ icon }}
-                </v-icon>
-                <span>{{ label }}</span>
-                <v-btn
-                    v-if="value !== defaultValue && !hasInputField"
-                    x-small
-                    icon
-                    class="ml-2"
+    <div class="tsl" :data-locked="isLocked ? '' : null">
+        <div class="tsl__head">
+            <ss-icon v-if="icon" :icon="icon" :size="16" class="tsl__icon" />
+            <span class="tsl__label">{{ label }}</span>
+            <ss-button
+                v-if="value !== defaultValue"
+                variant="ghost"
+                size="sm"
+                icon-only
+                :icon="icons.RotateCcw"
+                :label="$t('Ss.Reset')"
+                :disabled="isLocked"
+                @click="resetSlider" />
+            <span class="tsl__spacer" />
+            <form
+                v-if="hasInputField"
+                class="tsl__field"
+                :data-error="errors.length ? '' : null"
+                @submit.prevent="submitInput">
+                <input
+                    v-model.number="numInput"
+                    class="tsl__input"
+                    type="number"
+                    inputmode="numeric"
+                    :aria-label="label"
+                    :aria-invalid="errors.length ? 'true' : null"
                     :disabled="isLocked"
-                    @click="resetSlider">
-                    <v-icon>{{ mdiRestart }}</v-icon>
-                </v-btn>
-                <v-spacer></v-spacer>
-                <span v-if="!hasInputField" class="font-weight-bold">{{ value }} {{ unit }}</span>
-                <form @submit.prevent="submitInput">
-                    <v-text-field
-                        v-if="hasInputField"
-                        v-model="numInput"
-                        :error="errors().length > 0"
-                        :suffix="unit"
-                        type="number"
-                        hide-spin-buttons
-                        hide-details
-                        outlined
-                        dense
-                        class="_slider-input d-flex align-center pt-1"
-                        @blur="numInput = value"
-                        @focus="$event.target.select()"
-                        @keydown="checkInvalidChars">
-                        <template v-if="value !== defaultValue || value !== numInput" #append>
-                            <v-icon small @click="resetSlider">{{ mdiRestart }}</v-icon>
-                        </template>
-                    </v-text-field>
-                </form>
-            </v-subheader>
-            <transition name="fade">
-                <!-- display errors-->
-                <div v-show="errors().length > 0" class="_error-msg d-flex justify-end">
-                    {{ errors()[0] }}
-                </div>
-            </transition>
-            <v-card-text class="pa-0 d-flex align-center">
-                <v-btn
-                    v-if="lockSliders && isTouchDevice"
-                    plain
-                    small
-                    icon
-                    class="_lock-button"
-                    @click="isLocked = !isLocked">
-                    <v-icon small :color="isLocked ? 'red' : ''">
-                        {{ isLocked ? mdiLockOutline : mdiLockOpenVariantOutline }}
-                    </v-icon>
-                </v-btn>
-                <v-slider
-                    v-model="value"
-                    v-touch="{ start: resetLockTimer }"
-                    :disabled="isLocked"
-                    :min="min"
-                    :max="processedMax"
-                    :color="colorBar"
-                    hide-details
-                    @change="changeSlider">
-                    <template #prepend>
-                        <v-icon :disabled="isLocked || value <= min" @click="decrement">{{ mdiMinus }}</v-icon>
-                    </template>
-
-                    <template #append>
-                        <v-icon :disabled="isLocked || (value >= max && !dynamicRange)" @click="increment">
-                            {{ mdiPlus }}
-                        </v-icon>
-                    </template>
-                </v-slider>
-            </v-card-text>
-        </v-col>
-    </v-row>
+                    @blur="numInput = value"
+                    @focus="$event.target.select()"
+                    @keydown="checkInvalidChars" />
+                <span class="tsl__unit">{{ unit }}</span>
+            </form>
+            <span v-else class="tsl__value">{{ value }} {{ unit }}</span>
+        </div>
+        <p v-if="errors.length" class="tsl__error" role="alert">{{ errors[0] }}</p>
+        <div class="tsl__row" @pointerdown="resetLockTimer">
+            <ss-button
+                v-if="lockSliders && isTouchDevice"
+                variant="ghost"
+                size="sm"
+                icon-only
+                :icon="isLocked ? icons.Lock : icons.LockOpen"
+                :label="isLocked ? $t('Ss.Unlock') : $t('Ss.Lock')"
+                :class="{ 'tsl__lock--on': isLocked }"
+                @click="isLocked = !isLocked" />
+            <ss-button
+                variant="ghost"
+                size="sm"
+                icon-only
+                :icon="icons.Minus"
+                :label="$t('Ss.Decrease', { label })"
+                :disabled="isLocked || value <= min"
+                @click="decrement" />
+            <ss-slider
+                v-model="value"
+                class="tsl__slider"
+                :min="min"
+                :max="processedMax"
+                :step="1"
+                :warn="max < value"
+                :disabled="isLocked"
+                :label="label"
+                @change="changeSlider" />
+            <ss-button
+                variant="ghost"
+                size="sm"
+                icon-only
+                :icon="icons.Plus"
+                :label="$t('Ss.Increase', { label })"
+                :disabled="isLocked || (value >= max && !dynamicRange)"
+                @click="increment" />
+        </div>
+    </div>
 </template>
 
 <script lang="ts">
+/**
+ * A factor slider that sends `COMMAND ATTRvalue` (Mainsail ToolSlider): used
+ * for speed factor (M220 S…) and extrusion factor (M221 S…). Keeps upstream's
+ * dynamic range (the track grows past `max`), the typed input with the same
+ * validation messages, reset to `defaultValue`, and the touch lock with its
+ * auto-relock delay.
+ */
 import { Component, Mixins, Prop, Watch } from 'vue-property-decorator'
 import { Debounce } from 'vue-debounce-decorator'
-import BaseMixin from '@/components/mixins/base'
-import { mdiLockOpenVariantOutline, mdiLockOutline, mdiMinus, mdiPlus, mdiRestart } from '@mdi/js'
 import { TranslateResult } from 'vue-i18n'
+import { Lock, LockOpen, Minus, Plus, RotateCcw } from 'lucide'
+import BaseMixin from '@/components/mixins/base'
+import SsButton from '@/components/ss/SsButton.vue'
+import SsIcon, { SsIconSource } from '@/components/ss/SsIcon.vue'
+import SsSlider from '@/components/ss/SsSlider.vue'
 
-@Component
+@Component({ components: { SsButton, SsIcon, SsSlider } })
 export default class ToolSlider extends Mixins(BaseMixin) {
-    mdiRestart = mdiRestart
-    mdiLockOutline = mdiLockOutline
-    mdiLockOpenVariantOutline = mdiLockOpenVariantOutline
-    mdiMinus = mdiMinus
-    mdiPlus = mdiPlus
-
-    declare private timeout: ReturnType<typeof setTimeout>
-    private isLocked: boolean = false
-    private invalidChars: string[] = ['e', 'E', '+']
-
-    private value = 0
-    private numInput = 0
-    private startValue = 0
-    private processedMax = 100
-    private dynamicStep = 50
-
     @Prop({ type: Number, required: true }) declare readonly target: number
     @Prop({ type: String, required: true }) declare readonly command: string
     @Prop({ type: String, default: '' }) declare readonly attributeName: string
     @Prop({ default: '' }) declare readonly label: string | TranslateResult
-    @Prop({ type: String, default: '' }) declare readonly icon: string
+    @Prop({ type: [Array, String], default: null }) declare readonly icon: SsIconSource | null
     @Prop({ type: String, default: '%' }) declare readonly unit: string
     @Prop({ type: Number, default: 1 }) declare readonly attributeScale: number
     @Prop({ type: Number, default: 0 }) declare readonly min: number
@@ -120,31 +108,14 @@ export default class ToolSlider extends Mixins(BaseMixin) {
     @Prop({ type: Number, default: 100 }) declare readonly step: number
     @Prop({ type: Number, default: 1 }) declare readonly multi: number
 
-    created(): void {
-        this.value = this.target * this.multi
-        this.numInput = this.value
-        this.startValue = this.target * this.multi
-        this.dynamicStep = Math.floor(this.max / 2)
+    icons = { Lock, LockOpen, Minus, Plus, RotateCcw }
 
-        if (this.value >= this.processedMax) {
-            this.processedMax = (Math.ceil(this.value / this.dynamicStep) + 1) * this.dynamicStep
-        }
-    }
-
-    @Watch('lockSliders', { immediate: true })
-    lockSlidersChanged(): void {
-        this.isLocked = this.lockSliders && this.isTouchDevice
-    }
-
-    startLockTimer(): void {
-        const t = this.lockSlidersDelay
-        if (!this.isTouchDevice || !this.lockSliders || t <= 0) return
-        this.timeout = setTimeout(() => (this.isLocked = true), t * 1000)
-    }
-
-    resetLockTimer(): void {
-        clearTimeout(this.timeout)
-    }
+    timeout: ReturnType<typeof setTimeout> | null = null
+    isLocked = false
+    value = 0
+    numInput: number | string = 0
+    processedMax = 100
+    dynamicStep = 50
 
     get lockSliders(): boolean {
         return this.$store.state.gui.uiSettings.lockSlidersOnTouchDevices
@@ -154,18 +125,19 @@ export default class ToolSlider extends Mixins(BaseMixin) {
         return this.$store.state.gui.uiSettings.lockSlidersDelay
     }
 
-    get colorBar(): string {
-        return this.max < this.value ? 'warning' : 'primary'
+    get errors(): string[] {
+        const errors: string[] = []
+        const n = Number(this.numInput)
+        if (this.numInput === '') errors.push(this.$t('App.NumberInput.NoEmptyAllowedError').toString())
+        if (n < this.min) errors.push(this.$t('App.NumberInput.GreaterOrEqualError', { min: this.min }).toString())
+        if ((!this.dynamicRange && n > this.max) || n < this.min)
+            errors.push(this.$t('App.NumberInput.MustBeBetweenError', { min: this.min, max: this.max }).toString())
+        return errors
     }
 
-    @Debounce(250)
-    changeSlider(): void {
-        this.sendCmd()
-
-        if (!this.dynamicRange) return
-        if (this.value >= this.processedMax) {
-            this.processedMax = this.value + this.dynamicStep
-        }
+    @Watch('lockSliders', { immediate: true })
+    lockSlidersChanged(): void {
+        this.isLocked = this.lockSliders && this.isTouchDevice
     }
 
     @Watch('value', { immediate: true })
@@ -176,11 +148,7 @@ export default class ToolSlider extends Mixins(BaseMixin) {
     @Watch('target', { immediate: true })
     targetChanged(newVal: number): void {
         this.value = Math.round(newVal * this.multi)
-
-        if (!this.dynamicRange) return
-        if (this.value >= this.processedMax) {
-            this.processedMax = this.value + this.dynamicStep
-        }
+        this.growRange()
     }
 
     @Watch('max', { immediate: true })
@@ -188,34 +156,53 @@ export default class ToolSlider extends Mixins(BaseMixin) {
         this.processedMax = newVal > this.value ? newVal : Math.ceil(this.value / this.dynamicStep) * this.dynamicStep
     }
 
-    // input validation //
-    checkInvalidChars(event: KeyboardEvent): void {
-        // add '-' to invalid characters if no negative input is allowed
-        if (this.min >= 0) this.invalidChars.push('-')
-        if (this.invalidChars.includes(event.key)) event.preventDefault()
+    created(): void {
+        this.value = this.target * this.multi
+        this.numInput = this.value
+        this.dynamicStep = Math.floor(this.max / 2)
+        if (this.value >= this.processedMax) {
+            this.processedMax = (Math.ceil(this.value / this.dynamicStep) + 1) * this.dynamicStep
+        }
     }
 
-    errors() {
-        const errors = []
-        if (this.numInput.toString() === '') {
-            // "Input must not be empty!"
-            errors.push(this.$t('App.NumberInput.NoEmptyAllowedError'))
-        }
-        if (this.numInput < this.min) {
-            // "Must be grater or equal than {min}!"
-            errors.push(this.$t('App.NumberInput.GreaterOrEqualError', { min: this.min }))
-        }
-        if ((!this.dynamicRange && this.numInput > this.max) || this.numInput < this.min) {
-            // "Must be between {min} and {max}!"
-            errors.push(this.$t('App.NumberInput.MustBeBetweenError', { min: this.min, max: this.max }))
-        }
-        return errors
+    beforeDestroy(): void {
+        this.resetLockTimer()
+    }
+
+    /** With a dynamic range the track extends once the value reaches its end. */
+    growRange(): void {
+        if (!this.dynamicRange) return
+        if (this.value >= this.processedMax) this.processedMax = this.value + this.dynamicStep
+    }
+
+    startLockTimer(): void {
+        const t = this.lockSlidersDelay
+        if (!this.isTouchDevice || !this.lockSliders || t <= 0) return
+        this.resetLockTimer()
+        this.timeout = setTimeout(() => (this.isLocked = true), t * 1000)
+    }
+
+    resetLockTimer(): void {
+        if (this.timeout) clearTimeout(this.timeout)
+        this.timeout = null
+    }
+
+    @Debounce(250)
+    changeSlider(): void {
+        this.sendCmd()
+        this.growRange()
+    }
+
+    checkInvalidChars(event: KeyboardEvent): void {
+        const invalid = this.min >= 0 ? ['e', 'E', '+', '-'] : ['e', 'E', '+']
+        if (invalid.includes(event.key)) event.preventDefault()
     }
 
     submitInput(): void {
-        if (this.errors().length > 0) return
-        if (!this.dynamicRange && this.numInput > this.max) this.value = this.max
-        else this.value = this.numInput
+        if (this.errors.length > 0) return
+        const n = Number(this.numInput)
+        this.value = !this.dynamicRange && n > this.max ? this.max : n
+        this.growRange()
         this.sendCmd()
     }
 
@@ -226,18 +213,7 @@ export default class ToolSlider extends Mixins(BaseMixin) {
         if (this.value >= this.processedMax) {
             this.processedMax = (Math.ceil(this.value / this.dynamicStep) + 1) * this.dynamicStep
         }
-
         this.sendCmd()
-    }
-
-    sendCmd(): void {
-        const val = (Math.max(1, this.value) * this.attributeScale).toFixed(0)
-        const gcode = `${this.command} ${this.attributeName}${val}`
-
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode })
-
-        this.startLockTimer()
     }
 
     decrement(): void {
@@ -248,58 +224,104 @@ export default class ToolSlider extends Mixins(BaseMixin) {
     increment(): void {
         this.value =
             this.value < this.processedMax || this.dynamicRange ? Math.round(this.value + this.step) : this.processedMax
+        this.growRange()
         this.sendCmd()
+    }
+
+    sendCmd(): void {
+        const val = (Math.max(1, this.value) * this.attributeScale).toFixed(0)
+        const gcode = `${this.command} ${this.attributeName}${val}`
+        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
+        this.$socket.emit('printer.gcode.script', { script: gcode })
+        this.startLockTimer()
     }
 }
 </script>
 
 <style scoped>
-._tool-slider-subheader {
-    height: auto;
+.tsl {
+    display: grid;
+    gap: 4px;
+    font-family: var(--ss-font);
 }
-
-._lock-button {
-    margin-left: -6px;
+.tsl__head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
 }
-
-._error-msg {
-    color: #ff5252;
+.tsl__icon {
+    color: var(--ss-icon);
+}
+.tsl__label {
+    color: var(--ss-text);
+    font-size: 12.5px;
+    font-weight: 500;
+}
+.tsl__spacer {
+    flex: 1;
+}
+.tsl__value {
+    color: var(--ss-text-strong);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+}
+.tsl__field {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 30px;
+    padding: 0 8px;
+    border-radius: var(--ss-r-sm);
+    background: var(--ss-well);
+    box-shadow: inset 0 0 0 1px var(--ss-line);
+}
+.tsl__field:focus-within {
+    box-shadow: inset 0 0 0 1.5px var(--ss-accent);
+}
+.tsl__field[data-error] {
+    box-shadow: inset 0 0 0 1.5px var(--ss-danger);
+}
+.tsl__input {
+    width: 4ch;
+    border: 0;
+    outline: 0;
+    background: none;
+    color: var(--ss-text-strong);
+    font: 600 13px var(--ss-font);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    -moz-appearance: textfield;
+}
+.tsl__input::-webkit-outer-spin-button,
+.tsl__input::-webkit-inner-spin-button {
+    margin: 0;
+    -webkit-appearance: none;
+}
+.tsl__unit {
+    color: var(--ss-text-faint);
     font-size: 12px;
-    padding: 4px 16px 2px 0;
 }
-
-.fade-enter-active {
-    animation: slide-in 0.15s reverse;
-    opacity: 1;
+.tsl__error {
+    margin: 0;
+    color: var(--ss-danger-text);
+    font-size: 11.5px;
+    text-align: right;
 }
-
-.fade-leave-active {
-    animation: slide-in 0.15s;
-    opacity: 1;
+.tsl__row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
 }
-
-@keyframes slide-in {
-    100% {
-        transform: translateY(-5px);
-    }
+.tsl__slider {
+    flex: 1;
+    min-width: 0;
 }
-
-._slider-input {
-    min-width: 4.2rem;
-    max-width: 5rem;
-    margin-left: 12px;
+.tsl__lock--on :deep(.ss-icon) {
+    color: var(--ss-danger-text);
 }
-
-._slider-input >>> .v-input__slot {
-    min-height: 1rem !important;
-}
-
-._slider-input >>> .v-text-field__slot input {
-    padding-top: 4px;
-    padding-bottom: 4px;
-}
-
-._slider-input >>> .v-input__append-inner {
-    margin: auto -5px auto 0 !important;
+.tsl[data-locked] .tsl__slider {
+    opacity: 0.45;
 }
 </style>
