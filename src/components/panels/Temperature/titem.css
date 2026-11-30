@@ -1,14 +1,22 @@
 /* Shared look of the temperature rows (heaters, sensors, nevermores) */
 .ti__icon {
-    width: 28px;
+    display: grid;
+    place-items: center;
+    width: 20px;
     height: 28px;
-    margin-left: -3px;
+    margin-left: -4px;
     padding: 0;
     border: 0;
     border-radius: var(--ss-r-sm);
     background: none;
     cursor: pointer;
     transition: background-color 0.15s ease;
+}
+.ti__dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    transition: background-color 0.25s ease;
 }
 .ti__icon:hover {
     background: var(--ss-ink-2);
@@ -51,7 +59,7 @@
 }
 .ti__cur {
     color: var(--ss-text-strong);
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;

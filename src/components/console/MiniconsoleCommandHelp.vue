@@ -1,6 +1,7 @@
 <template>
     <span>
         <ss-button
+            v-if="!hideActivator"
             icon-only
             variant="ghost"
             :icon="icons.CircleHelp"
@@ -49,7 +50,7 @@
  * a search; choosing one puts it in the input (`onCommand`). The Console page
  * keeps the original CommandHelpModal.
  */
-import { Component, Mixins, Watch } from 'vue-property-decorator'
+import { Component, Mixins, Prop, Watch } from 'vue-property-decorator'
 import { CircleHelp, X } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
 import SsButton from '@/components/ss/SsButton.vue'
@@ -62,6 +63,8 @@ export default class MiniconsoleCommandHelp extends Mixins(BaseMixin) {
     icons = { CircleHelp, X }
 
     cmdListSearch = ''
+    @Prop({ type: Boolean, default: false }) declare readonly hideActivator: boolean
+
     isOpen = false
 
     get commands(): { [key: string]: { help?: string } } {
@@ -72,6 +75,11 @@ export default class MiniconsoleCommandHelp extends Mixins(BaseMixin) {
         return Object.keys(this.commands)
             .filter((cmd) => cmd.includes(this.cmdListSearch.toUpperCase()))
             .sort((a, b) => a.localeCompare(b))
+    }
+
+    /** Opens the list (for a menu item when the activator is hidden). */
+    open(): void {
+        this.isOpen = true
     }
 
     @Watch('isOpen')

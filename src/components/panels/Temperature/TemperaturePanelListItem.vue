@@ -3,10 +3,9 @@
         <button
             type="button"
             class="trow__icon ti__icon"
-            :style="{ color: iconColor }"
             :aria-label="$t('Panels.TemperaturePanel.Settings') + ': ' + formatName"
             @click="openEditDialog">
-            <ss-icon :icon="icon" :size="18" :class="{ 'icon-rotate': spinning }" />
+            <span class="ti__dot" :style="{ background: color, opacity: iconActive ? 1 : 0.45 }" />
         </button>
         <span class="ti__name" role="cell">
             <button type="button" class="ti__namebtn" @click="openEditDialog">{{ formatName }}</button>
@@ -15,13 +14,6 @@
                 v-if="additionalSensorName"
                 :object-name="objectName"
                 :additional-object-name="additionalSensorName" />
-        </span>
-        <span class="trow__state ti__state" role="cell">
-            <ss-tooltip v-if="state !== null" :text="`${$t('Panels.TemperaturePanel.Avg')}: ${avgState} %`">
-                <template #activator="{ on, attrs }">
-                    <span tabindex="0" v-bind="attrs" v-on="on">{{ formatState }}</span>
-                </template>
-            </ss-tooltip>
         </span>
         <span class="trow__num ti__cur" role="cell">
             <ss-tooltip :disabled="measured_min_temp === null && measured_max_temp === null">
@@ -48,6 +40,13 @@
                 :input-digits="inputDigits"
                 :attribute-name="commandAttributeName"
                 :label="formatName" />
+        </span>
+        <span class="trow__state ti__state" role="cell">
+            <ss-tooltip v-if="state !== null" :text="`${$t('Panels.TemperaturePanel.Avg')}: ${avgState} %`">
+                <template #activator="{ on, attrs }">
+                    <span tabindex="0" v-bind="attrs" v-on="on">{{ formatState }}</span>
+                </template>
+            </ss-tooltip>
         </span>
 
         <temperature-panel-list-item-edit

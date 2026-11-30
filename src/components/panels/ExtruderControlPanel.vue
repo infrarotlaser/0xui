@@ -4,14 +4,15 @@
         :icon="icons.ArrowDownToDot"
         :title="$t('Panels.ExtruderControlPanel.Headline')"
         collapsible
-        card-class="extruder-control-panel">
+        card-class="extruder-control-panel"
+        :menu-items="menuItems">
         <template #buttons>
             <ss-popover v-if="showFilamentMacros" :width="260" align="end" :label="$t('Ss.Extruder.FilamentMacros')">
                 <template #activator="{ on, attrs, open }">
                     <ss-button
                         icon-only
                         variant="ghost"
-                        :icon="icons.Ellipsis"
+                        :icon="icons.Disc3"
                         :label="$t('Ss.Extruder.FilamentMacros')"
                         :active="open"
                         v-bind="attrs"
@@ -31,7 +32,6 @@
                     </div>
                 </div>
             </ss-popover>
-            <extruder-panel-settings />
         </template>
 
         <div class="ex">
@@ -69,14 +69,15 @@
  * purge stay usable while cold when the macro heats or waits by itself.
  */
 import { Component, Mixins } from 'vue-property-decorator'
-import { ArrowDownToDot, Ellipsis, Thermometer } from 'lucide'
+import { ArrowDownToDot, Disc3, Thermometer } from 'lucide'
 import { PrinterStateMacro } from '@/store/printer/types'
 import BaseMixin from '@/components/mixins/base'
 import ControlMixin from '@/components/mixins/control'
 import ExtruderMixin from '@/components/mixins/extruder'
 import ExtruderControlPanelControl from '@/components/panels/Extruder/ExtruderControlPanelControl.vue'
 import ExtruderControlPanelTools from '@/components/panels/Extruder/ExtruderControlPanelTools.vue'
-import ExtruderPanelSettings from '@/components/panels/Extruder/ExtruderPanelSettings.vue'
+import { SsMenuItem } from '@/components/ss/SsMenu.vue'
+import { showPartItems } from '@/components/ss/utils/menuItems'
 import ExtruderPressureAdvanceSettings from '@/components/panels/Extruder/ExtruderPressureAdvanceSettings.vue'
 import ExtruderStepperPressureAdvanceSettings from '@/components/panels/Extruder/ExtruderStepperPressureAdvanceSettings.vue'
 import ExtrusionFactorSettings from '@/components/panels/Extruder/ExtrusionFactorSettings.vue'
@@ -97,7 +98,6 @@ interface FilamentMacroEntry {
     components: {
         ExtruderControlPanelControl,
         ExtruderControlPanelTools,
-        ExtruderPanelSettings,
         ExtruderPressureAdvanceSettings,
         ExtruderStepperPressureAdvanceSettings,
         ExtrusionFactorSettings,
@@ -109,7 +109,30 @@ interface FilamentMacroEntry {
     },
 })
 export default class ExtruderControlPanel extends Mixins(BaseMixin, ControlMixin, ExtruderMixin) {
-    icons = { ArrowDownToDot, Ellipsis, Thermometer }
+    icons = { ArrowDownToDot, Disc3, Thermometer }
+
+    /** Which parts show (upstream's ExtruderPanelSettings): tools only with tool macros, retraction only when it exists. */
+    get menuItems(): SsMenuItem[] {
+        const t = (key: string) => this.$t(key).toString()
+        return [
+            { header: true, label: t('Ss.Show') },
+            ...showPartItems(this.$store, t, 'view.extruder', this.$store.state.gui.view.extruder ?? {}, [
+                {
+                    key: 'showTools',
+                    label: 'Panels.ExtruderControlPanel.Tools',
+                    show: this.toolchangeMacros.length > 0,
+                },
+                { key: 'showExtrusionFactor', label: 'Panels.ExtruderControlPanel.ExtrusionFactor' },
+                { key: 'showPressureAdvance', label: 'Panels.ExtruderControlPanel.PressureAdvance' },
+                {
+                    key: 'showFirmwareRetraction',
+                    label: 'Panels.ExtruderControlPanel.FirmwareRetraction',
+                    show: this.existsFirmwareRetraction,
+                },
+                { key: 'showExtruderControl', label: 'Panels.ExtruderControlPanel.ExtruderControl' },
+            ]),
+        ]
+    }
 
     heatWaitGcodes = ['printer.extruder.can_extrude', 'TEMPERATURE_WAIT', 'M109']
 

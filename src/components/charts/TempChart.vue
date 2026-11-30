@@ -57,6 +57,27 @@ const FALLBACK: ChartTokens = {
     font: 'Inter, system-ui, sans-serif',
 }
 
+/** A vertical fade of the series color, like the prototype's heater areas. */
+function gradient(color: string) {
+    return {
+        type: 'linear',
+        x: 0,
+        y: 0,
+        x2: 0,
+        y2: 1,
+        colorStops: [
+            { offset: 0, color: withAlpha(color, 0.16) },
+            { offset: 0.7, color: withAlpha(color, 0) },
+        ],
+    }
+}
+
+function withAlpha(color: string, alpha: number): string {
+    const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})/i.exec(color)
+    if (!m) return color
+    return `rgba(${parseInt(m[1], 16)}, ${parseInt(m[2], 16)}, ${parseInt(m[3], 16)}, ${alpha})`
+}
+
 function readTokens(): ChartTokens {
     if (typeof window === 'undefined') return FALLBACK
     const css = getComputedStyle(document.documentElement)
@@ -104,10 +125,10 @@ export default class TempChart extends Mixins(BaseMixin) {
             textStyle: { fontFamily: this.tokens.font },
             tooltip: this.tooltip,
             grid: {
-                top: 35,
+                top: 12,
                 right: this.gridRight,
-                bottom: 30,
-                left: 25,
+                bottom: 24,
+                left: 34,
             },
             legend: {
                 animation: false,
@@ -118,12 +139,9 @@ export default class TempChart extends Mixins(BaseMixin) {
                 type: 'time',
                 splitNumber: 5,
                 minInterval: 60 * 1000,
-                splitLine: {
-                    show: true,
-                    lineStyle: { color: this.tokens.lineFaint },
-                },
-                axisLine: { lineStyle: { color: this.tokens.line } },
-                axisTick: { lineStyle: { color: this.tokens.line } },
+                splitLine: { show: false },
+                axisLine: { show: false },
+                axisTick: { show: false },
                 axisLabel: {
                     color: this.tokens.textFaint,
                     fontSize: 10,
@@ -166,7 +184,6 @@ export default class TempChart extends Mixins(BaseMixin) {
     get yAxis() {
         return [
             {
-                name: this.$t('Panels.TemperaturePanel.TemperaturesInChart'),
                 type: 'value',
                 min: 0,
                 max: (value: { max: number }) => {
@@ -189,14 +206,10 @@ export default class TempChart extends Mixins(BaseMixin) {
                     color: this.tokens.textFaint,
                     fontSize: 10,
                     formatter: '{value}',
-                    rotate: 90,
                     showMinLabel: true,
-                    margin: 5,
+                    margin: 8,
                 },
-                axisLine: {
-                    show: true,
-                    lineStyle: { color: this.tokens.line },
-                },
+                axisLine: { show: false },
             },
             {
                 show: this.boolDisplayPwmAxis,
@@ -240,15 +253,14 @@ export default class TempChart extends Mixins(BaseMixin) {
                 option: {
                     grid: {
                         right: this.optionGridRight,
-                        left: 40,
+                        left: 34,
                     },
                     yAxis: [
                         {
                             maxInterval: 50,
                             axisLabel: {
-                                showMinLabel: false,
+                                showMinLabel: true,
                                 showMaxLabel: true,
-                                rotate: 0,
                             },
                         },
                         {
@@ -272,8 +284,39 @@ export default class TempChart extends Mixins(BaseMixin) {
         return this.$store.getters['printer/tempHistory/getTemperatureStoreSize']
     }
 
+    /**
+     * The store's series, drawn like the prototype: heaters as a solid line
+     * over a soft gradient, sensors thinner, targets as a faint dashed line
+     * instead of a filled band. Data, colors and legend stay the store's.
+     */
     get series(): PrinterTempHistoryStateSerie[] {
-        return this.$store.state.printer.tempHistory.series ?? []
+        const series: PrinterTempHistoryStateSerie[] = this.$store.state.printer.tempHistory.series ?? []
+        const withTarget = new Set(
+            series.filter((s) => s.name.endsWith('-target')).map((s) => s.name.slice(0, -'-target'.length))
+        )
+        return series.map((serie) => {
+            const color = serie.lineStyle?.color ?? serie.color
+            if (serie.name.endsWith('-temperature')) {
+                const heater = withTarget.has(serie.name.slice(0, -'-temperature'.length))
+                const line = { color, width: heater ? 1.8 : 1.3, opacity: heater ? 1 : 0.7 }
+                return {
+                    ...serie,
+                    lineStyle: line,
+                    emphasis: { ...serie.emphasis, lineStyle: line },
+                    areaStyle: heater ? { color: gradient(color), opacity: 1 } : undefined,
+                }
+            }
+            if (serie.name.endsWith('-target')) {
+                const line = { color, width: 1, opacity: 0.55, type: [2, 4] }
+                return {
+                    ...serie,
+                    lineStyle: line,
+                    emphasis: { ...serie.emphasis, lineStyle: line, areaStyle: undefined },
+                    areaStyle: undefined,
+                }
+            }
+            return serie
+        }) as PrinterTempHistoryStateSerie[]
     }
 
     get source(): PrinterTempHistoryStateSourceEntry[] {

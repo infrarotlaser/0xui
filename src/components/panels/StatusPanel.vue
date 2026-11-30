@@ -8,25 +8,12 @@
             :title="$t('Panels.StatusPanel.Headline')"
             collapsible
             hero
-            card-class="status-panel">
+            card-class="status-panel"
+            :menu-items="moreActions">
             <template #buttons-title>
                 <ss-badge :tone="stateTone" dot :pulse="printer_state === 'printing'" class="st__state">
                     {{ stateTitle }}
                 </ss-badge>
-            </template>
-            <template #buttons>
-                <ss-menu v-if="moreActions.length" :items="moreActions" :label="$t('Ss.Status.MoreActions')">
-                    <template #activator="{ on, attrs, open }">
-                        <ss-button
-                            icon-only
-                            variant="ghost"
-                            :icon="icons.Ellipsis"
-                            :label="$t('Ss.Status.MoreActions')"
-                            :active="open"
-                            v-bind="attrs"
-                            v-on="on" />
-                    </template>
-                </ss-menu>
             </template>
 
             <div class="st">

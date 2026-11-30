@@ -1,18 +1,12 @@
 <template>
-    <ss-panel v-if="showPanel" :icon="mdiMulticast" :title="title" :collapsible="true" card-class="mmu-panel">
+    <ss-panel
+        v-if="showPanel"
+        :icon="mdiMulticast"
+        :title="title"
+        :collapsible="true"
+        card-class="mmu-panel"
+        :menu-items="menuItems">
         <template #buttons>
-            <ss-menu :items="menuItems" :label="$t('Panels.MmuPanel.Headline')">
-                <template #activator="{ on, attrs, open }">
-                    <ss-button
-                        icon-only
-                        variant="ghost"
-                        :icon="icons.Ellipsis"
-                        :label="$t('Panels.MmuPanel.Headline')"
-                        :active="open"
-                        v-bind="attrs"
-                        v-on="on" />
-                </template>
-            </ss-menu>
             <mmu-panel-settings />
         </template>
 

@@ -1634,6 +1634,7 @@
             "TurnOn": "Turn {name} on"
         },
         "Off": "Off",
+        "PanelMenu": "{title} options",
         "Reset": "Reset to default",
         "Shell": {
             "CancelUpload": "Cancel upload",
@@ -1645,6 +1646,7 @@
             "ShowNavigation": "Show navigation",
             "SwitchPrinter": "Switch printer"
         },
+        "Show": "Show",
         "Status": {
             "ClearMessage": "Clear message",
             "CurrentObject": "Printing now",

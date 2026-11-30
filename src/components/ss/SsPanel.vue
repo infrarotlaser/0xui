@@ -10,9 +10,18 @@
         <div v-if="loading" class="ss-panel__loading" aria-hidden="true" />
         <header class="ss-panel__head" :class="toolbarClass">
             <slot name="buttons-left" />
-            <div class="ss-panel__title">
-                <slot v-if="$slots.icon" name="icon" />
-                <ss-icon v-else-if="icon" :icon="icon" :size="18" class="ss-panel__icon" />
+            <button
+                v-if="collapsible"
+                type="button"
+                class="ss-panel__title ss-panel__title--btn"
+                :aria-expanded="String(isExpanded)"
+                :aria-controls="bodyId"
+                :title="isExpanded ? $t('Ss.Collapse', { title }) : $t('Ss.Expand', { title })"
+                @click="toggle">
+                <h2 v-if="title" :id="titleId" class="ss-panel__heading">{{ title }}</h2>
+                <ss-icon :icon="chevron" :size="14" class="ss-panel__chev" />
+            </button>
+            <div v-else class="ss-panel__title">
                 <h2 v-if="title" :id="titleId" class="ss-panel__heading">{{ title }}</h2>
             </div>
             <slot name="buttons-title" />
@@ -20,16 +29,20 @@
             <div v-if="$slots.buttons && (isExpanded || !hideButtonsOnCollapse)" class="ss-panel__buttons">
                 <slot name="buttons" />
             </div>
-            <button
-                v-if="collapsible"
-                type="button"
-                class="ss-panel__chevron"
-                :aria-expanded="String(isExpanded)"
-                :aria-controls="bodyId"
-                :aria-label="isExpanded ? $t('Ss.Collapse', { title }) : $t('Ss.Expand', { title })"
-                @click="toggle">
-                <ss-icon :icon="chevron" :size="18" />
-            </button>
+            <ss-menu v-if="allMenuItems.length" :items="allMenuItems" :label="menuLabel" :width="menuWidth">
+                <template #activator="{ on, attrs, open }">
+                    <button
+                        type="button"
+                        class="ss-panel__more"
+                        :class="{ 'ss-panel__more--open': open }"
+                        :aria-label="menuLabel"
+                        :title="menuLabel"
+                        v-bind="attrs"
+                        v-on="on">
+                        <ss-icon :icon="ellipsis" :size="18" />
+                    </button>
+                </template>
+            </ss-menu>
         </header>
         <div :id="bodyId" class="ss-panel__collapse" :data-closed="isExpanded ? null : ''">
             <div class="ss-panel__inner" :aria-labelledby="title ? titleId : null">
@@ -44,17 +57,20 @@
  * The dashboard panel, with Mainsail Panel parity: same props and slots
  * (`buttons-left`, `icon`, `buttons-title`, `buttons`, default), and the
  * collapsed state persisted per viewport under `cardClass` through
- * gui/getPanelExpand and gui/saveExpandPanel. The body collapses on a smooth
+ * gui/getPanelExpand and gui/saveExpandPanel. Like the prototype the header is
+ * the title only (it toggles collapse) plus a panel's primary buttons and its
+ * one "more" menu (`menuItems`, collapse added). The body collapses on a smooth
  * spring and stays mounted while closed, like Mainsail's v-show.
  */
 import { Component, Mixins, Prop } from 'vue-property-decorator'
-import { ChevronDown } from 'lucide'
+import { ChevronDown, ChevronsDownUp, ChevronsUpDown, Ellipsis } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
 import SsIcon, { SsIconSource } from '@/components/ss/SsIcon.vue'
+import SsMenu, { SsMenuItem } from '@/components/ss/SsMenu.vue'
 
 let uid = 0
 
-@Component({ components: { SsIcon } })
+@Component({ components: { SsIcon, SsMenu } })
 export default class SsPanel extends Mixins(BaseMixin) {
     @Prop({ type: [Array, String], default: null }) declare readonly icon: SsIconSource | null
     @Prop({ type: String, required: true, default: '' }) declare readonly title: string
@@ -68,14 +84,39 @@ export default class SsPanel extends Mixins(BaseMixin) {
     @Prop({ type: Boolean, default: false }) declare readonly hideButtonsOnCollapse: boolean
     /** The one raised object on a page (the print status card). */
     @Prop({ type: Boolean, default: false }) declare readonly hero: boolean
+    /** The panel's one "more" menu (actions and settings); collapse is added to it. */
+    @Prop({ type: Array, default: () => [] }) declare readonly menuItems: SsMenuItem[]
+    @Prop({ type: Number, default: 248 }) declare readonly menuWidth: number
 
     chevron = ChevronDown
+    ellipsis = Ellipsis
     titleId = `ss-panel-title-${++uid}`
     bodyId = `ss-panel-body-${uid}`
 
     get isExpanded(): boolean {
         if (!this.collapsible) return true
         return this.$store.getters['gui/getPanelExpand'](this.cardClass, this.viewport)
+    }
+
+    get menuLabel(): string {
+        return this.$t('Ss.PanelMenu', { title: this.title }).toString()
+    }
+
+    /** The panel's items, then collapse/expand when the panel has items of its own. */
+    get allMenuItems(): SsMenuItem[] {
+        if (!this.menuItems.length) return []
+        if (!this.collapsible) return this.menuItems
+        return [
+            ...this.menuItems,
+            { divider: true },
+            {
+                label: (this.isExpanded ? this.$t('Ss.Collapse', { title: '' }) : this.$t('Ss.Expand', { title: '' }))
+                    .toString()
+                    .trim(),
+                icon: this.isExpanded ? ChevronsDownUp : ChevronsUpDown,
+                action: this.toggle,
+            },
+        ]
     }
 
     toggle(): void {
@@ -136,7 +177,7 @@ export default class SsPanel extends Mixins(BaseMixin) {
     align-items: center;
     gap: 6px;
     min-height: 48px;
-    padding: 6px 6px 0 16px;
+    padding: 8px 8px 0 16px;
 }
 .ss-panel--collapsed .ss-panel__head {
     padding-bottom: 6px;
@@ -153,19 +194,56 @@ export default class SsPanel extends Mixins(BaseMixin) {
 .ss-panel__title {
     display: flex;
     align-items: center;
-    gap: 9px;
+    gap: 6px;
     min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
 }
-.ss-panel__icon {
-    color: var(--ss-icon);
+.ss-panel__title--btn {
+    min-height: 32px;
+    margin-left: -6px;
+    padding: 0 8px 0 6px;
+    border-radius: var(--ss-r-md);
+    cursor: pointer;
 }
-.ss-panel[data-tone] .ss-panel__icon {
-    color: currentColor;
+.ss-panel__title--btn:focus-visible {
+    outline: 2px solid var(--ss-accent);
+    outline-offset: -2px;
+}
+.ss-panel__chev {
+    flex: none;
+    color: var(--ss-icon-faint);
+    opacity: 0;
+    transition:
+        opacity 0.15s ease,
+        transform var(--ss-d-snappy) var(--ss-e-snappy);
+}
+@media (hover: hover) {
+    .ss-panel__title--btn:hover .ss-panel__chev {
+        opacity: 1;
+    }
+}
+.ss-panel__title--btn:focus-visible .ss-panel__chev,
+.ss-panel--collapsed .ss-panel__chev {
+    opacity: 1;
+}
+.ss-panel--collapsed .ss-panel__chev {
+    transform: rotate(-90deg);
+}
+@media (pointer: coarse) {
+    .ss-panel__chev {
+        opacity: 1;
+    }
 }
 .ss-panel__heading {
     margin: 0;
     overflow: hidden;
-    font-size: 14px;
+    font-size: 13.5px;
     font-weight: 600;
     line-height: 1.3;
     letter-spacing: -0.005em;
@@ -181,30 +259,29 @@ export default class SsPanel extends Mixins(BaseMixin) {
     align-items: center;
     gap: 4px;
 }
-.ss-panel__chevron {
+.ss-panel__more {
     display: grid;
+    flex: none;
     place-items: center;
-    width: 36px;
-    height: 36px;
+    width: 32px;
+    height: 32px;
     border: 0;
     border-radius: var(--ss-r-md);
     background: none;
     color: var(--ss-icon);
     cursor: pointer;
-    flex: none;
-}
-.ss-panel__chevron :deep(.ss-icon) {
-    transition: transform var(--ss-d-snappy) var(--ss-e-snappy);
-}
-.ss-panel--collapsed .ss-panel__chevron :deep(.ss-icon) {
-    transform: rotate(-90deg);
+    transition: background-color 0.12s ease;
 }
 @media (hover: hover) {
-    .ss-panel__chevron:hover {
+    .ss-panel__more:hover {
         background: var(--ss-ink-2);
+        color: var(--ss-text-strong);
     }
 }
-.ss-panel__chevron:focus-visible {
+.ss-panel__more--open {
+    background: var(--ss-ink-2);
+}
+.ss-panel__more:focus-visible {
     outline: 2px solid var(--ss-accent);
     outline-offset: -2px;
 }
@@ -227,7 +304,7 @@ export default class SsPanel extends Mixins(BaseMixin) {
     visibility: hidden;
 }
 @media (pointer: coarse) {
-    .ss-panel__chevron {
+    .ss-panel__more {
         width: 44px;
         height: 44px;
     }

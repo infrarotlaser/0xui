@@ -1,5 +1,10 @@
 <template>
-    <ss-panel :icon="icons.Disc3" :title="title" card-class="spoolman-panel" :collapsible="true">
+    <ss-panel
+        :icon="icons.Disc3"
+        :title="title"
+        card-class="spoolman-panel"
+        :collapsible="true"
+        :menu-items="menuItems">
         <template #buttons>
             <spoolman-tools-dropdown v-if="toolsWithSpoolId.length > 0" :tools="toolsWithSpoolId" />
             <ss-button
@@ -9,18 +14,6 @@
                 :icon="icons.ArrowUpDown"
                 :label="changeSpoolTooltip"
                 @click="showChangeSpoolDialog = true" />
-            <ss-menu :items="menuItems" :label="$t('Panels.SpoolmanPanel.Headline')">
-                <template #activator="{ on, attrs, open }">
-                    <ss-button
-                        icon-only
-                        variant="ghost"
-                        :icon="icons.Ellipsis"
-                        :label="$t('Panels.SpoolmanPanel.Headline')"
-                        :active="open"
-                        v-bind="attrs"
-                        v-on="on" />
-                </template>
-            </ss-menu>
         </template>
         <div v-if="active_spool === null" class="sp__empty">
             <p>{{ $t('Panels.SpoolmanPanel.NoActiveSpool') }}</p>

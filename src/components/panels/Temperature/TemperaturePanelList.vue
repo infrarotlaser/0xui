@@ -7,9 +7,9 @@
         <div class="tl__head trow" role="row">
             <span class="trow__icon" aria-hidden="true" />
             <span role="columnheader">{{ $t('Panels.TemperaturePanel.Name') }}</span>
-            <span class="trow__state" role="columnheader">{{ $t('Panels.TemperaturePanel.State') }}</span>
             <span class="trow__num" role="columnheader">{{ $t('Panels.TemperaturePanel.Current') }}</span>
             <span class="trow__num trow__num--pad" role="columnheader">{{ $t('Panels.TemperaturePanel.Target') }}</span>
+            <span class="trow__state" role="columnheader">{{ $t('Panels.TemperaturePanel.State') }}</span>
         </div>
         <temperature-panel-list-item
             v-for="objectName in heaterObjects"

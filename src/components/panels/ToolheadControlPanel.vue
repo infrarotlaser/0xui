@@ -4,25 +4,10 @@
         :icon="icons.Move"
         :title="$t('Panels.ToolheadControlPanel.Headline')"
         collapsible
-        card-class="toolhead-control-panel">
+        card-class="toolhead-control-panel"
+        :menu-items="menuItems">
         <template #buttons-title>
             <ss-badge v-if="homedAxes !== 'xyz'" tone="warning" dot>{{ $t('Ss.Toolhead.NotHomed') }}</ss-badge>
-        </template>
-        <template #buttons>
-            <ss-menu v-if="showButtons" :items="calibrationItems" :label="$t('Ss.Toolhead.MoreActions')">
-                <template #activator="{ on, attrs, open }">
-                    <ss-button
-                        icon-only
-                        variant="ghost"
-                        :icon="icons.Ellipsis"
-                        :label="$t('Ss.Toolhead.MoreActions')"
-                        :active="open"
-                        :disabled="isPrinting"
-                        v-bind="attrs"
-                        v-on="on" />
-                </template>
-            </ss-menu>
-            <toolhead-panel-settings />
         </template>
 
         <div class="th">
@@ -59,19 +44,18 @@
  * Klipper offers; the cog toggles which parts show.
  */
 import { Component, Mixins } from 'vue-property-decorator'
-import { Ellipsis, Gauge, Move, PowerOff, RotateCcw, RotateCw } from 'lucide'
+import { Gauge, Move, PowerOff, RotateCcw, RotateCw } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
 import ControlMixin from '@/components/mixins/control'
 import BarsControl from '@/components/panels/ToolheadControls/BarsControl.vue'
 import CircleControl from '@/components/panels/ToolheadControls/CircleControl.vue'
 import CrossControl from '@/components/panels/ToolheadControls/CrossControl.vue'
 import MoveToControl from '@/components/panels/ToolheadControls/MoveToControl.vue'
-import ToolheadPanelSettings from '@/components/panels/ToolheadControls/ToolheadPanelSettings.vue'
+import { showPartItems } from '@/components/ss/utils/menuItems'
 import ZoffsetControl from '@/components/panels/ToolheadControls/ZoffsetControl.vue'
 import ToolSlider from '@/components/inputs/ToolSlider.vue'
 import SsBadge from '@/components/ss/SsBadge.vue'
-import SsButton from '@/components/ss/SsButton.vue'
-import SsMenu, { SsMenuItem } from '@/components/ss/SsMenu.vue'
+import { SsMenuItem } from '@/components/ss/SsMenu.vue'
 import SsPanel from '@/components/ss/SsPanel.vue'
 
 @Component({
@@ -81,16 +65,13 @@ import SsPanel from '@/components/ss/SsPanel.vue'
         CrossControl,
         MoveToControl,
         SsBadge,
-        SsButton,
-        SsMenu,
         SsPanel,
-        ToolheadPanelSettings,
         ToolSlider,
         ZoffsetControl,
     },
 })
 export default class ToolheadControlPanel extends Mixins(BaseMixin, ControlMixin) {
-    icons = { Ellipsis, Gauge, Move }
+    icons = { Gauge, Move }
 
     get controlStyle(): string {
         return this.$store.state.gui.control.style ?? 'bars'
@@ -126,6 +107,27 @@ export default class ToolheadControlPanel extends Mixins(BaseMixin, ControlMixin
 
     get showSpeedFactor(): boolean {
         return this.$store.state.gui.view.toolhead.showSpeedFactor ?? true
+    }
+
+    /** The panel menu: upstream's 3-dot calibration list (off while printing), then which parts show. */
+    get menuItems(): SsMenuItem[] {
+        const t = (key: string) => this.$t(key).toString()
+        const calibration = this.showButtons
+            ? this.calibrationItems.map((item) => (item.divider ? item : { ...item, disabled: this.isPrinting }))
+            : []
+        const parts = showPartItems(this.$store, t, 'view.toolhead', this.$store.state.gui.view.toolhead ?? {}, [
+            { key: 'showPosition', label: 'Panels.ToolheadControlPanel.PositionOutput' },
+            { key: 'showCoordinates', label: 'Panels.ToolheadControlPanel.CoordinateFields' },
+            { key: 'showControl', label: 'Panels.ToolheadControlPanel.ControlButtons' },
+            { key: 'showZOffset', label: 'Panels.ToolheadControlPanel.ZOffset' },
+            { key: 'showSpeedFactor', label: 'Panels.ToolheadControlPanel.SpeedFactor' },
+        ])
+        return [
+            ...calibration,
+            ...(calibration.length ? [{ divider: true }] : []),
+            { header: true, label: t('Ss.Show') },
+            ...parts,
+        ]
     }
 
     /** Upstream's 3-dot menu: the style's own action button is left out, the rest always shows. */

@@ -5,28 +5,9 @@
         :title="$t('Panels.MiniconsolePanel.Headline')"
         collapsible
         card-class="miniconsole-panel"
+        :menu-items="menuItems"
         hide-buttons-on-collapse>
-        <template #buttons>
-            <ss-button
-                icon-only
-                variant="ghost"
-                :icon="icons.Trash2"
-                :label="$t('Ss.Console.Clear')"
-                @click="clearConsole" />
-            <miniconsole-command-help @onCommand="commandClick($event)" />
-            <ss-menu :items="setupItems" :label="$t('Panels.MiniconsolePanel.SetupConsole')">
-                <template #activator="{ on, attrs, open }">
-                    <ss-button
-                        icon-only
-                        variant="ghost"
-                        :icon="icons.Settings"
-                        :label="$t('Panels.MiniconsolePanel.SetupConsole')"
-                        :active="open"
-                        v-bind="attrs"
-                        v-on="on" />
-                </template>
-            </ss-menu>
-        </template>
+        <miniconsole-command-help ref="help" hide-activator @onCommand="commandClick($event)" />
 
         <div class="mc" :class="{ 'mc--shell': consoleDirection === 'shell' }">
             <div class="mc__input">
@@ -48,7 +29,7 @@
  * filters and raw output. Height follows gui.console.height.
  */
 import { Component, Mixins, Ref, Watch } from 'vue-property-decorator'
-import { Settings, SquareTerminal, Trash2 } from 'lucide'
+import { CircleHelp, SquareTerminal, Trash2 } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
 import ConsoleMixin from '@/components/mixins/console'
 import ConsoleTable from '@/components/console/ConsoleTable.vue'
@@ -65,7 +46,7 @@ export default class MiniconsolePanel extends Mixins(BaseMixin, ConsoleMixin) {
     @Ref() readonly miniConsoleScroll?: HTMLElement
     @Ref() readonly gcodeCommandField!: ConsoleTextarea
 
-    icons = { Settings, SquareTerminal, Trash2 }
+    icons = { CircleHelp, SquareTerminal, Trash2 }
 
     autoscrollTimer: number | null = null
 
@@ -75,6 +56,20 @@ export default class MiniconsolePanel extends Mixins(BaseMixin, ConsoleMixin) {
 
     get events(): ServerStateEvent[] {
         return this.$store.getters['server/getConsoleEvents'](this.consoleDirection === 'table', 250)
+    }
+
+    get menuItems(): SsMenuItem[] {
+        return [
+            { label: this.$t('Ss.Console.Clear').toString(), icon: this.icons.Trash2, action: this.clearConsole },
+            {
+                label: this.$t('Console.CommandList').toString(),
+                icon: this.icons.CircleHelp,
+                action: () => (this.$refs.help as MiniconsoleCommandHelp).open(),
+            },
+            { divider: true },
+            { header: true, label: this.$t('Panels.MiniconsolePanel.SetupConsole').toString() },
+            ...this.setupItems,
+        ]
     }
 
     get setupItems(): SsMenuItem[] {

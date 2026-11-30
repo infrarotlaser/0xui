@@ -1,11 +1,11 @@
 <template>
-    <div class="dash" :class="`dash--${viewport}`">
-        <div v-for="(column, index) in columns" :key="`${viewport}-${index}`" class="dash__col">
+    <div ref="dash" class="dash" :class="`dash--${layout}`">
+        <div v-for="(column, index) in columns" :key="`${layout}-${index}`" class="dash__col">
             <status-panel v-if="index === 0" />
             <template v-for="component in column">
                 <component
                     :is="extractPanelName(component.name)"
-                    :key="`dashboard-${viewport}-${index}-${component.name}`"
+                    :key="`dashboard-${layout}-${index}-${component.name}`"
                     :panel-id="extractPanelId(component.name)" />
             </template>
         </div>
@@ -17,7 +17,8 @@
  * The dashboard: Mainsail's per-viewport layouts (mobile 1 column, tablet
  * 6/6, desktop 5/7, widescreen 3/5/4) with the stored panel order,
  * visibility and macro groups from gui/getPanels. The status panel always
- * leads the first column.
+ * leads the first column. Like the prototype, a tablet dashboard narrower
+ * than 880 px is one wide column, in the stored mobile (one-column) order.
  */
 import Component from 'vue-class-component'
 import { Mixins } from 'vue-property-decorator'
@@ -40,6 +41,7 @@ import WebcamPanel from '@/components/panels/WebcamPanel.vue'
 type LayoutEntry = { name: string; visible: boolean }
 
 const COLUMNS: Record<string, number> = { mobile: 1, tablet: 2, desktop: 2, widescreen: 3 }
+const TWO_COLUMN_MIN = 880
 
 @Component({
     components: {
@@ -60,11 +62,31 @@ const COLUMNS: Record<string, number> = { mobile: 1, tablet: 2, desktop: 2, wide
     },
 })
 export default class PageDashboard extends Mixins(DashboardMixin) {
+    width = 0
+    resizeObserver: ResizeObserver | null = null
+
+    /** The layout in use: the viewport's, except a narrow tablet dashboard uses the mobile one. */
+    get layout(): string {
+        if (this.viewport === 'tablet' && this.width > 0 && this.width < TWO_COLUMN_MIN) return 'mobile'
+        return this.viewport
+    }
+
     /** One list of panels per column; mobile uses column 0, the others 1..n, as in Mainsail. */
     get columns(): LayoutEntry[][] {
-        const count = COLUMNS[this.viewport] ?? 1
+        const count = COLUMNS[this.layout] ?? 1
         if (count === 1) return [this.$store.getters['gui/getPanels']('mobile', 0, true)]
-        return Array.from({ length: count }, (_, i) => this.$store.getters['gui/getPanels'](this.viewport, i + 1, true))
+        return Array.from({ length: count }, (_, i) => this.$store.getters['gui/getPanels'](this.layout, i + 1, true))
+    }
+
+    mounted(): void {
+        const el = this.$refs.dash as HTMLElement
+        this.width = el.clientWidth
+        this.resizeObserver = new ResizeObserver(() => (this.width = el.clientWidth))
+        this.resizeObserver.observe(el)
+    }
+
+    beforeDestroy(): void {
+        this.resizeObserver?.disconnect()
     }
 
     extractPanelName(name: string): string {

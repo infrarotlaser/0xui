@@ -1,7 +1,7 @@
-/* Shared row grid of the temperature list: icon | name | state | current | target */
+/* Shared row grid of the temperature list (prototype order): dot | name | now | target | power */
 .trow {
     display: grid;
-    grid-template-columns: 22px minmax(0, 1fr) 56px 78px var(--trow-target, 104px);
+    grid-template-columns: 12px minmax(0, 1fr) 80px var(--trow-target, 104px) 48px;
     gap: 10px;
     align-items: center;
     min-height: 44px;
@@ -24,7 +24,7 @@
 }
 @container (max-width: 395px) {
     .trow {
-        grid-template-columns: 22px minmax(0, 1fr) 72px var(--trow-target, 104px);
+        grid-template-columns: 12px minmax(0, 1fr) 72px var(--trow-target, 104px);
     }
     .trow__state {
         display: none;

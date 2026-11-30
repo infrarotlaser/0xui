@@ -27,10 +27,9 @@
                     :rel="point.target === '_blank' ? 'noopener' : null"
                     :aria-current="isActive(point) ? 'page' : null"
                     :data-active="isActive(point) ? '' : null"
-                    :title="variant === 'rail' ? point.title : null"
-                    :aria-label="variant === 'rail' ? point.title : null">
+                    :title="variant === 'rail' ? point.title : null">
                     <ss-icon :icon="iconFor(point)" :size="variant === 'rail' ? 20 : 18" />
-                    <span v-if="variant === 'full'" class="shell-nav__label">{{ point.title }}</span>
+                    <span class="shell-nav__label">{{ point.title }}</span>
                 </component>
                 <div v-if="point.to === '/allPrinters'" :key="`sep-${i}`" class="shell-nav__sep" role="separator" />
             </template>
@@ -262,12 +261,27 @@ export default class ShellNav extends Mixins(BaseMixin, NavigationMixin, ThemeMi
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+/* Rail: icon over a small label, like the prototype */
 .shell-nav--rail .shell-nav__item {
+    flex-direction: column;
     justify-content: center;
-    width: 48px;
-    height: 44px;
+    gap: 4px;
+    width: 66px;
+    height: 58px;
     margin: 0 auto;
-    padding: 0;
+    padding: 0 1px;
+    font-size: 10.5px;
+    line-height: 1.15;
+}
+.shell-nav--rail .shell-nav__label {
+    display: -webkit-box;
+    max-width: 100%;
+    overflow: hidden;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
 }
 .shell-nav__sep {
     height: 1px;
@@ -285,7 +299,7 @@ export default class ShellNav extends Mixins(BaseMixin, NavigationMixin, ThemeMi
     padding: 12px 0 0;
 }
 @media (pointer: coarse) {
-    .shell-nav__item {
+    .shell-nav--full .shell-nav__item {
         height: 44px;
     }
 }

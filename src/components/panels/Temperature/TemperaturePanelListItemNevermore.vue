@@ -3,10 +3,9 @@
         <button
             type="button"
             class="trow__icon ti__icon"
-            :style="{ color: iconColor }"
             :aria-label="$t('Panels.TemperaturePanel.Settings') + ': ' + formatName"
             @click="showEditDialog = true">
-            <ss-icon :icon="icons.Fan" :size="18" :class="{ 'icon-rotate': spinning }" />
+            <span class="ti__dot" :style="{ background: iconColor }" />
         </button>
         <span class="ti__name" role="cell">
             <button type="button" class="ti__namebtn" @click="showEditDialog = true">{{ formatName }}</button>
