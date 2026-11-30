@@ -1,35 +1,45 @@
 <template>
-    <panel
-        :title="$t('Heightmap.Profiles')"
-        card-class="heightmap-profiles-panel"
-        :icon="mdiStackOverflow"
-        :collapsible="true"
-        class="mt-6 mt-md-0">
-        <v-card-text v-if="Object.keys(profiles).length" class="px-0 py-3">
-            <template v-for="(profile, name, index) in profiles">
-                <v-divider v-if="index" :key="`deliver_${name}`" class="my-3" />
-                <heightmap-profiles-panel-row :key="`profile_${name}`" :profile="profile" :name="name" />
-            </template>
-        </v-card-text>
-        <v-card-text v-else>
-            <p class="mb-0">{{ $t('Heightmap.NoProfile') }}</p>
-        </v-card-text>
-    </panel>
+    <ss-panel :title="$t('Heightmap.Profiles')" card-class="heightmap-profiles-panel" :icon="icons.Layers" collapsible>
+        <div v-if="Object.keys(profiles).length" class="hpp">
+            <heightmap-profiles-panel-row
+                v-for="(profile, name) in profiles"
+                :key="`profile_${name}`"
+                :profile="profile"
+                :name="name" />
+        </div>
+        <p v-else class="hpp__empty">{{ $t('Heightmap.NoProfile') }}</p>
+    </ss-panel>
 </template>
-<script lang="ts">
-import { Component, Mixins } from 'vue-property-decorator'
-import BaseMixin from '@/components/mixins/base'
-import { mdiStackOverflow } from '@mdi/js'
-import HeightmapProfilesPanelRow from '@/components/panels/Heightmap/HeightmapProfilesPanelRow.vue'
 
-@Component({
-    components: { HeightmapProfilesPanelRow },
-})
+<script lang="ts">
+/**
+ * Saved bed mesh profiles (Mainsail HeightmapProfilesPanel).
+ */
+import { Component, Mixins } from 'vue-property-decorator'
+import { Layers } from 'lucide'
+import BaseMixin from '@/components/mixins/base'
+import HeightmapProfilesPanelRow from '@/components/panels/Heightmap/HeightmapProfilesPanelRow.vue'
+import SsPanel from '@/components/ss/SsPanel.vue'
+
+@Component({ components: { HeightmapProfilesPanelRow, SsPanel } })
 export default class HeightmapProfilesPanel extends Mixins(BaseMixin) {
-    mdiStackOverflow = mdiStackOverflow
+    icons = { Layers }
 
     get profiles() {
         return this.$store.state.printer.bed_mesh?.profiles ?? {}
     }
 }
 </script>
+
+<style scoped>
+.hpp {
+    display: grid;
+    padding: 0 12px 10px 16px;
+}
+.hpp__empty {
+    margin: 0;
+    padding: 6px 16px 18px;
+    color: var(--ss-text-faint);
+    font: 13px var(--ss-font);
+}
+</style>

@@ -1,155 +1,133 @@
 <template>
-    <v-row class="rowProfile">
-        <v-col class="pl-6">
-            <span
-                :class="{ 'font-weight-bold': is_active, currentMeshName: is_active, 'cursor-pointer': true }"
-                @click="clickOnName">
-                {{ name }}
-            </span>
-        </v-col>
-        <v-col class="col-auto text-center d-flex align-center justify-center pr-6">
-            <v-tooltip top color="rgba(0,0,0,0.8)">
-                <template #activator="{ on, attrs }">
-                    <small v-bind="attrs" v-on="on">{{ variance }}</small>
-                </template>
-                <span>
-                    max: {{ max }}
-                    <br />
-                    min: {{ min }}
-                </span>
-            </v-tooltip>
-        </v-col>
-        <v-col class="col-auto py-0 d-flex flex-row align-center justify-end">
-            <v-btn
-                v-if="!is_active"
-                text
-                tile
-                class="px-2 minwidth-0"
-                :loading="isLoadingLoad"
-                style="height: 48px; width: 48px"
-                @click="loadProfile">
-                <v-icon>{{ mdiProgressUpload }}</v-icon>
-            </v-btn>
-            <v-btn
-                v-else
-                text
-                tile
-                class="px-2 minwidth-0"
-                :loading="isLoadingLoad"
-                style="height: 48px; width: 48px"
-                @click="showRename = true">
-                <v-icon>{{ mdiPencil }}</v-icon>
-            </v-btn>
-            <v-btn
-                text
-                tile
-                class="px-2 minwidth-0"
-                style="height: 48px; width: 48px"
-                :loading="isLoadingRemove"
-                :title="$t('Heightmap.DeleteBedMeshProfile')"
-                @click="showRemove = true">
-                <v-icon>{{ mdiDelete }}</v-icon>
-            </v-btn>
-        </v-col>
-        <confirmation-dialog
+    <div class="hpr" :data-active="is_active ? '' : null">
+        <button
+            type="button"
+            class="hpr__name"
+            :title="is_active ? $t('Heightmap.RenameBedMeshProfile') : $t('Ss.Heightmap.LoadProfile', { name })"
+            @click="clickOnName">
+            {{ name }}
+        </button>
+        <ss-tooltip>
+            <template #activator="{ on, attrs }">
+                <small class="hpr__range" tabindex="0" v-bind="attrs" v-on="on">{{ variance }} mm</small>
+            </template>
+            max: {{ max }}
+            <br />
+            min: {{ min }}
+        </ss-tooltip>
+        <ss-button v-if="!is_active" size="sm" :icon="icons.Upload" :loading="isLoadingLoad" @click="loadProfile">
+            {{ $t('Ss.Heightmap.Load') }}
+        </ss-button>
+        <ss-button
+            v-else
+            size="sm"
+            variant="ghost"
+            icon-only
+            :icon="icons.Pencil"
+            :label="$t('Heightmap.RenameBedMeshProfile')"
+            :loading="isLoadingLoad"
+            @click="showRename = true" />
+        <ss-button
+            size="sm"
+            variant="ghost"
+            icon-only
+            :icon="icons.Trash2"
+            :label="$t('Heightmap.DeleteBedMeshProfile')"
+            :loading="isLoadingRemove"
+            @click="showRemove = true" />
+        <ss-confirm-dialog
             v-model="showRemove"
-            :icon="mdiGrid"
             :title="$t('Heightmap.BedMeshRemove')"
             :text="$t('Heightmap.DoYouReallyWantToDelete', { name })"
-            :action-button-text="$t('Buttons.Delete')"
-            :cancel-button-text="$t('Buttons.Cancel')"
+            :action-label="$t('Buttons.Delete')"
+            :cancel-label="$t('Buttons.Cancel')"
+            :action-icon="icons.Trash2"
+            danger
             @action="removeProfile" />
         <heightmap-rename-profile-dialog v-model="showRename" :name="name" />
-    </v-row>
+    </div>
 </template>
+
 <script lang="ts">
+/**
+ * One saved profile (Mainsail HeightmapProfilesPanelRow): its range (max
+ * and min on hover), load, or rename when it is the loaded one, and delete
+ * after a confirmation. Clicking the name loads it, or renames the loaded
+ * one. Same commands and loading keys as upstream.
+ */
 import { Component, Mixins, Prop } from 'vue-property-decorator'
-import { mdiDelete, mdiGrid, mdiPencil, mdiProgressUpload } from '@mdi/js'
+import { Pencil, Trash2, Upload } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
 import { PrinterStateBedMeshProfile } from '@/store/printer/types'
 import HeightmapRenameProfileDialog from '@/components/dialogs/HeightmapRenameProfileDialog.vue'
-import ConfirmationDialog from '@/components/dialogs/ConfirmationDialog.vue'
+import SsButton from '@/components/ss/SsButton.vue'
+import SsConfirmDialog from '@/components/ss/SsConfirmDialog.vue'
+import SsTooltip from '@/components/ss/SsTooltip.vue'
+import { flatten } from '@/components/panels/Heightmap/heightmapHelpers'
 
-@Component({
-    components: { HeightmapRenameProfileDialog, ConfirmationDialog },
-})
+@Component({ components: { HeightmapRenameProfileDialog, SsButton, SsConfirmDialog, SsTooltip } })
 export default class HeightmapProfilesPanelRow extends Mixins(BaseMixin) {
-    mdiDelete = mdiDelete
-    mdiGrid = mdiGrid
-    mdiPencil = mdiPencil
-    mdiProgressUpload = mdiProgressUpload
+    @Prop({ type: String, required: true }) declare readonly name: string
+    @Prop({ type: Object, required: true }) declare readonly profile: PrinterStateBedMeshProfile
 
-    @Prop({ type: String, required: true }) name!: string
-    @Prop({ type: Object, required: true }) profile!: PrinterStateBedMeshProfile
+    icons = { Pencil, Trash2, Upload }
 
     showRemove = false
     showRename = false
 
-    get points() {
-        const points: number[] = []
-
-        for (let i = 0; i < this.profile.points.length; i++) {
-            for (let j = 0; j < this.profile.points[i].length; j++) {
-                points.push(this.profile.points[i][j])
-            }
-        }
-
-        return points
+    get points(): number[] {
+        return flatten(this.profile.points ?? [])
     }
 
-    get min() {
+    get min(): number {
         return Math.round(Math.min(...this.points) * 1000) / 1000
     }
 
-    get max() {
+    get max(): number {
         return Math.round(Math.max(...this.points) * 1000) / 1000
     }
 
-    get variance() {
+    get variance(): string {
         return Math.abs(this.min - this.max).toFixed(3)
     }
 
-    get is_active() {
+    get is_active(): boolean {
         const currentProfile = this.$store.state.printer.bed_mesh?.profile_name ?? ''
-
         return currentProfile === this.name
     }
 
-    get loadingNameLoad() {
+    get loadingNameLoad(): string {
         return `bedMeshLoad_${this.name}`
     }
 
-    get loadingNameRemove() {
+    get loadingNameRemove(): string {
         return `bedMeshRemove_${this.name}`
     }
 
-    get isLoadingLoad() {
+    get isLoadingLoad(): boolean {
         return this.loadings.includes(this.loadingNameLoad)
     }
 
-    get isLoadingRemove() {
+    get isLoadingRemove(): boolean {
         return this.loadings.includes(this.loadingNameRemove)
     }
 
-    clickOnName() {
+    clickOnName(): void {
         if (this.is_active) {
             this.showRename = true
             return
         }
-
         this.loadProfile()
     }
 
     loadProfile(): void {
         const gcode = `BED_MESH_PROFILE LOAD="${this.name}"`
-
         this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
         this.$socket.emit('printer.gcode.script', { script: gcode }, { loading: this.loadingNameLoad })
     }
 
     removeProfile(): void {
         const gcode = `BED_MESH_PROFILE REMOVE="${this.name}"`
-
         this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
         this.$socket.emit('printer.gcode.script', { script: gcode }, { loading: this.loadingNameRemove })
     }
@@ -157,7 +135,44 @@ export default class HeightmapProfilesPanelRow extends Mixins(BaseMixin) {
 </script>
 
 <style scoped>
-.currentMeshName {
-    color: var(--v-primary-base);
+.hpr {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    border-bottom: 1px solid var(--ss-line-faint);
+    font-family: var(--ss-font);
+}
+.hpr:last-child {
+    border-bottom: 0;
+}
+.hpr__name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ss-text-strong);
+    font: 500 13px var(--ss-font);
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.hpr[data-active] .hpr__name {
+    color: var(--ss-accent-text);
+    font-weight: 600;
+}
+.hpr__name:focus-visible {
+    outline: 2px solid var(--ss-accent);
+    outline-offset: 2px;
+    border-radius: 3px;
+}
+.hpr__range {
+    color: var(--ss-text-faint);
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
 }
 </style>

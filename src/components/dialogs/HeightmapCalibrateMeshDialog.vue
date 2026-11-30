@@ -1,84 +1,75 @@
 <template>
-    <v-dialog v-model="showDialog" persistent :max-width="400" @keydown.esc="closeDialog">
-        <panel
-            :title="$t('Heightmap.BedMeshCalibrate')"
-            :icon="mdiGrid"
-            card-class="heightmap-calibrate-dialog"
-            :margin-bottom="false">
-            <template #buttons>
-                <v-btn icon tile @click="closeDialog">
-                    <v-icon>{{ mdiCloseThick }}</v-icon>
-                </v-btn>
-            </template>
-            <v-card-text>
-                <v-text-field
-                    ref="input"
-                    v-model="name"
-                    :label="$t('Heightmap.Name')"
-                    required
-                    :rules="rules"
-                    @update:error="
-                        (newVal) => {
-                            isInvalidName = newVal
-                        }
-                    "
-                    @keyup.enter="calibrateMesh" />
-            </v-card-text>
-            <v-card-actions>
-                <v-spacer />
-                <v-btn text @click="closeDialog">{{ $t('Buttons.Cancel') }}</v-btn>
-                <v-btn :disabled="isInvalidName" color="primary" text @click="calibrateMesh">
-                    {{ $t('Heightmap.Calibrate') }}
-                </v-btn>
-            </v-card-actions>
-        </panel>
-    </v-dialog>
+    <ss-dialog
+        v-model="showDialog"
+        :title="$t('Heightmap.BedMeshCalibrate')"
+        :width="400"
+        persistent
+        card-class="heightmap-calibrate-dialog">
+        <template #icon><ss-icon :icon="icons.ScanLine" :size="18" class="dlg-icon" /></template>
+        <form id="heightmap-calibrate" @submit.prevent="calibrateMesh">
+            <ss-text-field ref="input" v-model="name" :label="$t('Heightmap.Name')" :error="error" />
+        </form>
+        <template #actions>
+            <ss-button variant="ghost" @click="closeDialog">{{ $t('Buttons.Cancel') }}</ss-button>
+            <ss-button variant="primary" type="submit" form="heightmap-calibrate" :disabled="!!error">
+                {{ $t('Heightmap.Calibrate') }}
+            </ss-button>
+        </template>
+    </ss-dialog>
 </template>
+
 <script lang="ts">
-import { Component, Mixins, Ref, VModel, Watch } from 'vue-property-decorator'
-import type { FocusableRef } from '@/types/vuetify'
+/**
+ * Probe a new mesh into a profile (Mainsail HeightmapCalibrateMeshDialog):
+ * `BED_MESH_CALIBRATE PROFILE="name"`, "default" prefilled. Unlike upstream,
+ * Enter can't send an empty or non-ASCII name.
+ */
+import { Component, Mixins, VModel, Watch } from 'vue-property-decorator'
+import { ScanLine } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
-import { mdiCloseThick, mdiGrid } from '@mdi/js'
+import SsButton from '@/components/ss/SsButton.vue'
+import SsDialog from '@/components/ss/SsDialog.vue'
+import SsIcon from '@/components/ss/SsIcon.vue'
+import SsTextField from '@/components/ss/SsTextField.vue'
+import { isAscii } from '@/components/panels/Heightmap/heightmapHelpers'
 
-@Component
-export default class HeightmapRenameProfileDialog extends Mixins(BaseMixin) {
-    mdiCloseThick = mdiCloseThick
-    mdiGrid = mdiGrid
-
+@Component({ components: { SsButton, SsDialog, SsIcon, SsTextField } })
+export default class HeightmapCalibrateMeshDialog extends Mixins(BaseMixin) {
     @VModel({ type: Boolean }) showDialog!: boolean
-    @Ref() readonly input!: FocusableRef
 
-    isInvalidName = false
+    icons = { ScanLine }
+
     name = ''
 
-    rules = [
-        (value: string) => !!value || this.$t('Heightmap.InvalidNameEmpty'),
-
-        // eslint-disable-next-line no-control-regex
-        (value: string) => value === value.replace(/[^\x00-\x7F]/g, '') || this.$t('Heightmap.InvalidNameAscii'),
-    ]
-
-    calibrateMesh(): void {
-        const gcode = `BED_MESH_CALIBRATE PROFILE="${this.name}"`
-
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode }, { loading: 'bedMeshCalibrate' })
-
-        this.closeDialog()
-    }
-
-    closeDialog() {
-        this.showDialog = false
+    get error(): string {
+        if (!this.name) return this.$t('Heightmap.InvalidNameEmpty').toString()
+        if (!isAscii(this.name)) return this.$t('Heightmap.InvalidNameAscii').toString()
+        return ''
     }
 
     @Watch('showDialog')
-    onShowDialogChanged(newVal: boolean) {
+    onShowDialogChanged(newVal: boolean): void {
         if (!newVal) return
-
         this.name = 'default'
-        setTimeout(() => {
-            this.input?.focus()
-        })
+        window.setTimeout(() => (this.$refs.input as SsTextField | undefined)?.focus(true), 60)
+    }
+
+    calibrateMesh(): void {
+        if (this.error) return
+        const gcode = `BED_MESH_CALIBRATE PROFILE="${this.name}"`
+        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
+        this.$socket.emit('printer.gcode.script', { script: gcode }, { loading: 'bedMeshCalibrate' })
+        this.closeDialog()
+    }
+
+    closeDialog(): void {
+        this.showDialog = false
     }
 }
 </script>
+
+<style scoped>
+.dlg-icon {
+    color: var(--ss-icon);
+}
+</style>

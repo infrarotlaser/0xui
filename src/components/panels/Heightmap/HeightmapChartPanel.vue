@@ -1,158 +1,128 @@
 <template>
-    <panel card-class="heightmap-map-panel" :title="$t('Heightmap.Heightmap')" :icon="mdiGrid">
+    <ss-panel card-class="heightmap-map-panel" :title="$t('Heightmap.Heightmap')" :icon="icons.Grid3x3">
+        <template #buttons-title>
+            <ss-badge v-if="is_active" class="hmc__badge">{{ name }}</ss-badge>
+            <ss-badge v-else tone="warning" dot>{{ $t('Ss.Heightmap.NoMesh') }}</ss-badge>
+        </template>
         <template #buttons>
-            <v-btn
-                icon
-                tile
-                class="d-none d-sm-flex"
+            <ss-button
+                size="sm"
+                variant="ghost"
+                icon-only
+                :icon="icons.House"
+                :label="$t('Heightmap.TitleHomeAll')"
+                :class="homedAxes.includes('xyz') ? 'hmc__homed' : 'hmc__unhomed'"
                 :disabled="printerIsPrinting"
-                :color="homedAxes.includes('xyz') ? 'primary' : 'warning'"
                 :loading="loadings.includes('homeAll')"
-                :title="$t('Heightmap.TitleHomeAll')"
-                :ripple="true"
-                @click="homePrinter">
-                <v-icon>{{ mdiHome }}</v-icon>
-            </v-btn>
-            <v-btn
+                @click="homePrinter" />
+            <ss-button
                 v-if="is_active"
-                text
-                tile
-                class="d-none d-sm-flex"
-                :loading="loadings.includes('bedMeshClear')"
+                size="sm"
+                variant="ghost"
+                :icon="icons.Eraser"
                 :title="$t('Heightmap.TitleClear')"
+                :loading="loadings.includes('bedMeshClear')"
                 @click="clearBedMesh">
                 {{ $t('Heightmap.Clear') }}
-            </v-btn>
-            <v-btn
-                text
-                tile
-                class="d-none d-sm-flex"
-                :loading="loadings.includes('bedMeshCalibrate')"
-                :disabled="printerIsPrinting"
+            </ss-button>
+            <ss-button
+                size="sm"
+                variant="primary"
+                :icon="icons.ScanLine"
                 :title="$t('Heightmap.TitleCalibrate')"
+                :disabled="printerIsPrinting"
+                :loading="loadings.includes('bedMeshCalibrate')"
                 @click="calibrateDialog = true">
                 {{ $t('Heightmap.Calibrate') }}
-            </v-btn>
+            </ss-button>
         </template>
-        <v-card-text class="d-sm-none text-center pb-0">
-            <v-item-group tile class="v-btn-toggle" name="controllers">
-                <v-btn
-                    text
-                    small
-                    class="px-2 minwidth-0"
-                    :disabled="printerIsPrinting"
-                    :color="homedAxes.includes('xyz') ? 'primary' : 'warning'"
-                    :loading="loadings.includes('homeAll')"
-                    :title="$t('Heightmap.TitleHomeAll')"
-                    @click="homePrinter">
-                    <v-icon :color="homedAxes.includes('xyz') ? 'primary' : 'warning'" small>
-                        {{ mdiHome }}
-                    </v-icon>
-                </v-btn>
-                <v-btn
-                    v-if="bed_mesh"
-                    text
-                    small
-                    class="px-2 minwidth-0"
-                    color="primary"
-                    :loading="loadings.includes('bedMeshClear')"
-                    :title="$t('Heightmap.TitleClear')"
-                    @click="clearBedMesh">
-                    {{ $t('Heightmap.Clear') }}
-                </v-btn>
-                <v-btn
-                    text
-                    small
-                    class="px-2 minwidth-0"
-                    color="primary"
-                    :loading="loadings.includes('bedMeshCalibrate')"
-                    :disabled="printerIsPrinting"
-                    :title="$t('Heightmap.TitleCalibrate')"
-                    @click="calibrateDialog = true">
-                    {{ $t('Heightmap.Calibrate') }}
-                </v-btn>
-            </v-item-group>
-        </v-card-text>
-        <template v-if="!is_active">
-            <v-card-text class="text-center py-3 font-italic">
-                {{ $t('Heightmap.NoBedMeshHasBeenLoadedYet') }}
-            </v-card-text>
-        </template>
+
+        <div v-if="!is_active" class="hmc__empty">
+            <ss-icon :icon="icons.Grid3x3" :size="28" />
+            <p>{{ $t('Heightmap.NoBedMeshHasBeenLoadedYet') }}</p>
+        </div>
         <template v-else>
-            <v-card-text class="py-0 px-0">
-                <v-row>
-                    <v-col class="">
-                        <heightmap-chart
-                            :show-probed="showProbed"
-                            :show-mesh="showMesh"
-                            :show-flat="showFlat"
-                            :wireframe="wireframe"
-                            :scale-gradient="scaleGradient"
-                            :scale-z-max="scaleZMax" />
-                    </v-col>
-                </v-row>
-                <v-row>
-                    <v-col class="col-12 col-sm-auto pt-0 pb-0 pl-lg-6 d-flex justify-center justify-sm-start">
-                        <v-switch v-model="scaleGradient" :label="$t('Heightmap.ScaleGradient')" class="mt-0 ml-5" />
-                    </v-col>
-                    <v-col class="d-flex justify-center pt-0 pb-6 pb-lg-3">
-                        <v-checkbox
-                            v-model="showProbed"
-                            :label="$t('Heightmap.Probed')"
-                            hide-details
-                            class="mx-3 mt-0" />
-                        <v-checkbox v-model="showMesh" :label="$t('Heightmap.Mesh')" hide-details class="mx-3 mt-0" />
-                        <v-checkbox v-model="showFlat" :label="$t('Heightmap.Flat')" hide-details class="mx-3 mt-0" />
-                        <v-checkbox
-                            v-model="wireframe"
-                            :label="$t('Heightmap.Wireframe')"
-                            hide-details
-                            class="mx-3 mt-0" />
-                    </v-col>
-                </v-row>
-            </v-card-text>
-            <v-divider />
-            <v-card-text class="pt-0 pb-3">
-                <v-row>
-                    <v-col>
-                        <v-slider
-                            v-model="scaleZMax"
-                            :label="$t('Heightmap.ScaleZMax')"
-                            :min="heightmapRangeLimit[0]"
-                            :max="heightmapRangeLimit[1]"
-                            :step="0.1"
-                            ticks="always"
-                            class="mt-4"
-                            hide-details />
-                    </v-col>
-                </v-row>
-            </v-card-text>
+            <div class="hmc__opts" role="group" :aria-label="$t('Ss.Heightmap.ViewOptions')">
+                <label v-for="opt in options" :key="opt.key" class="hmc__opt">
+                    <ss-toggle :value="opt.value" :label="opt.label" @input="opt.set" />
+                    <span>{{ opt.label }}</span>
+                </label>
+            </div>
+            <div ref="viz" class="hmc__viz">
+                <heightmap-chart
+                    :show-probed="showProbed"
+                    :show-mesh="showMesh"
+                    :show-flat="showFlat"
+                    :wireframe="wireframe"
+                    :scale-gradient="scaleGradient"
+                    :scale-z-max="scaleZMax"
+                    :height="chartHeight" />
+            </div>
+            <div class="hmc__scale">
+                <span class="hmc__scale-label">{{ $t('Heightmap.ScaleZMax') }}</span>
+                <ss-slider
+                    class="hmc__slider"
+                    :value="zDraft"
+                    :min="heightmapRangeLimit[0]"
+                    :max="heightmapRangeLimit[1]"
+                    :step="0.1"
+                    :label="$t('Heightmap.ScaleZMax')"
+                    @input="zDraft = $event"
+                    @change="scaleZMax = $event" />
+                <span class="hmc__scale-value">± {{ zDraft.toFixed(1) }} mm</span>
+            </div>
         </template>
         <heightmap-calibrate-mesh-dialog v-model="calibrateDialog" />
-    </panel>
+    </ss-panel>
 </template>
+
 <script lang="ts">
-import { Component, Mixins } from 'vue-property-decorator'
+/**
+ * The bed mesh panel (Mainsail HeightmapChartPanel): home all, clear and
+ * calibrate in the header, the 3D mesh with probed / mesh / flat reference /
+ * wireframe / scale gradient toggles, and the Z scale. Same commands,
+ * loading keys and view.heightmap settings as upstream. The Z scale saves
+ * its setting when the slider is released (upstream wrote it on every step
+ * of the drag).
+ */
+import { Component, Mixins, Watch } from 'vue-property-decorator'
+import { Eraser, Grid3x3, House, ScanLine } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
-import { mdiGrid, mdiHome } from '@mdi/js'
 import ControlMixin from '@/components/mixins/control'
 import BedmeshMixin from '@/components/mixins/bedmesh'
+import HeightmapChart from '@/components/charts/HeightmapChart.vue'
 import HeightmapCalibrateMeshDialog from '@/components/dialogs/HeightmapCalibrateMeshDialog.vue'
+import SsBadge from '@/components/ss/SsBadge.vue'
+import SsButton from '@/components/ss/SsButton.vue'
+import SsIcon from '@/components/ss/SsIcon.vue'
+import SsPanel from '@/components/ss/SsPanel.vue'
+import SsSlider from '@/components/ss/SsSlider.vue'
+import SsToggle from '@/components/ss/SsToggle.vue'
 
 @Component({
-    components: { HeightmapCalibrateMeshDialog },
+    components: {
+        HeightmapCalibrateMeshDialog,
+        HeightmapChart,
+        SsBadge,
+        SsButton,
+        SsIcon,
+        SsPanel,
+        SsSlider,
+        SsToggle,
+    },
 })
 export default class HeightmapChartPanel extends Mixins(BaseMixin, ControlMixin, BedmeshMixin) {
-    mdiGrid = mdiGrid
-    mdiHome = mdiHome
+    icons = { Eraser, Grid3x3, House, ScanLine }
 
     calibrateDialog = false
+    zDraft = 0.5
+    chartHeight = 520
 
     get showProbed(): boolean {
         return this.$store.state.gui.view.heightmap.probed ?? true
     }
 
-    set showProbed(newVal) {
+    set showProbed(newVal: boolean) {
         this.$store.dispatch('gui/saveSetting', { name: 'view.heightmap.probed', value: newVal })
     }
 
@@ -160,7 +130,7 @@ export default class HeightmapChartPanel extends Mixins(BaseMixin, ControlMixin,
         return this.$store.state.gui.view.heightmap.mesh ?? true
     }
 
-    set showMesh(newVal) {
+    set showMesh(newVal: boolean) {
         this.$store.dispatch('gui/saveSetting', { name: 'view.heightmap.mesh', value: newVal })
     }
 
@@ -168,7 +138,7 @@ export default class HeightmapChartPanel extends Mixins(BaseMixin, ControlMixin,
         return this.$store.state.gui.view.heightmap.flat ?? true
     }
 
-    set showFlat(newVal) {
+    set showFlat(newVal: boolean) {
         this.$store.dispatch('gui/saveSetting', { name: 'view.heightmap.flat', value: newVal })
     }
 
@@ -176,7 +146,7 @@ export default class HeightmapChartPanel extends Mixins(BaseMixin, ControlMixin,
         return this.$store.state.gui.view.heightmap.wireframe ?? true
     }
 
-    set wireframe(newVal) {
+    set wireframe(newVal: boolean) {
         this.$store.dispatch('gui/saveSetting', { name: 'view.heightmap.wireframe', value: newVal })
     }
 
@@ -184,7 +154,7 @@ export default class HeightmapChartPanel extends Mixins(BaseMixin, ControlMixin,
         return this.$store.state.gui.view.heightmap.scaleGradient ?? false
     }
 
-    set scaleGradient(newVal) {
+    set scaleGradient(newVal: boolean) {
         this.$store.dispatch('gui/saveSetting', { name: 'view.heightmap.scaleGradient', value: newVal })
     }
 
@@ -192,8 +162,43 @@ export default class HeightmapChartPanel extends Mixins(BaseMixin, ControlMixin,
         return this.$store.state.gui.view.heightmap.scaleZMax ?? 0.5
     }
 
-    set scaleZMax(newVal) {
+    set scaleZMax(newVal: number) {
         this.$store.dispatch('gui/saveSetting', { name: 'view.heightmap.scaleZMax', value: newVal })
+    }
+
+    get options(): { key: string; label: string; value: boolean; set: (v: boolean) => void }[] {
+        return [
+            {
+                key: 'probed',
+                label: this.$t('Heightmap.Probed').toString(),
+                value: this.showProbed,
+                set: (v) => (this.showProbed = v),
+            },
+            {
+                key: 'mesh',
+                label: this.$t('Heightmap.Mesh').toString(),
+                value: this.showMesh,
+                set: (v) => (this.showMesh = v),
+            },
+            {
+                key: 'flat',
+                label: this.$t('Ss.Heightmap.FlatReference').toString(),
+                value: this.showFlat,
+                set: (v) => (this.showFlat = v),
+            },
+            {
+                key: 'wireframe',
+                label: this.$t('Heightmap.Wireframe').toString(),
+                value: this.wireframe,
+                set: (v) => (this.wireframe = v),
+            },
+            {
+                key: 'scaleGradient',
+                label: this.$t('Heightmap.ScaleGradient').toString(),
+                value: this.scaleGradient,
+                set: (v) => (this.scaleGradient = v),
+            },
+        ]
     }
 
     get heightmapRangeLimit(): number[] {
@@ -203,18 +208,112 @@ export default class HeightmapChartPanel extends Mixins(BaseMixin, ControlMixin,
         return [minRange, maxRange]
     }
 
+    @Watch('scaleZMax', { immediate: true })
+    onScaleZMax(newVal: number): void {
+        this.zDraft = newVal
+    }
+
+    mounted(): void {
+        this.updateChartHeight()
+        window.addEventListener('resize', this.updateChartHeight)
+    }
+
+    beforeDestroy(): void {
+        window.removeEventListener('resize', this.updateChartHeight)
+    }
+
+    /** Like the prototype: about half the window tall, between 320 and 600 px. */
+    updateChartHeight(): void {
+        this.chartHeight = Math.round(Math.min(600, Math.max(320, window.innerHeight * 0.58)))
+    }
+
     homePrinter(): void {
         const gcode = 'G28'
-
         this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
         this.$socket.emit('printer.gcode.script', { script: gcode }, { loading: 'homeAll' })
     }
 
     clearBedMesh(): void {
         const gcode = 'BED_MESH_CLEAR'
-
         this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
         this.$socket.emit('printer.gcode.script', { script: gcode }, { loading: 'bedMeshClear' })
     }
 }
 </script>
+
+<style scoped>
+.hmc__badge {
+    max-width: 22ch;
+}
+.hmc__homed :deep(.ss-icon) {
+    color: var(--ss-accent-text);
+}
+.hmc__unhomed :deep(.ss-icon) {
+    color: var(--ss-warning-text);
+}
+.hmc__empty {
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+    padding: 36px 18px 42px;
+    color: var(--ss-icon-faint);
+    font: 13px var(--ss-font);
+}
+.hmc__empty p {
+    margin: 0;
+    color: var(--ss-text-faint);
+}
+.hmc__opts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 18px;
+    padding: 2px 16px 12px;
+}
+.hmc__opt {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 28px;
+    color: var(--ss-text);
+    font: 12.5px var(--ss-font);
+    cursor: pointer;
+    user-select: none;
+}
+.hmc__viz {
+    position: relative;
+    margin: 0 16px;
+    overflow: hidden;
+    border-radius: var(--ss-r-lg);
+    background: radial-gradient(90% 80% at 50% 30%, #18181c, var(--ss-well));
+    box-shadow: inset 0 0 0 1px var(--ss-line-faint);
+}
+.hmc__scale {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px 16px;
+    font-family: var(--ss-font);
+}
+.hmc__scale-label {
+    color: var(--ss-text);
+    font-size: 12.5px;
+}
+.hmc__scale-value {
+    min-width: 7ch;
+    color: var(--ss-text-strong);
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    text-align: right;
+}
+@media (max-width: 599px) {
+    .hmc__scale {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .hmc__scale-label {
+        grid-column: 1 / -1;
+    }
+}
+</style>
