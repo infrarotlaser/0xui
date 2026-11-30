@@ -1,75 +1,81 @@
 <template>
-    <panel
+    <ss-panel
         v-if="klipperState === 'ready' && existsPrinterConfig && missingConfigs.length"
-        :icon="mdiAlertCircle"
+        :icon="icons.CircleAlert"
         :title="$t('Panels.MinSettingsPanel.MissingConfiguration')"
-        :collapsible="true"
-        card-class="min-settings-panel"
-        toolbar-color="orange darken-2">
-        <v-card-text>
-            <v-row>
-                <v-col>
-                    <ul class="">
-                        <li v-for="module in missingConfigs" :key="module" class="orange--text">
-                            <code>{{ module }}</code>
-                            {{ $t('Panels.MinSettingsPanel.IsNotDefinedInConfig') }}
-                        </li>
-                    </ul>
-                </v-col>
-            </v-row>
-        </v-card-text>
-        <template v-if="mainsailCfgExists">
-            <v-divider></v-divider>
-            <v-card-text>
-                <v-row>
-                    <v-col>
-                        <p class="orange--text mb-0">{{ $t('Panels.MinSettingsPanel.IncludeMainsailCfg') }}</p>
-                    </v-col>
-                </v-row>
-            </v-card-text>
-            <v-divider class="mb-2"></v-divider>
-        </template>
-        <v-card-actions class="justify-center pb-3">
-            <v-btn small href="https://docs.mainsail.xyz/setup/configuration" target="_blank">
-                <v-icon small class="mr-1">{{ mdiInformation }}</v-icon>
+        collapsible
+        tone="warning"
+        card-class="min-settings-panel">
+        <div class="min">
+            <ul class="min__list">
+                <li v-for="module in missingConfigs" :key="module">
+                    <code>{{ module }}</code>
+                    {{ $t('Panels.MinSettingsPanel.IsNotDefinedInConfig') }}
+                </li>
+            </ul>
+            <p v-if="mainsailCfgExists" class="min__hint">{{ $t('Panels.MinSettingsPanel.IncludeMainsailCfg') }}</p>
+            <ss-button :icon="icons.Info" href="https://docs.mainsail.xyz/setup/configuration" target="_blank">
                 {{ $t('Panels.MinSettingsPanel.MoreInformation') }}
-            </v-btn>
-        </v-card-actions>
-    </panel>
+            </ss-button>
+        </div>
+    </ss-panel>
 </template>
 
 <script lang="ts">
-import Component from 'vue-class-component'
-import { Mixins } from 'vue-property-decorator'
+/**
+ * Warns about config sections Mainsail needs (Mainsail MinSettingsPanel):
+ * the modules from printer/checkNecessaryConfig, the include hint when a
+ * mainsail.cfg exists, and a link to the setup docs.
+ */
+import { Component, Mixins } from 'vue-property-decorator'
+import { CircleAlert, Info } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
-import Panel from '@/components/ui/Panel.vue'
-import { mdiInformation, mdiAlertCircle } from '@mdi/js'
-@Component({
-    components: { Panel },
-})
-export default class MinSettingsPanel extends Mixins(BaseMixin) {
-    mdiAlertCircle = mdiAlertCircle
-    mdiInformation = mdiInformation
+import SsButton from '@/components/ss/SsButton.vue'
+import SsPanel from '@/components/ss/SsPanel.vue'
 
-    get existsPrinterConfig() {
+@Component({ components: { SsButton, SsPanel } })
+export default class MinSettingsPanel extends Mixins(BaseMixin) {
+    icons = { CircleAlert, Info }
+
+    get existsPrinterConfig(): boolean {
         return this.$store.getters['printer/existPrinterConfig'] ?? false
     }
 
-    get missingConfigs() {
+    get missingConfigs(): string[] {
         return this.$store.getters['printer/checkNecessaryConfig'] ?? []
     }
 
-    get mainsailCfgExists() {
+    get mainsailCfgExists(): boolean {
         return this.$store.getters['files/checkConfigFile']('mainsail.cfg') ?? false
     }
 }
 </script>
 
 <style scoped>
-.content span,
-.content strong {
-    padding-left: 8px;
-    padding-right: 8px;
-    white-space: pre-wrap;
+.min {
+    display: grid;
+    gap: 12px;
+    justify-items: start;
+    padding: 4px 18px 18px;
+    font-size: 13px;
+}
+.min__list {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding-left: 18px;
+    color: var(--ss-warning-text);
+}
+.min__list code {
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: var(--ss-warning-soft);
+    color: var(--ss-warning-text);
+    font: 12px var(--ss-mono);
+}
+.min__hint {
+    margin: 0;
+    color: var(--ss-warning-text);
+    line-height: 1.5;
 }
 </style>
