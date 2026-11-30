@@ -45,13 +45,14 @@ checker's `root` option in `vite.config.ts`, which defaults to the same folder a
 
 ## Progress
 
-| Step                         | Status                                                                                                                                                                         |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 1. Mock Moonraker            | Done; unmodified Mainsail reaches the dashboard and all scenarios render                                                                                                       |
-| 2. Tokens and Vuetify bridge | Done; production build, lint, unit tests and `tsc` pass                                                                                                                        |
-| 3. Component kit             | Done; preview at `/kit` (dev builds only), 71 unit tests pass                                                                                                                  |
-| 4. App shell                 | Done; parity checked on the mock at 375, 1024, 1440 and 1920 px; changes in FIXES.md                                                                                           |
-| 5. Dashboard panels          | In progress: layout + status card (aeefc094), Klippy state + missing config (1286ef2f), status lists (750d0ac1), status dialogs (ea572a67), toolhead (36cca648); next extruder |
+| Step                         | Status                                                                                                                                                              |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Mock Moonraker            | Done; unmodified Mainsail reaches the dashboard and all scenarios render                                                                                            |
+| 2. Tokens and Vuetify bridge | Done; production build, lint, unit tests and `tsc` pass                                                                                                             |
+| 3. Component kit             | Done; preview at `/kit` (dev builds only), 71 unit tests pass                                                                                                       |
+| 4. App shell                 | Done; parity checked on the mock at 375, 1024, 1440 and 1920 px; changes in FIXES.md                                                                                |
+| 5. Dashboard panels          | Done: layout + status (aeefc094, 1286ef2f, 750d0ac1, ea572a67), toolhead (36cca648), machine + frames (a4813c44), extruder, temps, misc, macros, console (f2fab827) |
+| 6. Verification              | Mock parity per panel, Console/Files/History/Webcam pages that share rebuilt parts, phone and desktop widths; read-only Voron check still to do                     |
 
 Step 3 notes:
 
