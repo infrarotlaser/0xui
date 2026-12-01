@@ -176,13 +176,6 @@ export const getters: GetterTree<FileState, RootState> = {
         }?timestamp=${file.modified.getTime()}`
     },
 
-    getSidebarLogo: (state, getters) => {
-        const acceptName = 'sidebar-logo'
-        const acceptExtensions = ['svg', 'jpg', 'jpeg', 'png', 'gif']
-
-        return getters['getThemeFileUrl'](acceptName, acceptExtensions) ?? ''
-    },
-
     getCustomSidebarBackground: (state, getters) => {
         const acceptName = 'sidebar-background'
         const acceptExtensions = ['jpg', 'jpeg', 'png', 'gif', 'svg']
@@ -209,21 +202,6 @@ export const getters: GetterTree<FileState, RootState> = {
         const acceptExtensions = ['json']
 
         return getters['getThemeFileUrl'](acceptName, acceptExtensions) ?? null
-    },
-
-    getCustomFavicons: (state, getters) => {
-        const acceptName16 = 'favicon-32x32'
-        const acceptName32 = 'favicon-32x32'
-        const acceptExtensions = ['png', 'svg']
-
-        const favicon16 = getters['getThemeFileUrl'](acceptName16, acceptExtensions)
-        const favicon32 = getters['getThemeFileUrl'](acceptName32, acceptExtensions)
-
-        if (favicon16 && favicon32) return [favicon16, favicon32]
-        else if (favicon16) return [favicon16, favicon16]
-        else if (favicon32) return [favicon32, favicon32]
-
-        return null
     },
 
     getDiskUsage: (state) => (path: string) => {

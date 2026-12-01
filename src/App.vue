@@ -27,7 +27,6 @@
 <script lang="ts">
 import Component from 'vue-class-component'
 import BaseMixin from '@/components/mixins/base'
-import ThemeMixin from './components/mixins/theme'
 import TheStageShell from '@/components/shell/TheStageShell.vue'
 import { Mixins, Watch } from 'vue-property-decorator'
 import TheUpdateDialog from '@/components/TheUpdateDialog.vue'
@@ -68,7 +67,7 @@ import { AppRoute } from '@/routes'
         TheScrewsTiltAdjustDialog,
     },
 })
-export default class App extends Mixins(BaseMixin, ThemeMixin) {
+export default class App extends Mixins(BaseMixin) {
     get title(): string {
         let title = this.$store.getters['getTitle']
 
@@ -79,10 +78,6 @@ export default class App extends Mixins(BaseMixin, ThemeMixin) {
 
     get customStylesheet() {
         return this.$store.getters['files/getCustomStylesheet']
-    }
-
-    get customFavicons(): string | null {
-        return this.$store.getters['files/getCustomFavicons'] ?? null
     }
 
     get language(): string {
@@ -265,38 +260,6 @@ export default class App extends Mixins(BaseMixin, ThemeMixin) {
             return
         }
 
-        // if custom favicons are set, use them
-        if (this.customFavicons) {
-            const [favicon16Path, favicon32Path] = this.customFavicons
-            favicon16.href = favicon16Path
-            favicon32.href = favicon32Path
-
-            return
-        }
-
-        // if a theme sidebar logo is set, use it
-        if ((this.theme?.logo?.show ?? false) && this.sidebarLogo.endsWith('.svg')) {
-            const response = await fetch(this.sidebarLogo)
-            if (!response.ok) return
-
-            const text = await response.text()
-            const modifiedSvg = text.replace(/fill="var\(--color-logo, #[0-9a-fA-F]{6}\)"/g, `fill="${this.logoColor}"`)
-
-            const blob = new Blob([modifiedSvg], { type: 'image/svg+xml' })
-            const reader = new FileReader()
-
-            reader.onloadend = () => {
-                const base64data = reader.result as string
-                favicon16.href = base64data
-                favicon32.href = base64data
-            }
-
-            reader.readAsDataURL(blob)
-
-            return
-        }
-
-        // if no custom favicon is set, use the default one
         // The 0xUI mark on a dark tile (like public/img/icons), the x in the logo color
         const favicon =
             'data:image/svg+xml;base64,' +
@@ -313,11 +276,6 @@ export default class App extends Mixins(BaseMixin, ThemeMixin) {
         favicon32.href = favicon
     }
 
-    @Watch('customFavicons')
-    customFaviconsChanged(): void {
-        this.drawFavicon(this.print_percent)
-    }
-
     @Watch('progressAsFavicon')
     progressAsFaviconChanged(): void {
         this.drawFavicon(this.print_percent)
@@ -326,13 +284,6 @@ export default class App extends Mixins(BaseMixin, ThemeMixin) {
     @Watch('logoColor')
     logoColorChanged(): void {
         this.drawFavicon(this.print_percent)
-    }
-
-    // Stageshow replaces Mainsail's themes, so theme CSS files are no longer loaded;
-    // .theme/custom.css still is (customStylesheet above). See docs/redesign/PLAN.md, appearance.
-    @Watch('themeCss', { immediate: true })
-    themeCssChanged(): void {
-        document.getElementById('theme-css')?.remove()
     }
 
     @Watch('print_percent')

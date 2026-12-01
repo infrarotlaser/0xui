@@ -14,11 +14,24 @@ export const LOGO_ZERO_STROKE = 4.5
 export const LOGO_X_PATH =
     'M32.58 38.6L27.5 38.6L33.68 30.02L27.57 21.58L32.58 21.58L36.45 27.24L37.08 27.24L40.95 21.58L45.96 21.58L39.86 30.02L46.03 38.6L40.95 38.6L37.08 32.87L36.45 32.87L32.58 38.6Z'
 
-/** Mainsail's default logo color; Mainsail saves it into the database, so it is no real choice. */
-const MAINSAIL_DEFAULT_LOGO = '#d41216'
+/**
+ * Logo colors Mainsail saved into the database without the user picking them: its default
+ * and the colors its theme presets (Klipper, Voron, LDO, YUMI, VzBot, Prusa, BTT, Multec) set.
+ */
+const MAINSAIL_PRESET_LOGOS = [
+    '#d41216',
+    '#b12f35',
+    '#ff2300',
+    '#326799',
+    '#f6cf3d',
+    '#ff0000',
+    '#fa6831',
+    '#ef0025',
+    '#234d7a',
+]
 
-/** The logo color to draw: a saved Mainsail default (or nothing) becomes the 0xUI default. */
+/** The logo color to draw: nothing, or a color a Mainsail preset saved, becomes the 0xUI default. */
 export function resolveLogoColor(saved: string | null | undefined, fallback: string): string {
-    if (!saved || saved.toLowerCase() === MAINSAIL_DEFAULT_LOGO) return fallback
+    if (!saved || MAINSAIL_PRESET_LOGOS.includes(saved.toLowerCase())) return fallback
     return saved
 }

@@ -11,9 +11,7 @@
 
         <div v-if="variant === 'mobile'" class="shell-top__brand">
             <router-link to="/" class="shell-top__logo" :aria-label="printerName">
-                <inline-svg v-if="sidebarLogo && isSvgLogo" :src="sidebarLogo" class="shell-top__logo-img" />
-                <img v-else-if="sidebarLogo" :src="sidebarLogo" class="shell-top__logo-img" alt="" />
-                <zerox-logo v-else :color="logoColor" class="shell-top__logo-img" />
+                <zerox-logo :color="logoColor" class="shell-top__logo-img" />
             </router-link>
             <span class="shell-top__name">{{ printerName }}</span>
             <shell-printer-selector v-if="countPrinters" />
@@ -96,9 +94,7 @@ import { resolveLogoColor } from '@/components/ui/zeroxLogo'
 import { Component, Mixins, Prop, Ref } from 'vue-property-decorator'
 import { OctagonX, PanelLeft, Save, Settings, Upload } from 'lucide'
 import axios, { AxiosProgressEvent, CancelTokenSource } from 'axios'
-import InlineSvg from 'vue-inline-svg'
 import BaseMixin from '@/components/mixins/base'
-import ThemeMixin from '@/components/mixins/theme'
 import routes from '@/routes'
 import { validGcodeExtensions, defaultLogoColor } from '@/store/variables'
 import ZeroxLogo from '@/components/ui/ZeroxLogo.vue'
@@ -116,7 +112,6 @@ const WIDE_MIN = 960
 
 @Component({
     components: {
-        InlineSvg,
         ZeroxLogo,
         TheSettingsMenu,
         SsButton,
@@ -128,7 +123,7 @@ const WIDE_MIN = 960
         ShellUploadProgress,
     },
 })
-export default class ShellTopBar extends Mixins(BaseMixin, ThemeMixin) {
+export default class ShellTopBar extends Mixins(BaseMixin) {
     @Prop({ type: String, required: true }) declare readonly variant: 'desktop' | 'tablet' | 'mobile'
     @Ref() readonly fileUploadAndStart!: HTMLInputElement
 
@@ -163,10 +158,6 @@ export default class ShellTopBar extends Mixins(BaseMixin, ThemeMixin) {
 
     get logoColor(): string {
         return resolveLogoColor(this.$store.state.gui.uiSettings.logo, defaultLogoColor)
-    }
-
-    get isSvgLogo(): boolean {
-        return this.sidebarLogo.includes('.svg?timestamp=') || this.sidebarLogo.endsWith('.svg')
     }
 
     get gcodeInputFileAccept(): string[] {

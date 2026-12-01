@@ -2,9 +2,7 @@
     <nav class="shell-nav" :class="`shell-nav--${variant}`" :aria-label="$t('Ss.Shell.MainNavigation')">
         <div class="shell-nav__brand">
             <router-link to="/" class="shell-nav__logo" :aria-label="printerName">
-                <inline-svg v-if="sidebarLogo && isSvgLogo" :src="sidebarLogo" class="shell-nav__logo-img" />
-                <img v-else-if="sidebarLogo" :src="sidebarLogo" class="shell-nav__logo-img" alt="" />
-                <zerox-logo v-else :color="logoColor" class="shell-nav__logo-img" />
+                <zerox-logo :color="logoColor" class="shell-nav__logo-img" />
             </router-link>
             <div v-if="variant === 'full'" class="shell-nav__name">
                 <span class="shell-nav__printer" :title="printerName">{{ printerName }}</span>
@@ -52,18 +50,16 @@ import { resolveLogoColor } from '@/components/ui/zeroxLogo'
 import { defaultLogoColor } from '@/store/variables'
 import type Vue from 'vue'
 import { Component, Mixins, Prop, Watch } from 'vue-property-decorator'
-import InlineSvg from 'vue-inline-svg'
 import BaseMixin from '@/components/mixins/base'
 import NavigationMixin, { NaviPoint } from '@/components/mixins/navigation'
-import ThemeMixin from '@/components/mixins/theme'
 import ZeroxLogo from '@/components/ui/ZeroxLogo.vue'
 import AboutDialog from '@/components/dialogs/AboutDialog.vue'
 import SsIcon, { SsIconSource } from '@/components/ss/SsIcon.vue'
 import ShellPrinterSelector from '@/components/shell/ShellPrinterSelector.vue'
 import { naviIcon } from '@/components/shell/navIcons'
 
-@Component({ components: { InlineSvg, ZeroxLogo, AboutDialog, SsIcon, ShellPrinterSelector } })
-export default class ShellNav extends Mixins(BaseMixin, NavigationMixin, ThemeMixin) {
+@Component({ components: { ZeroxLogo, AboutDialog, SsIcon, ShellPrinterSelector } })
+export default class ShellNav extends Mixins(BaseMixin, NavigationMixin) {
     @Prop({ type: String, default: 'full' }) declare readonly variant: 'full' | 'rail'
 
     indicator = { top: 0, left: 0, width: 0, height: 0, ready: false }
@@ -76,10 +72,6 @@ export default class ShellNav extends Mixins(BaseMixin, NavigationMixin, ThemeMi
 
     get logoColor(): string {
         return resolveLogoColor(this.$store.state.gui.uiSettings.logo, defaultLogoColor)
-    }
-
-    get isSvgLogo(): boolean {
-        return this.sidebarLogo.includes('.svg?timestamp=') || this.sidebarLogo.endsWith('.svg')
     }
 
     get indicatorStyle(): Record<string, string> {

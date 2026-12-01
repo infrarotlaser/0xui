@@ -288,24 +288,23 @@
 <script lang="ts">
 import { resolveLogoColor } from '@/components/ui/zeroxLogo'
 import Component from 'vue-class-component'
-import { Mixins, Watch } from 'vue-property-decorator'
+import { Mixins } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import SettingsRow from '@/components/settings/SettingsRow.vue'
 import SettingsColorField from '@/components/settings/SettingsColorField.vue'
 import SettingsSlider from '@/components/settings/SettingsSlider.vue'
-import { defaultLogoColor, defaultPrimaryColor, defaultBigThumbnailBackground, themes } from '@/store/variables'
+import { defaultLogoColor, defaultPrimaryColor, defaultBigThumbnailBackground } from '@/store/variables'
 import { Debounce } from 'vue-debounce-decorator'
 import { RotateCcw, Timer } from 'lucide'
 
 import { ServerPowerStateDevice } from '@/store/server/power/types'
-import ThemeMixin from '@/components/mixins/theme'
 import { clearColorObject, ColorPickerValue } from '@/plugins/helpers'
 import { getMotionPreference, MotionPreference, setMotionPreference } from '@/plugins/stageshow'
 
 @Component({
     components: { SettingsColorField, SettingsRow, SettingsSlider },
 })
-export default class SettingsUiSettingsTab extends Mixins(BaseMixin, ThemeMixin) {
+export default class SettingsUiSettingsTab extends Mixins(BaseMixin) {
     icons = { RotateCcw, Timer }
 
     defaultBigThumbnailBackground = defaultBigThumbnailBackground
@@ -337,22 +336,6 @@ export default class SettingsUiSettingsTab extends Mixins(BaseMixin, ThemeMixin)
         this.$store.dispatch('gui/saveSetting', { name: 'uiSettings.mode', value: newVal })
     }
 
-    get themeName() {
-        return this.$store.getters['gui/theme']
-    }
-
-    set themeName(newVal: string) {
-        const newTheme = themes.find((theme) => theme.name === newVal)
-        if (this.logoColor === this.defaultLogoColor) {
-            this.logoColor = newTheme?.colorLogo ?? defaultLogoColor
-        }
-        if (this.primaryColor === this.defaultPrimaryColor) {
-            this.primaryColor = newTheme?.colorPrimary ?? defaultPrimaryColor
-        }
-
-        this.$store.dispatch('gui/saveSetting', { name: 'uiSettings.theme', value: newVal })
-    }
-
     get modes() {
         return [
             {
@@ -366,15 +349,6 @@ export default class SettingsUiSettingsTab extends Mixins(BaseMixin, ThemeMixin)
         ]
     }
 
-    get themes() {
-        return themes.map((theme) => {
-            return {
-                text: theme.displayName,
-                value: theme.name,
-            }
-        })
-    }
-
     get logoColor() {
         return resolveLogoColor(this.$store.state.gui.uiSettings.logo, defaultLogoColor)
     }
@@ -384,11 +358,11 @@ export default class SettingsUiSettingsTab extends Mixins(BaseMixin, ThemeMixin)
     }
 
     get defaultLogoColor() {
-        return this.theme?.colorLogo ?? defaultLogoColor
+        return defaultLogoColor
     }
 
     get defaultPrimaryColor() {
-        return this.theme?.colorPrimary ?? defaultPrimaryColor
+        return defaultPrimaryColor
     }
 
     get primaryColor() {
@@ -700,17 +674,6 @@ export default class SettingsUiSettingsTab extends Mixins(BaseMixin, ThemeMixin)
     @Debounce(500)
     updateBigThumbnailBackground(newVal: ColorPickerValue) {
         this.bigThumbnailBackground = clearColorObject(newVal)
-    }
-
-    @Watch('theme')
-    onThemeChanged(newVal: string) {
-        const theme = themes.find((theme) => theme.name === newVal)
-
-        // stop here when no theme was found with this name
-        if (!theme) return
-
-        // update logo color to theme logo color if the theme has a colorLogo
-        if (theme.colorLogo) this.logoColor = theme.colorLogo
     }
 }
 </script>
