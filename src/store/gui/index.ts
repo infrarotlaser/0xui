@@ -79,28 +79,29 @@ export const getDefaultState = (): GuiState => {
                 { name: 'temperature', visible: true },
                 { name: 'miniconsole', visible: false },
             ],
+            // Stageshow: the prototype's split, motion on the left, heat, fans, macros and console on the right
             tabletLayout1: [
                 { name: 'webcam', visible: true },
                 { name: 'toolhead-control', visible: true },
                 { name: 'extruder-control', visible: true },
-                { name: 'macros', visible: true },
-                { name: 'machine-settings', visible: true },
-                { name: 'miscellaneous', visible: true },
             ],
             tabletLayout2: [
                 { name: 'temperature', visible: true },
+                { name: 'miscellaneous', visible: true },
+                { name: 'macros', visible: true },
+                { name: 'machine-settings', visible: true },
                 { name: 'miniconsole', visible: true },
             ],
             desktopLayout1: [
                 { name: 'webcam', visible: true },
                 { name: 'toolhead-control', visible: true },
                 { name: 'extruder-control', visible: true },
-                { name: 'macros', visible: true },
-                { name: 'machine-settings', visible: true },
-                { name: 'miscellaneous', visible: true },
             ],
             desktopLayout2: [
                 { name: 'temperature', visible: true },
+                { name: 'miscellaneous', visible: true },
+                { name: 'macros', visible: true },
+                { name: 'machine-settings', visible: true },
                 { name: 'miniconsole', visible: true },
             ],
             widescreenLayout1: [
