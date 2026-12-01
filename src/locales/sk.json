@@ -2,10 +2,10 @@
     "App": {
         "Notifications": {
             "BrowserWarnings": {
-                "Description": "{name} je zastarané a nie sú plne podporované. Aktuálna verzia je {verzia}, ale Mainsail vyžaduje verziu {minVersion} alebo vyšší.",
+                "Description": "{name} je zastarané a nie sú plne podporované. Aktuálna verzia je {verzia}, ale 0xUI vyžaduje verziu {minVersion} alebo vyšší.",
                 "Headline": "Zastaralý prehliadač"
             },
-            "DependencyDescription": "Aktuálna verzia {name} nepodporuje všetky funkcie Mainsail. Aktualizovať {name} aspoň {needVersion}.",
+            "DependencyDescription": "Aktuálna verzia {name} nepodporuje všetky funkcie 0xUI. Aktualizovať {name} aspoň {needVersion}.",
             "DependencyName": "V závislosti od: {name}",
             "DismissAll": "Zrušiť všetko",
             "KlipperWarnings": {

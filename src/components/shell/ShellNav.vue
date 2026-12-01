@@ -4,11 +4,11 @@
             <router-link to="/" class="shell-nav__logo" :aria-label="printerName">
                 <inline-svg v-if="sidebarLogo && isSvgLogo" :src="sidebarLogo" class="shell-nav__logo-img" />
                 <img v-else-if="sidebarLogo" :src="sidebarLogo" class="shell-nav__logo-img" alt="" />
-                <mainsail-logo v-else :color="logoColor" class="shell-nav__logo-img" />
+                <zerox-logo v-else :color="logoColor" class="shell-nav__logo-img" />
             </router-link>
             <div v-if="variant === 'full'" class="shell-nav__name">
                 <span class="shell-nav__printer" :title="printerName">{{ printerName }}</span>
-                <span class="shell-nav__app">Mainsail</span>
+                <span class="shell-nav__app">0xUI</span>
             </div>
             <shell-printer-selector v-if="variant === 'full' && countPrinters" class="shell-nav__switch" />
         </div>
@@ -48,19 +48,21 @@
  * from NavigationMixin, so route visibility, ordering, custom navi.json
  * links and farm printers match Mainsail. The active item's highlight slides.
  */
+import { resolveLogoColor } from '@/components/ui/zeroxLogo'
+import { defaultLogoColor } from '@/store/variables'
 import type Vue from 'vue'
 import { Component, Mixins, Prop, Watch } from 'vue-property-decorator'
 import InlineSvg from 'vue-inline-svg'
 import BaseMixin from '@/components/mixins/base'
 import NavigationMixin, { NaviPoint } from '@/components/mixins/navigation'
 import ThemeMixin from '@/components/mixins/theme'
-import MainsailLogo from '@/components/ui/MainsailLogo.vue'
+import ZeroxLogo from '@/components/ui/ZeroxLogo.vue'
 import AboutDialog from '@/components/dialogs/AboutDialog.vue'
 import SsIcon, { SsIconSource } from '@/components/ss/SsIcon.vue'
 import ShellPrinterSelector from '@/components/shell/ShellPrinterSelector.vue'
 import { naviIcon } from '@/components/shell/navIcons'
 
-@Component({ components: { InlineSvg, MainsailLogo, AboutDialog, SsIcon, ShellPrinterSelector } })
+@Component({ components: { InlineSvg, ZeroxLogo, AboutDialog, SsIcon, ShellPrinterSelector } })
 export default class ShellNav extends Mixins(BaseMixin, NavigationMixin, ThemeMixin) {
     @Prop({ type: String, default: 'full' }) declare readonly variant: 'full' | 'rail'
 
@@ -73,7 +75,7 @@ export default class ShellNav extends Mixins(BaseMixin, NavigationMixin, ThemeMi
     }
 
     get logoColor(): string {
-        return this.$store.state.gui.uiSettings.logo
+        return resolveLogoColor(this.$store.state.gui.uiSettings.logo, defaultLogoColor)
     }
 
     get isSvgLogo(): boolean {

@@ -24,7 +24,8 @@
         "test": "start-server-and-test preview http://127.0.0.1:4173/ 'cypress run'",
         "test:ui": "cypress open",
         "test:unit": "vitest run",
-        "changelog": "git cliff v0.0.4..$(git describe --tags $(git rev-list --tags --max-count=1)) --output CHANGELOG.md"
+        "changelog": "git cliff v0.0.4..$(git describe --tags $(git rev-list --tags --max-count=1)) --output CHANGELOG.md",
+        "icons": "node tools/brand/icons.mjs"
     },
     "dependencies": {
         "@codemirror/commands": "^6.0.1",
@@ -82,6 +83,7 @@
         "@lezer/generator": "^1.8.0",
         "@mdi/js": "^7.0.0",
         "@pedrolamas/plugin-vue2": "^2.4.1",
+        "@resvg/resvg-js": "^2.6.2",
         "@types/file-saver": "^2.0.5",
         "@types/jmuxer": "^2.0.3",
         "@types/lodash.kebabcase": "^4.1.6",

@@ -6,18 +6,19 @@
             </button>
         </template>
         <div class="about">
-            <img height="12" src="/img/logo.svg" alt="mainsail-logo" />
+            <img height="14" src="/img/logo.svg" alt="0xUI" />
             <span>v{{ mainsailVersion }}</span>
             <ss-icon :icon="icons.Moon" :size="13" class="about__moon" />
             <span>{{ moonrakerVersion }}</span>
             <img height="12" src="/img/klipper.svg" class="about__klipper" alt="klipper-logo" />
             <span>{{ klipperVersion }}</span>
+            <span class="about__credit">{{ $t('Ss.Dialogs.BasedOnMainsail') }}</span>
         </div>
     </ss-tooltip>
 </template>
 
 <script lang="ts">
-/** The versions of Mainsail, Moonraker and Klipper in a tooltip (Mainsail AboutDialog). */
+/** The versions of 0xUI, Moonraker and Klipper in a tooltip (Mainsail AboutDialog), with the Mainsail credit. */
 import { Component, Mixins } from 'vue-property-decorator'
 import { CircleHelp, Moon } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
@@ -76,5 +77,11 @@ export default class AboutDialog extends Mixins(BaseMixin) {
 .about__moon {
     color: #ebc815;
     transform: rotate(45deg);
+}
+.about__credit {
+    grid-column: 1 / -1;
+    margin-top: 2px;
+    color: var(--ss-text-faint);
+    font: 11px var(--ss-font);
 }
 </style>

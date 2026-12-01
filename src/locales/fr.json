@@ -2,10 +2,10 @@
     "App": {
         "Notifications": {
             "BrowserWarnings": {
-                "Description": "{name} est obsolète et n'est pas entièrement pris en charge. La version actuelle est {version}, mais Mainsail requiert la version {minVersion} ou une version supérieure.",
+                "Description": "{name} est obsolète et n'est pas entièrement pris en charge. La version actuelle est {version}, mais 0xUI requiert la version {minVersion} ou une version supérieure.",
                 "Headline": "Navigateur obsolète"
             },
-            "DependencyDescription": "La version actuelle de {name} ne supporte pas toutes les fonctionnalités de Mainsail. Mettez {name} à jour vers la version {neededVersion}.",
+            "DependencyDescription": "La version actuelle de {name} ne supporte pas toutes les fonctionnalités de 0xUI. Mettez {name} à jour vers la version {neededVersion}.",
             "DependencyName": "Dépendance: {name}",
             "DismissAll": "Annuler tout",
             "KlipperWarnings": {
@@ -779,7 +779,7 @@
         "Connecting": "Se connecter à {host}",
         "ConnectionFailed": "Échec de la connexion",
         "EditPrinter": "Editer l'imprimante",
-        "Hello": "Bonjour et bienvenue dans le mode à distance de Mainsail!",
+        "Hello": "Bonjour et bienvenue dans le mode à distance de 0xUI!",
         "HostnameInvalid": "nom d'hôte/IP non valide",
         "HostnameIp": "Nom d'hôte/IP",
         "HostnameRequired": "Le nom d'hôte est requis",
@@ -910,7 +910,7 @@
             "FactoryReset": "Réinitialisation d'usine",
             "General": "Général",
             "Language": "Langue",
-            "MainsailSettingsMoonrakerDb": "Réglages de Mainsail dans Moonraker DB",
+            "MainsailSettingsMoonrakerDb": "Réglages de 0xUI dans Moonraker DB",
             "PrinterName": "Nom de l'imprimante",
             "Reset": "réinitialiser",
             "Restore": "Restaurer",
@@ -1130,7 +1130,7 @@
             "Primary": "Primaire",
             "PrintstatusThumbnailZoomDescription": "Cela désactivera l'effet de zoom sur la miniature dans le panneau de statut.",
             "ProgressAsFavicon": "Montrer la progression à la place du favicon",
-            "ProgressAsFaviconDescription": "Remplacez l'icône du logo Mainsail par un cercle de progression.",
+            "ProgressAsFaviconDescription": "Remplacez l'icône du logo 0xUI par un cercle de progression.",
             "ScrewsTiltAdjustDialog": "Screws Tilt Adjust",
             "ScrewsTiltAdjustDialogDescription": "Affiche une boîte de dialogue d'aide pour SCREWS_TILT_CALCULATE.",
             "TempchartHeight": "Hauteur dans le tableau des températures",

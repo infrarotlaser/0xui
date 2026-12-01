@@ -2,10 +2,10 @@
     "App": {
         "Notifications": {
             "BrowserWarnings": {
-                "Description": "Brskalnik {name} je zastarel in ni popolnoma podprt. Trenutna različica je {version}, Mainsail pa zahteva različico {minVersion} ali novejšo.",
+                "Description": "Brskalnik {name} je zastarel in ni popolnoma podprt. Trenutna različica je {version}, 0xUI pa zahteva različico {minVersion} ali novejšo.",
                 "Headline": "Zastarel brskalnik"
             },
-            "DependencyDescription": "Trenutna različica {name} ne podpira vseh funkcij Mainsail-a. Posodobite {name} na vsaj {neededVersion}.",
+            "DependencyDescription": "Trenutna različica {name} ne podpira vseh funkcij 0xUI-a. Posodobite {name} na vsaj {neededVersion}.",
             "DependencyName": "Odvisnost: {name}",
             "DismissAll": "Opusti vse",
             "KlipperWarnings": {
@@ -1085,7 +1085,7 @@
         "Connecting": "Povezovanje z {host}",
         "ConnectionFailed": "Povezava ni uspela",
         "EditPrinter": "Uredi tiskalnik",
-        "Hello": "Dobrodošli v oddaljenem načinu delovanja Mainsail-a!",
+        "Hello": "Dobrodošli v oddaljenem načinu delovanja 0xUI-a!",
         "HostnameInvalid": "Neveljavno ime gostitelja ali IP naslov",
         "HostnameIp": "Ime gostitelja / IP",
         "HostnameRequired": "Vnos IP-ja/gostitelja je obvezen",
@@ -1187,7 +1187,7 @@
         "GeneralTab": {
             "12hours": "12-urni format ({time})",
             "24hours": "24-urni format ({time})",
-            "Backup": "Varnostna kopija (Mainsail Settings)",
+            "Backup": "Varnostna kopija (0xUI Settings)",
             "BackupDialog": "Izberite sklope nastavitev, ki jih želite izvoziti kot varnostno kopijo:",
             "CalcEstimateTime": "Izračun predvidenega časa tiska",
             "CalcEstimateTimeDescription": "Če izberete več metod, bo vmesnik prikazal povprečje izračunov.",
@@ -1220,7 +1220,7 @@
             "FactoryReset": "Tovarniška ponastavitev vmesnika",
             "General": "Splošno",
             "Language": "Jezik (Language)",
-            "MainsailSettingsMoonrakerDb": "Shranjevanje Mainsail nastavitev v bazi Moonraker DB",
+            "MainsailSettingsMoonrakerDb": "Shranjevanje 0xUI nastavitev v bazi Moonraker DB",
             "PrinterName": "Prikazno ime tiskalnika",
             "Reset": "ponastavi",
             "Restore": "Obnovi nastavitve",
@@ -1487,7 +1487,7 @@
             "PrintstatusThumbnailZoom": "Onemogoči povečavo sličice",
             "PrintstatusThumbnailZoomDescription": "Izklopi učinek povečave predogledne slike ob prehodu z miško.",
             "ProgressAsFavicon": "Napredek tiska v zavihku brskalnika",
-            "ProgressAsFaviconDescription": "Spremeni ikono Mainsail-a v zavihku brskalnika v krog, ki vizualno prikazuje odstotek napredka tiskanja.",
+            "ProgressAsFaviconDescription": "Spremeni ikono 0xUI-a v zavihku brskalnika v krog, ki vizualno prikazuje odstotek napredka tiskanja.",
             "ScrewsTiltAdjustDialog": "Okno za nastavitev vijakov postelje",
             "ScrewsTiltAdjustDialogDescription": "Prikaži pomožno okno z grafičnim prikazom potrebnih obratov vijakov ob ukazu SCREWS_TILT_CALCULATE.",
             "TempchartHeight": "Višina grafa temperatur",

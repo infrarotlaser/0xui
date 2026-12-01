@@ -280,6 +280,7 @@
 </template>
 
 <script lang="ts">
+import { resolveLogoColor } from '@/components/ui/zeroxLogo'
 import Component from 'vue-class-component'
 import { Mixins, Watch } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
@@ -349,7 +350,7 @@ export default class SettingsUiSettingsTab extends Mixins(BaseMixin, ThemeMixin)
     }
 
     get logoColor() {
-        return this.$store.state.gui.uiSettings.logo
+        return resolveLogoColor(this.$store.state.gui.uiSettings.logo, defaultLogoColor)
     }
 
     set logoColor(newVal) {

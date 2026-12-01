@@ -2,10 +2,10 @@
     "App": {
         "Notifications": {
             "BrowserWarnings": {
-                "Description": "{name} is verouderd en niet volledig ondersteund. De huidige versie is {version}, maar Mainsail vereist versie {minVersion} of hoger.",
+                "Description": "{name} is verouderd en niet volledig ondersteund. De huidige versie is {version}, maar 0xUI vereist versie {minVersion} of hoger.",
                 "Headline": "Verouderde Browser"
             },
-            "DependencyDescription": "De huidige {name} versie ondersteunt niet alle functies van Mainsail. Update {name} naar ten minste {neededVersion}.",
+            "DependencyDescription": "De huidige {name} versie ondersteunt niet alle functies van 0xUI. Update {name} naar ten minste {neededVersion}.",
             "DependencyName": "Afhankelijkheid: {name}",
             "DismissAll": "Dismiss all",
             "KlipperWarnings": {
@@ -739,7 +739,7 @@
         "Connecting": "Verbinden met {host}",
         "ConnectionFailed": "Verbinding mislukt",
         "EditPrinter": "Bewerk printer",
-        "Hello": "Hoi en welkom bij de op afstand modus van Mainsail!",
+        "Hello": "Hoi en welkom bij de op afstand modus van 0xUI!",
         "HostnameInvalid": "ongeldige Hostname/IP",
         "HostnameIp": "Hostname/IP",
         "HostnameRequired": "Hostname is verplicht",

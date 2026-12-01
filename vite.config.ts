@@ -16,8 +16,8 @@ const PWAConfig: Partial<VitePWAOptions> = {
     registerType: 'autoUpdate',
     includeAssets: ['fonts/**/*.woff2', 'img/**/*.svg', 'img/**/*.png'],
     manifest: {
-        name: 'Mainsail',
-        short_name: 'Mainsail',
+        name: '0xUI',
+        short_name: '0xUI',
         description: 'Web interface for Klipper 3D printer firmware',
         theme_color: '#D51F26',
         display: 'standalone',

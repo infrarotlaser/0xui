@@ -2,10 +2,10 @@
     "App": {
         "Notifications": {
             "BrowserWarnings": {
-                "Description": "Die verwendete {name} Version ({version}) ist veraltet und wird nicht vollständig unterstützt. Mainsail benötigt die Version {minVersion} oder höher.",
+                "Description": "Die verwendete {name} Version ({version}) ist veraltet und wird nicht vollständig unterstützt. 0xUI benötigt die Version {minVersion} oder höher.",
                 "Headline": "Veralteter Browser"
             },
-            "DependencyDescription": "Die momentane {name} Version unterstützt nicht alle Funktionen von Mainsail. Aktualisiere {name} mindestens auf Version {neededVersion}.",
+            "DependencyDescription": "Die momentane {name} Version unterstützt nicht alle Funktionen von 0xUI. Aktualisiere {name} mindestens auf Version {neededVersion}.",
             "DependencyName": "Abhängigkeit: {name}",
             "DismissAll": "Alles verwerfen",
             "KlipperWarnings": {
@@ -1124,7 +1124,7 @@
         "Connecting": "Verbinde zu {host}",
         "ConnectionFailed": "Verbindung fehlgeschlagen",
         "EditPrinter": "Drucker bearbeiten",
-        "Hello": "Hallo und willkommen im Remote-Modus von Mainsail!",
+        "Hello": "Hallo und willkommen im Remote-Modus von 0xUI!",
         "HostnameInvalid": "ungültiger Hostname/IP",
         "HostnameIp": "Hostname/IP",
         "HostnameRequired": "Hostname ist erforderlich",
@@ -1261,7 +1261,7 @@
             "FactoryReset": "Werkseinstellungen",
             "General": "Allgemein",
             "Language": "Sprache",
-            "MainsailSettingsMoonrakerDb": "Mainsail Einstellungen in Moonraker DB",
+            "MainsailSettingsMoonrakerDb": "0xUI Einstellungen in Moonraker DB",
             "PrinterName": "Druckername",
             "Reset": "zurücksetzen",
             "Restore": "Wiederherstellung",
@@ -1528,7 +1528,7 @@
             "PrintstatusThumbnailZoom": "Großes-Vorschaubild Vergrößerung",
             "PrintstatusThumbnailZoomDescription": "Dadurch wird der Vergrößerungseffekt des Vorschaubildes im Statusfenster deaktiviert.",
             "ProgressAsFavicon": "Fortschritt als Favicon anzeigen",
-            "ProgressAsFaviconDescription": "Ändere das Mainsail-Logo-Favicon in einen Fortschrittskreis.",
+            "ProgressAsFaviconDescription": "Ändere das 0xUI-Logo-Favicon in einen Fortschrittskreis.",
             "ScrewsTiltAdjustDialog": "Hilfsfenster für Schrauben Neigunganpassung",
             "ScrewsTiltAdjustDialogDescription": "Zeige ein Hilfsfenster für SCREWS_TILT_CALCULATE an.",
             "TempchartHeight": "Temperatur-Chart Höhe",

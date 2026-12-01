@@ -2,10 +2,10 @@
     "App": {
         "Notifications": {
             "BrowserWarnings": {
-                "Description": "{name} більше не підтримується. Поточна версія {version}, але Mainsail потребує версію {minVersion} або вище.",
+                "Description": "{name} більше не підтримується. Поточна версія {version}, але 0xUI потребує версію {minVersion} або вище.",
                 "Headline": "Застарілий браузер"
             },
-            "DependencyDescription": "Поточна версія {name} не підтримує всі функції Mainsail. Оновіть {name} принаймні до {neededVersion}.",
+            "DependencyDescription": "Поточна версія {name} не підтримує всі функції 0xUI. Оновіть {name} принаймні до {neededVersion}.",
             "DependencyName": "Залежність: {name}",
             "DismissAll": "Відкинути всі",
             "KlipperWarnings": {
@@ -833,7 +833,7 @@
         "Connecting": "Підключення до {host}",
         "ConnectionFailed": "Підключення не вдалося",
         "EditPrinter": "Редагувати принтер",
-        "Hello": "Привіт і ласкаво просимо до віддаленого режиму Mainsail!",
+        "Hello": "Привіт і ласкаво просимо до віддаленого режиму 0xUI!",
         "HostnameInvalid": "Недійсне ім'я хоста/IP",
         "HostnameIp": "Ім'я хоста/IP",
         "HostnameRequired": "Необхідне ім'я хоста",
@@ -967,7 +967,7 @@
             "FactoryReset": "Заводські налаштування",
             "General": "Загальний",
             "Language": "Мова",
-            "MainsailSettingsMoonrakerDb": "Параметри Mainsail в БД Moonraker",
+            "MainsailSettingsMoonrakerDb": "Параметри 0xUI в БД Moonraker",
             "PrinterName": "Ім'я принтера",
             "Reset": "скинути",
             "Restore": "Відновити",
@@ -1195,7 +1195,7 @@
             "PowerDeviceNameDescription": "Виберіть, який пристрій живлення Moonraker слід використовувати для живлення принтера.",
             "Primary": "Основний Колір",
             "ProgressAsFavicon": "Показати прогрес у вкладці браузера",
-            "ProgressAsFaviconDescription": "Змініть іконку логотипу Mainsail на іконку прогресу.",
+            "ProgressAsFaviconDescription": "Змініть іконку логотипу 0xUI на іконку прогресу.",
             "ScrewsTiltAdjustDialog": "Вікно налаштування гвинтів нахилу стола",
             "ScrewsTiltAdjustDialogDescription": "Відобразити допоміжне вікно для SCREWS_TILT_CALCULATE.",
             "TempchartHeight": "Висота графіку температур",

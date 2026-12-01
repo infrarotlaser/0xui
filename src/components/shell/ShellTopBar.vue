@@ -13,7 +13,7 @@
             <router-link to="/" class="shell-top__logo" :aria-label="printerName">
                 <inline-svg v-if="sidebarLogo && isSvgLogo" :src="sidebarLogo" class="shell-top__logo-img" />
                 <img v-else-if="sidebarLogo" :src="sidebarLogo" class="shell-top__logo-img" alt="" />
-                <mainsail-logo v-else :color="logoColor" class="shell-top__logo-img" />
+                <zerox-logo v-else :color="logoColor" class="shell-top__logo-img" />
             </router-link>
             <span class="shell-top__name">{{ printerName }}</span>
             <shell-printer-selector v-if="countPrinters" />
@@ -92,6 +92,7 @@
  * is set); notifications, interface settings and the power menu.
  * Commands, loading keys and visibility rules match Mainsail.
  */
+import { resolveLogoColor } from '@/components/ui/zeroxLogo'
 import { Component, Mixins, Prop, Ref } from 'vue-property-decorator'
 import { OctagonX, PanelLeft, Save, Settings, Upload } from 'lucide'
 import axios, { AxiosProgressEvent, CancelTokenSource } from 'axios'
@@ -99,8 +100,8 @@ import InlineSvg from 'vue-inline-svg'
 import BaseMixin from '@/components/mixins/base'
 import ThemeMixin from '@/components/mixins/theme'
 import routes from '@/routes'
-import { validGcodeExtensions } from '@/store/variables'
-import MainsailLogo from '@/components/ui/MainsailLogo.vue'
+import { validGcodeExtensions, defaultLogoColor } from '@/store/variables'
+import ZeroxLogo from '@/components/ui/ZeroxLogo.vue'
 import TheSettingsMenu from '@/components/TheSettingsMenu.vue'
 import SsButton from '@/components/ss/SsButton.vue'
 import SsIcon from '@/components/ss/SsIcon.vue'
@@ -116,7 +117,7 @@ const WIDE_MIN = 960
 @Component({
     components: {
         InlineSvg,
-        MainsailLogo,
+        ZeroxLogo,
         TheSettingsMenu,
         SsButton,
         SsIcon,
@@ -161,7 +162,7 @@ export default class ShellTopBar extends Mixins(BaseMixin, ThemeMixin) {
     }
 
     get logoColor(): string {
-        return this.$store.state.gui.uiSettings.logo
+        return resolveLogoColor(this.$store.state.gui.uiSettings.logo, defaultLogoColor)
     }
 
     get isSvgLogo(): boolean {

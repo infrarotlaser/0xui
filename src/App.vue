@@ -34,7 +34,14 @@ import TheUpdateDialog from '@/components/TheUpdateDialog.vue'
 import TheConnectingDialog from '@/components/TheConnectingDialog.vue'
 import TheSelectPrinterDialog from '@/components/TheSelectPrinterDialog.vue'
 import TheEditor from '@/components/TheEditor.vue'
-import { panelToolbarHeight, topbarHeight, navigationItemHeight } from '@/store/variables'
+import { panelToolbarHeight, topbarHeight, navigationItemHeight, defaultLogoColor } from '@/store/variables'
+import {
+    LOGO_VIEWBOX,
+    LOGO_X_PATH,
+    LOGO_ZERO_PATH,
+    LOGO_ZERO_STROKE,
+    resolveLogoColor,
+} from '@/components/ui/zeroxLogo'
 import TheTimelapseRenderingSnackbar from '@/components/TheTimelapseRenderingSnackbar.vue'
 import TheFullscreenUpload from '@/components/TheFullscreenUpload.vue'
 import TheUploadSnackbar from '@/components/TheUploadSnackbar.vue'
@@ -91,7 +98,7 @@ export default class App extends Mixins(BaseMixin, ThemeMixin) {
     }
 
     get logoColor(): string {
-        return this.$store.state.gui.uiSettings.logo
+        return resolveLogoColor(this.$store.state.gui.uiSettings.logo, defaultLogoColor)
     }
 
     get primaryColor(): string {
@@ -290,17 +297,17 @@ export default class App extends Mixins(BaseMixin, ThemeMixin) {
         }
 
         // if no custom favicon is set, use the default one
+        // The 0xUI mark on a dark tile (like public/img/icons), the x in the logo color
         const favicon =
             'data:image/svg+xml;base64,' +
-            window.btoa(`
-            <svg xmlns="http://www.w3.org/2000/svg" x="0px" y="0px" viewBox="0 0 599.38 523.11" xml:space="preserve">
-                <g>
-                    <path style="fill:${this.logoColor};" d="M382.29,142.98L132.98,522.82L0,522.68L344.3,0l0,0C352.18,49.06,365.2,97.68,382.29,142.98"/>
-                    <path style="fill:${this.logoColor};" d="M413.28,213.54L208.5,522.92l132.94,0.19l135.03-206.33l0,0C452.69,284.29,431.53,249.77,413.28,213.54 L413.28,213.54"/>
-                    <path style="fill:${this.logoColor};" d="M599.38,447.69l-49.25,75.42L417,522.82l101.6-153.67l0,0C543.48,397.35,570.49,423.61,599.38,447.69 L599.38,447.69z"/>
-                </g>
-            </svg>
-        `)
+            window.btoa(
+                `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${LOGO_VIEWBOX}">` +
+                    '<rect width="48" height="48" rx="10" fill="#111113"/>' +
+                    '<g transform="translate(3.84 3.84) scale(0.84)">' +
+                    `<path d="${LOGO_ZERO_PATH}" fill="none" stroke="#ededef" stroke-width="${LOGO_ZERO_STROKE + 0.6}" stroke-linecap="round"/>` +
+                    `<path d="${LOGO_X_PATH}" fill="${this.logoColor}"/>` +
+                    '</g></svg>'
+            )
 
         favicon16.href = favicon
         favicon32.href = favicon

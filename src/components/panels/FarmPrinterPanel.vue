@@ -43,7 +43,7 @@
             <div class="fpp__caption">
                 <span class="fpp__logo">
                     <img v-if="printer_logo" :src="printer_logo" alt="Logo" />
-                    <mainsail-logo v-else :color="printerLogoColor" />
+                    <zerox-logo v-else :color="printerLogoColor" />
                 </span>
                 <span class="fpp__state">
                     <strong>{{ printer_status }}</strong>
@@ -93,7 +93,7 @@ import BaseMixin from '@/components/mixins/base'
 import WebcamMixin from '@/components/mixins/webcam'
 import { FarmPrinterState } from '@/store/farm/printer/types'
 import { GuiWebcamStateWebcam } from '@/store/gui/webcams/types'
-import MainsailLogo from '@/components/ui/MainsailLogo.vue'
+import ZeroxLogo from '@/components/ui/ZeroxLogo.vue'
 import WebcamWrapper from '@/components/webcams/WebcamWrapper.vue'
 import SsBadge from '@/components/ss/SsBadge.vue'
 import SsButton from '@/components/ss/SsButton.vue'
@@ -109,7 +109,7 @@ import SsPanel from '@/components/ss/SsPanel.vue'
         SsMenu,
         SsPanel,
         'webcam-wrapper': WebcamWrapper,
-        'mainsail-logo': MainsailLogo,
+        'zerox-logo': ZeroxLogo,
     },
 })
 export default class FarmPrinterPanel extends Mixins(BaseMixin, WebcamMixin) {

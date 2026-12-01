@@ -2,10 +2,10 @@
     "App": {
         "Notifications": {
             "BrowserWarnings": {
-                "Description": "{name} está ultrapassado e não é totalmente suportado. A versão atual é {version}, mas o Mainsail requer {minVersion} ou superior.",
+                "Description": "{name} está ultrapassado e não é totalmente suportado. A versão atual é {version}, mas o 0xUI requer {minVersion} ou superior.",
                 "Headline": "Navegador Desatualizado"
             },
-            "DependencyDescription": "A versão {name} atual não oferece suporte a todos os recursos do Mainsail. Atualize {name} para pelo menos {neededVersion}.",
+            "DependencyDescription": "A versão {name} atual não oferece suporte a todos os recursos do 0xUI. Atualize {name} para pelo menos {neededVersion}.",
             "DependencyName": "Dependência: {name}",
             "DismissAll": "Recusar tudo",
             "KlipperWarnings": {
@@ -790,7 +790,7 @@
         "Connecting": "Conectando-se a {host}",
         "ConnectionFailed": "Falha na conexão",
         "EditPrinter": "Editar Impressora",
-        "Hello": "Olá e seja bem-vindo ao modo remoto do Mainsail!",
+        "Hello": "Olá e seja bem-vindo ao modo remoto do 0xUI!",
         "HostnameInvalid": "Nome de host/IP inválido.",
         "HostnameIp": "Nome de host/IP",
         "HostnameRequired": "Nome de host é requerido",

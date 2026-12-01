@@ -2,10 +2,10 @@
     "App": {
         "Notifications": {
             "BrowserWarnings": {
-                "Description": "{name} eski sürümdür ve tam olarak desteklenmez. Mevcut sürüm {version} olarak gözükmektedir. Mainsail, sürüm {minVersion} veya üzerini gerektirir.",
+                "Description": "{name} eski sürümdür ve tam olarak desteklenmez. Mevcut sürüm {version} olarak gözükmektedir. 0xUI, sürüm {minVersion} veya üzerini gerektirir.",
                 "Headline": "Eski sürüm tarayıcı"
             },
-            "DependencyDescription": "Geçerli {name} sürümü, Mainsail'in tüm özelliklerini desteklemiyor. {name} ürününü en az {neededVersion} sürümüne güncelleyin.",
+            "DependencyDescription": "Geçerli {name} sürümü, 0xUI'in tüm özelliklerini desteklemiyor. {name} ürününü en az {neededVersion} sürümüne güncelleyin.",
             "DependencyName": "Bağımlılık: {name}",
             "DismissAll": "Hepsini reddet",
             "KlipperWarnings": {
@@ -1122,7 +1122,7 @@
         "Connecting": "{host} ile bağlantı kuruluyor",
         "ConnectionFailed": "Bağlantı başarısız",
         "EditPrinter": "Yazıcıyı Düzenle",
-        "Hello": "Merhaba ve Mainsail'in uzaktan moduna hoş geldiniz!",
+        "Hello": "Merhaba ve 0xUI'in uzaktan moduna hoş geldiniz!",
         "HostnameInvalid": "geçersiz Hostname/IP",
         "HostnameIp": "Hostname/IP",
         "HostnameRequired": "Hostname gerekli",
@@ -1259,7 +1259,7 @@
             "FactoryReset": "Fabrika ayarlarına sıfırla",
             "General": "Genel",
             "Language": "Dil",
-            "MainsailSettingsMoonrakerDb": "Moonraker DB'deki Mainsail Ayarları",
+            "MainsailSettingsMoonrakerDb": "Moonraker DB'deki 0xUI Ayarları",
             "PrinterName": "Yazıcı Adı",
             "Reset": "sıfırla",
             "Restore": "Geri Yükle",
@@ -1526,7 +1526,7 @@
             "PrintstatusThumbnailZoom": "Büyük küçük resme yakınlaştırma",
             "PrintstatusThumbnailZoomDescription": "Bu işlem, durum panelindeki küçük resmin yakınlaştırma efektini devre dışı bırakacaktır.",
             "ProgressAsFavicon": "İlerleme durumunu favicon olarak göster",
-            "ProgressAsFaviconDescription": "Mainsail logosunun favicon'unu bir ilerleme çemberiyle değiştirin.",
+            "ProgressAsFaviconDescription": "0xUI logosunun favicon'unu bir ilerleme çemberiyle değiştirin.",
             "ScrewsTiltAdjustDialog": "Vidaların Eğim Ayarı Diyaloğu",
             "ScrewsTiltAdjustDialogDescription": "SCREWS_TILT_CALCULATE için yardımcı diyaloğu göster.",
             "TempchartHeight": "Sıcaklık Grafiği Yüksekliği",

@@ -2,7 +2,8 @@ import { KlipperRepos, Theme } from '@/store/types'
 
 export const defaultMode = 'dark'
 export const defaultTheme = 'mainsail'
-export const defaultLogoColor = '#D41216'
+// The 0xUI mark's x: stageshow blue (a logo color the user saved still wins)
+export const defaultLogoColor = '#3b82f6'
 export const defaultPrimaryColor = '#3b82f6'
 export const defaultBigThumbnailBackground = '#1e1e1e'
 

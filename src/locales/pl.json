@@ -2,10 +2,10 @@
     "App": {
         "Notifications": {
             "BrowserWarnings": {
-                "Description": "{name} jest nieaktualny i nie jest w pełni obsługiwany. Aktualna wersja to {version}, lecz Mainsail wymaga wersji {minVersion} lub wyższej.",
+                "Description": "{name} jest nieaktualny i nie jest w pełni obsługiwany. Aktualna wersja to {version}, lecz 0xUI wymaga wersji {minVersion} lub wyższej.",
                 "Headline": "Nieaktualna przeglądarka"
             },
-            "DependencyDescription": "Aktualna wersja {name} nie wspiera wszystkich funkcji Mainsail. Zaktualizuj {name} co najmniej do wersji {neededVersion}.",
+            "DependencyDescription": "Aktualna wersja {name} nie wspiera wszystkich funkcji 0xUI. Zaktualizuj {name} co najmniej do wersji {neededVersion}.",
             "DependencyName": "Zależność: {name}",
             "DismissAll": "Odrzuć wszystko",
             "KlipperWarnings": {
@@ -998,7 +998,7 @@
             "FactoryReset": "Ustawienia fabryczne",
             "General": "Ogólne",
             "Language": "Język",
-            "MainsailSettingsMoonrakerDb": "Ustawienia Mainsail w bazie danych Moonraker",
+            "MainsailSettingsMoonrakerDb": "Ustawienia 0xUI w bazie danych Moonraker",
             "PrinterName": "Nazwa drukarki",
             "Reset": "reset",
             "Restore": "Przywróć",
