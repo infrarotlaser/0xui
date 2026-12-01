@@ -5,7 +5,6 @@
   - Keep the pull request to one fix or feature, against the main branch.
   - Use a draft pull request while it's still a work in progress.
   - Run npm run lint, npm run format:check, npx tsc --noEmit and npm run test:unit.
-  - If an AI tool wrote a substantial part of this change, say so below.
 -->
 
 ## What this changes

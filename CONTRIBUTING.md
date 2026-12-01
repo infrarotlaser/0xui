@@ -63,8 +63,6 @@ change how something looks or feels fit best. New printer features are usually b
 Commit messages don't need a special format. Write a short summary line in plain words, then a body if the change
 needs explaining.
 
-If an AI tool wrote a substantial part of the change, please say so in the pull request description.
-
 ## <a name="code"></a> Working on the code
 
 See [Development](README.md#development) in the README to run the dev server against the mock printer. Please don't
