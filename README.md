@@ -1,127 +1,124 @@
 <p align="center">
-  <a>
-    <img src="https://raw.githubusercontent.com/mainsail-crew/docs/master/assets/img/logo.png" alt='Mainsail logo' height="152">
-    <h1 align="center">Mainsail</h1>
-  </a>
+    <img src="public/img/icons/icon-192.png" alt="0xUI logo" width="96" height="96">
 </p>
+
+<h1 align="center">0xUI</h1>
+
 <p align="center">
-  Makes Klipper more accessible by adding a lightweight, responsive web user interface, centred around an intuitive and consistent design philosophy.
-</p>
-<p align="center">
-  <a aria-label="Downloads" href="https://github.com/mainsail-crew/mainsail/releases">
-    <img src="https://img.shields.io/github/downloads/mainsail-crew/mainsail/total?style=flat-square">
-  </a>
-  <a aria-label="Stars" href="https://github.com/mainsail-crew/mainsail/stargazers">
-    <img src="https://img.shields.io/github/stars/mainsail-crew/mainsail?style=flat-square">
-  </a>
-  <a aria-label="Forks" href="https://github.com/mainsail-crew/mainsail/network/members">
-    <img src="https://img.shields.io/github/forks/mainsail-crew/mainsail?style=flat-square">
-  </a>
-  <a href="https://hosted.weblate.org/engage/mainsail/">
-    <img src="https://hosted.weblate.org/widget/mainsail/mainsail/svg-badge.svg" alt="Übersetzungsstatus" />
-  </a>
-  <a aria-label="License" href="https://github.com/mainsail-crew/mainsail/blob/develop/LICENSE">
-    <img src="https://img.shields.io/github/license/mainsail-crew/mainsail?style=flat-square">
-  </a>
-  <a aria-label="Last commit" href="https://github.com/mainsail-crew/mainsail/commits/">
-    <img src="https://img.shields.io/github/last-commit/meteyou/mainsail?style=flat-square">
-  </a>
-  <br />
-  <a aria-label="Size" href="https://github.com/mainsail-crew/mainsail/">
-    <img src="https://img.shields.io/github/repo-size/meteyou/mainsail?style=flat-square">
-  </a>
-  <a aria-label="Discord" href="https://discord.gg/skWTwTD">
-    <img src="https://img.shields.io/discord/758059413700345988?color=%235865F2&label=discord&logo=discord&logoColor=white&style=flat-square">
-  </a>
-  <a aria-label="Patreon" href="https://www.patreon.com/meteyou">
-    <img src="https://img.shields.io/endpoint.svg?url=https%3A%2F%2Fshieldsio-patreon.vercel.app%2Fapi%3Fusername%3Dmeteyou%26type%3Dpatrons&style=flat-square">
-  </a>
+    A redesigned web interface for <a href="https://www.klipper3d.org/">Klipper</a>, based on
+    <a href="https://github.com/mainsail-crew/mainsail">Mainsail</a>.<br>
+    Dark, calm, smoothly animated, with all of Mainsail's features.
 </p>
 
-## Getting Started
+![0xUI dashboard while printing](docs/img/dashboard.png)
 
-Visit [docs.mainsail.xyz/setup](https://docs.mainsail.xyz/setup) to get started with Mainsail.
+## What it is
 
-Mainsail is also available in remote mode on [http://my.mainsail.xyz](http://my.mainsail.xyz). Find
-out [more](https://docs.mainsail.xyz/setup#mymainsailxyz).
+0xUI is a fork of Mainsail with the whole interface rebuilt: new components, a new layout and spring-based motion.
+Underneath it is still Mainsail. It talks to Moonraker the same way, reads and writes the same database namespace,
+and keeps every feature, so it works as a drop-in replacement. Your dashboard layouts, presets and settings carry
+over.
 
-## Documentation
+- **Dashboard**: cleaner panel headers with one menu each, a temperature panel with a live chart, a collapsible
+  navigation rail, and default columns that stay balanced on tablets and desktops
+- **Print card**: progress, times and filament at a glance, plus every live adjustment in one place while printing
+  (speed factor, extrusion factor, Z offset, pressure advance and smooth time)
+- **Pages**: redesigned heightmap, history (including maintenance), console, files, G-code viewer, machine and
+  settings
+- **Motion**: popovers grow out of the button that opened them, panels collapse smoothly, numbers roll, and
+  sliders glide to their new value. The Animations setting (Settings > UI-Settings) follows the system's
+  reduce-motion setting, or stays always on or reduced, per device
+- **Phones**: menus and pickers become bottom sheets you can swipe away
+- **Icons and type**: [Lucide](https://lucide.dev/) icons and bundled Inter (works offline)
+- **Fixes**: Mainsail bugs found along the way are fixed, and each one is listed in
+  [docs/redesign/FIXES.md](docs/redesign/FIXES.md)
 
-Visit [docs.mainsail.xyz](https://docs.mainsail.xyz) to view the full documentation.  
-You can find the latest release notes [here](https://github.com/mainsail-crew/mainsail/releases).
+0xUI is dark only. Mainsail's themes still set the logo and accent colors.
 
-## Screenshots
+## Status
 
-![screenshot-dashboard](https://raw.githubusercontent.com/mainsail-crew/docs/master/assets/img/screenshot.png)
-![Features](https://raw.githubusercontent.com/mainsail-crew/docs/master/assets/img/features.png)
+A personal project that runs daily on a Voron 2.4 (Klipper on a BTT CB1, Cartographer probe). All pages are tested
+against a mock printer in every print state at phone, tablet and desktop widths. The insides of the AFC, MMU,
+Spoolman and webcam-streamer panels are still mostly Mainsail's, and I can't test those on real hardware, so
+reports from people who use them are very welcome.
 
-## Features
+## Install
 
-- **Responsive Web Interface:** _Optimized for desktops, tablets and mobile devices_
-- **Printer Farm:** _Supports multiple 3D printers_
-- **[Localization](https://docs.mainsail.xyz/features/localization):** _Choose between 12 different languages_
-- **File Manager:** _Delete, rename and upload your G-Code and config files_
-- **File Editor:** _Edit G-Code, config, and markdown files with syntax highlighting in your browser_
-- **[Print History](https://docs.mainsail.xyz/features/history):** _See your previous prints and their status_
-- **[Statistics](https://docs.mainsail.xyz/features/history):** _View how much time your printer has been in use and the number of jobs that have succeeded or failed_
-- **Job Queue:** _Queue multiple jobs and add them directly from your slicer_
-- **[Temperature Presets](https://docs.mainsail.xyz/features/presets):** _Manage different temperature presets for easy preheating_
-- **[Bed Mesh Visualisation](https://docs.mainsail.xyz/features/bedmesh):** _View your bed using a 3D mesh graph_
-- **G-Code Viewer:** _View a 3D render of your print and follow the progress_
-- **Multi-Webcam Support:** _View your print from different angles with multiple webcams_
-- **Timelapse Integration:** _Automatically record a timelapse of your print using [moonraker-timelapse](https://github.com/mainsail-crew/moonraker-timelapse)_
-- **Power Control:** _Control power devices such as relays, TP-Link and Tasmota devices, and more_
-- **Powerful Macro-Management:** _Manage your macros on a micro level_
-- **[Configurable Dashboard](https://docs.mainsail.xyz/features/dashboard-organisation):** _Create your own personal dashboard_
-- **[Theming Support](https://docs.mainsail.xyz/features/theming):** _Customizable user interface including logos, backgrounds, and custom CSS_
-- **[Additional Sensors](https://docs.mainsail.xyz/quicktips/additional-sensors):** _Add extra sensors to the temperature graph_
-- **Exclude Objects:** _Exclude parts of your print <sup>(not officially supported by Klipper yet)</sup>_
+0xUI replaces Mainsail in place: nginx keeps serving `~/mainsail`, which becomes a link to the 0xUI build. Your
+Mainsail folder is kept as a backup.
 
-## Help and Support
+### With the install script
 
-Do you need help or just want to talk? Join our active community on [Discord](https://discord.gg/skWTwTD)!
+You need Node.js 20.19+ or 22.12+, bash (on Windows, Git Bash works), and SSH key login to your printer
+(`ssh-copy-id`, or append your public key to `~/.ssh/authorized_keys` on the printer).
 
-Did you find a bug or did you thought of a feature?
-Please create an [Issue](https://github.com/mainsail-crew/mainsail/issues) in GitHub and let us know.
+```sh
+git clone https://github.com/infrarotlaser/0xui.git
+cd 0xui
+npm ci
+tools/deploy/install.sh pi@printer.local     # your user and host, e.g. biqu@192.168.1.50 on a CB1
+```
 
-## Official Sponsors
+The script:
 
-<p align='center'>
-    <img src="https://raw.githubusercontent.com/mainsail-crew/docs/master/assets/img/logo-bigtreetech.png" alt='Mainsail logo' width="150">
-</p>
+1. builds 0xUI and uploads it to `~/0xui-<timestamp>` on the printer
+2. moves `~/mainsail` to `~/mainsail-backup-<timestamp>` (first install only) and links `~/mainsail` to the new
+   build; it keeps the last two builds
+3. comments out `[update_manager mainsail]` in `moonraker.conf` (with a backup), so Moonraker's updater can't
+   overwrite 0xUI, and restarts Moonraker if nothing is printing (otherwise restart it yourself later)
 
-**BIGTREETECH** is the official mainboard partner of Mainsail. BIGTREETECH is committed to developing innovative and competitive products to better serve the 3D printing community.
+To update, pull and run the script again. To go back to Mainsail:
 
-## Support Mainsail
+```sh
+tools/deploy/install.sh pi@printer.local --rollback
+```
 
-Mainsail is primarily developed and maintained by meteyou. To keep the project going he invests his free time, almost
-every day. To motivate him (☕🍺😜) there are several ways to support him:
+### By hand
 
-[![patreon](https://img.shields.io/badge/patreon-participate-yellow.svg?style=flat-square)](https://www.patreon.com/meteyou)
-[![kofi](https://img.shields.io/badge/buy%20me%20a%20coffee-donate-yellow.svg?style=flat-square)](https://ko-fi.com/mainsail)
+```sh
+npm ci
+npx vite build        # the build is in dist/
+```
 
-## Contributing
+On the printer, move `~/mainsail` aside, copy the contents of `dist/` into a new `~/mainsail`, and comment out the
+`[update_manager mainsail]` section in `~/printer_data/config/moonraker.conf`.
 
-Contributions to Mainsail are always welcome!
+## Development
 
-- 📥 Pull requests and 🌟 Stars are always welcome.
-- Read our [contributing guidelines](CONTRIBUTING.md) to get started,
-  or find us on [Discord](https://discord.gg/mainsail), we will take the time to guide you.
+```sh
+npm ci
+npm run mock          # a simulated Voron 2.4 on 127.0.0.1:7125 (see tools/mock-moonraker/README.md)
+npm run serve         # http://localhost:8080
+```
 
-Looking for a first issue to tackle?
+To point the dev server at the mock, or at your printer, put this in an untracked `.env.development.local`:
 
-- We tag issues with [![Good First Issue](https://img.shields.io/github/issues/mainsail-crew/mainsail/good%20first%20issue.svg)](https://github.com/mainsail-crew/mainsail/issues?q=is%3Aopen+is%3Aissue+label%3A%22good+first+issue%22) when we think they are well suited for people who are new to the codebase or OSS in general.
-- [Talk to us](https://discord.gg/mainsail), we'll find something that suits your skills and learning interest.
+```ini
+VUE_APP_HOSTNAME=127.0.0.1
+VUE_APP_PORT=7125
+```
 
-## Credit, sources and inspiration
+| Command             | What it does                                                             |
+| ------------------- | ------------------------------------------------------------------------ |
+| `npm run test:unit` | Unit tests (vitest)                                                      |
+| `npm run lint`      | ESLint                                                                   |
+| `npm run format`    | Prettier                                                                 |
+| `npm run icons`     | Renders the favicons and app icons from `src/components/ui/zeroxLogo.ts` |
 
-- [Kevin O'Connor](https://github.com/KevinOConnor) for the awesome 3D printer firmware [Klipper](https://github.com/KevinOConnor/klipper)
-- [Eric Callahan (arksine)](https://github.com/Arksine) for [Moonraker (Klipper API)](https://github.com/Arksine/moonraker). Without Moonraker, Mainsail would not be possible.
-- [lixxbox](https://github.com/lixxbox) for the Mainsail logo & Docs
-- [Vue.js](https://vuejs.org/): The Progressive JavaScript Framework
-- [Vuetify](https://vuetifyjs.com/): Material Design Component Framework for Vue.js
+The interface kit lives in `src/components/ss` (panels, menus, popovers, dialogs, fields, sliders). The design
+plan and progress are in [docs/redesign/PLAN.md](docs/redesign/PLAN.md).
 
-Massive thanks to the whole [Voron Design](http://vorondesign.com/) community. Without them such a project would not be
-possible.
+## License and credits
 
-[Full Credits & License information](https://docs.mainsail.xyz/credits)
+0xUI is released under the [GPLv3](LICENSE), like Mainsail, which it is derived from.
+
+- [Mainsail](https://github.com/mainsail-crew/mainsail) by Stefan Dej and the mainsail-crew: the foundation of
+  0xUI. All of its functionality comes from their work.
+- [Klipper](https://github.com/Klipper3d/klipper) by Kevin O'Connor and [Moonraker](https://github.com/Arksine/moonraker)
+  by Eric Callahan (Arksine)
+- [Lucide](https://lucide.dev/) icons (ISC), [Inter](https://rsms.me/inter/) (OFL), and the x in the logo, drawn from
+  [Space Grotesk](https://github.com/floriankarsten/space-grotesk) Bold (OFL)
+- The [Voron Design](https://vorondesign.com/) community
+
+0xUI is not affiliated with or endorsed by the Mainsail team. Please report problems with 0xUI here, not to
+Mainsail.
