@@ -64,7 +64,7 @@ elif [ -d mainsail ]; then
 fi
 mv 0xui-incoming mainsail
 # builds left over from the earlier, symlink-based script
-ls -d 0xui-20* 2>/dev/null | xargs -r rm -rf
+ls -d 0xui-20* 2>/dev/null | xargs -r rm -rf || true
 
 conf=printer_data/config/moonraker.conf
 changed=0
