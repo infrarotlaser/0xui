@@ -51,6 +51,8 @@ elif [ -d mainsail ]; then
     echo "Mainsail kept as ~/mainsail-backup-$STAMP"
 fi
 ln -s "0xui-$STAMP" mainsail
+# keep this build and the one before it (for a quick manual relink); never touches mainsail-backup-*
+ls -d 0xui-[0-9]* 2>/dev/null | sort | head -n -2 | xargs -r rm -rf
 
 conf=printer_data/config/moonraker.conf
 if [ -f "$conf" ] && grep -q '^\[update_manager mainsail\]' "$conf"; then
