@@ -97,5 +97,5 @@ if [ "$changed" = 1 ]; then
             && echo "Moonraker restarted" || echo "restart Moonraker yourself to apply the change"
     fi
 fi
-echo "0xUI $(grep -o '"version": *"[^"]*"' mainsail/release_info.json | grep -o 'v[^"]*') is live in ~/mainsail"
+echo "0xUI $(grep -o '"version": *"[^"]*"' mainsail/release_info.json | grep -o 'v[0-9][^"]*') is live in ~/mainsail"
 REMOTE
