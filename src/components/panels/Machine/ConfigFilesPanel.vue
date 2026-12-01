@@ -946,6 +946,7 @@ export default class ConfigFilesPanel extends Mixins(BaseMixin) {
     text-align: center;
 }
 .cf__name {
+    min-width: 150px;
     max-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;

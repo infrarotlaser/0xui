@@ -77,6 +77,7 @@ export default class SsTextField extends Vue {
 }
 .ss-field__box {
     display: flex;
+    min-width: 0;
     align-items: center;
     min-height: var(--ss-control);
     border-radius: var(--ss-r-md);
@@ -95,6 +96,7 @@ export default class SsTextField extends Vue {
 }
 .ss-field__input {
     flex: 1;
+    width: 100%;
     min-width: 0;
     height: var(--ss-control);
     padding: 0 12px;

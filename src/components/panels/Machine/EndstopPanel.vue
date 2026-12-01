@@ -12,7 +12,7 @@
         </template>
         <div class="ep">
             <endstop-panel-item v-for="item in items" :key="item.name" :item="item" />
-            <p v-if="items.length === 0" class="ep__info">{{ $t('Machine.EndstopPanel.EndstopInfo') }}</p>
+            <p v-if="items.length === 0" class="ep__info">{{ $t('Ss.Machine.EndstopHint') }}</p>
         </div>
     </ss-panel>
 </template>

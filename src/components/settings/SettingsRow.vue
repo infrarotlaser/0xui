@@ -101,6 +101,17 @@ export default class SettingsRow extends Mixins(BaseMixin) {
     flex: 1 1 180px;
     max-width: 100%;
 }
+/* A short number field with its unit (feed rates, sizes) */
+.set-row__control > :deep(.set-num) {
+    flex: 0 0 140px;
+    width: 140px;
+}
+.set-row__control :deep(.set-unit) {
+    padding-right: 8px;
+    color: var(--ss-text-faint);
+    font-size: 12px;
+    white-space: nowrap;
+}
 @container (max-width: 560px) {
     .set-row--stack {
         grid-template-columns: minmax(0, 1fr);

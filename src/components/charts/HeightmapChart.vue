@@ -185,7 +185,8 @@ export default class HeightmapChart extends Mixins(BaseMixin, BedmeshMixin) {
                 boxWidth: 100 * this.scaleX,
                 boxDepth: 100 * this.scaleY,
                 viewControl: {
-                    distance: 200,
+                    // a little further back than upstream (200) so the near axis labels stay inside the chart
+                    distance: 220,
                     ...this.defaultOrientation,
                 },
             },

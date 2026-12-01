@@ -182,11 +182,9 @@ export default class HeightmapCurrentProfilePanel extends Mixins(BaseMixin, Bedm
     font-variant-numeric: tabular-nums;
 }
 .hcp__stat small {
-    overflow: hidden;
     color: var(--ss-text-faint);
     font-size: 10.5px;
     font-variant-numeric: tabular-nums;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    line-height: 1.3;
 }
 </style>

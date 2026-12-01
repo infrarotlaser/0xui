@@ -147,6 +147,11 @@ export default class ShellNav extends Mixins(BaseMixin, NavigationMixin, ThemeMi
     padding: 16px 10px 12px;
     font-family: var(--ss-font);
 }
+/* The rail's items are 66 px wide: keep them centered in its 76 px */
+.shell-nav--rail {
+    padding-right: 5px;
+    padding-left: 5px;
+}
 .shell-nav__brand {
     display: flex;
     align-items: center;

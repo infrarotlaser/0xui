@@ -1656,6 +1656,7 @@
             "Anomalies": "Show anomalies",
             "CommitDetails": "Show commit message",
             "Copy": "Copy {label}",
+            "EndstopHint": "Select Refresh to load the current endstop states.",
             "OpenGuide": "Open guide",
             "QueryEndstops": "Refresh",
             "Upload": "Upload"

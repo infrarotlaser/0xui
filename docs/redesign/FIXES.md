@@ -345,3 +345,15 @@ Checked against the mock: editor opens a config file; manual probe Accept sends 
 | Machine page, endstops and logs  | Side by side even in a narrow column (titles cut off)             | Side by side only when the column is at least 560 px | Layout      |
 | History, Add Maintenance         | Button on both the Maintenance card and the job list              | Card button; the job list has it in its menu         | One place   |
 | Settings, restore                | Raw browser file input visible (relied on a Vuetify helper class) | Hidden input behind the Restore button               | Bug fix     |
+
+### Page check (round 2)
+
+| Area                        | Before                                                                                          | Now                                                  | Why                     |
+| --------------------------- | ----------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ----------------------- |
+| Navigation rail             | Items 10 px right of center (rail padding left a 56 px track for 66 px items)                   | Centered; labels no longer touch the edge            | Bug fix                 |
+| Text fields in narrow spots | The box grew to the number input's natural width and spilled out (feed rate fields in settings) | Fields shrink to their container                     | Bug fix (kit)           |
+| Config file names on phones | Shrunk to "mains…"                                                                              | At least 150 px, the table scrolls                   | Readability             |
+| Macro buttons               | Long names cut ("LOAD FILAME…") in a three-column grid                                          | Columns at least 170 px wide                         | Readability             |
+| Endstops hint               | "Press the sync-button on the right-bottom" (the button moved to the header)                    | "Select Refresh to load the current endstop states." | Text matched the layout |
+| Heightmap chart             | Near axis labels clipped at the chart edge                                                      | Camera slightly further back (220 instead of 200)    | Readability             |
+| Heightmap min/max positions | Cut off in the side column                                                                      | Wrap onto a second line                              | Readability             |
