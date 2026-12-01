@@ -40,6 +40,7 @@
                     <div class="gcv__track">
                         <ss-slider
                             v-model="scrubPosition"
+                            :animated="false"
                             :min="0"
                             :max="scrubFileSize || 1"
                             :step="1"
