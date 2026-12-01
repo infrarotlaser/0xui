@@ -1,55 +1,102 @@
 <p align="center">
-    <img src="public/img/icons/icon-192.png" alt="0xUI logo" width="96" height="96">
+    <img src="docs/img/banner.png" alt="0xUI: a calmer, smoother interface for Klipper" width="100%">
 </p>
-
-<h1 align="center">0xUI</h1>
 
 <p align="center">
-    A redesigned web interface for <a href="https://www.klipper3d.org/">Klipper</a>, based on
-    <a href="https://github.com/mainsail-crew/mainsail">Mainsail</a>.<br>
-    Dark, calm, smoothly animated, with all of Mainsail's features.
+    <a href="https://github.com/infrarotlaser/0xui/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/infrarotlaser/0xui?style=flat-square&color=3b82f6&label=release"></a>
+    <a href="LICENSE"><img alt="License: GPLv3" src="https://img.shields.io/github/license/infrarotlaser/0xui?style=flat-square&color=3f3f46"></a>
+    <a href="https://github.com/infrarotlaser/0xui/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/infrarotlaser/0xui/ci.yml?branch=main&style=flat-square&label=CI"></a>
+    <a href="https://www.klipper3d.org/"><img alt="For Klipper and Moonraker" src="https://img.shields.io/badge/for-Klipper%20%2B%20Moonraker-3f3f46?style=flat-square"></a>
 </p>
 
-![0xUI dashboard while printing](docs/img/dashboard.png)
+<p align="center">
+    <b>Everything Mainsail does, with a new face.</b><br>
+    0xUI is a ground-up redesign of <a href="https://github.com/mainsail-crew/mainsail">Mainsail</a>: dark, quiet, and
+    animated with spring physics.<br>
+    It drops in where Mainsail is installed, and your layouts and settings come along.
+</p>
 
-## What it is
+<p align="center">
+    <a href="#install"><b>Install</b></a> ·
+    <a href="#whats-inside"><b>What's inside</b></a> ·
+    <a href="#screenshots"><b>Screenshots</b></a> ·
+    <a href="CONTRIBUTING.md"><b>Contributing</b></a>
+</p>
 
-0xUI is a fork of Mainsail with the whole interface rebuilt: new components, a new layout and spring-based motion.
-Underneath it is still Mainsail. It talks to Moonraker the same way, reads and writes the same database namespace,
-and keeps every feature, so it works as a drop-in replacement. Your dashboard layouts, presets and settings carry
-over.
+<br>
 
-- **Dashboard**: cleaner panel headers with one menu each, a temperature panel with a live chart, a collapsible
-  navigation rail, and default columns that stay balanced on tablets and desktops
-- **Print card**: progress, times and filament at a glance, plus every live adjustment in one place while printing
-  (speed factor, extrusion factor, Z offset, pressure advance and smooth time)
-- **Pages**: redesigned heightmap, history (including maintenance), console, files, G-code viewer, machine and
-  settings
-- **Motion**: popovers grow out of the button that opened them, panels collapse smoothly, numbers roll, and
-  sliders glide to their new value. The Animations setting (Settings > UI-Settings) follows the system's
-  reduce-motion setting, or stays always on or reduced, per device
-- **Phones**: menus and pickers become bottom sheets you can swipe away
-- **Icons and type**: [Lucide](https://lucide.dev/) icons and bundled Inter (works offline)
-- **Fixes**: Mainsail bugs found along the way are fixed, and each one is listed in
-  [docs/redesign/FIXES.md](docs/redesign/FIXES.md)
+![The 0xUI dashboard during a print](docs/img/dashboard.png)
 
-0xUI is dark only. Mainsail's themes still set the logo and accent colors.
+## What's inside
 
-## Status
+<table>
+<tr>
+<td width="50%" valign="top">
 
-A personal project that runs daily on a Voron 2.4 (Klipper on a BTT CB1, Cartographer probe). All pages are tested
-against a mock printer in every print state at phone, tablet and desktop widths. The insides of the AFC, MMU,
-Spoolman and webcam-streamer panels are still mostly Mainsail's, and I can't test those on real hardware, so
-reports from people who use them are very welcome.
+**A print card that has it all**<br>
+Progress, times, flow and layers at a glance. While printing, every live adjustment sits right there: speed and
+extrusion factor, Z offset, pressure advance and smooth time.
+
+</td>
+<td width="50%" valign="top">
+
+**Motion that feels right**<br>
+Menus grow out of the button you pressed, panels fold away smoothly, numbers roll, and sliders glide on springs.
+Settings > Animations follows your system, or keeps it always on or reduced.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+**A calmer dashboard**<br>
+One menu per panel, a temperature panel with a live chart, a collapsible navigation rail, and columns that stay
+balanced from tablet to widescreen.
+
+</td>
+<td valign="top">
+
+**Made for your phone too**<br>
+A bottom tab bar, touch-sized controls, and menus and pickers that slide up as sheets you can swipe away.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+**Every page redone**<br>
+Heightmap, history with maintenance reminders, console, files, G-code viewer, machine and settings, all rebuilt in
+the same style with [Lucide](https://lucide.dev/) icons and Inter (bundled, works offline).
+
+</td>
+<td valign="top">
+
+**Still Mainsail underneath**<br>
+Same Moonraker API, same database, same features. Bugs found along the way are fixed and listed in
+[FIXES.md](docs/redesign/FIXES.md).
+
+</td>
+</tr>
+</table>
+
+## Screenshots
+
+<table>
+<tr>
+<td width="31%" valign="top"><img src="docs/img/phone.png" alt="0xUI on a phone during a print"></td>
+<td valign="top">
+<img src="docs/img/heightmap.png" alt="The heightmap page"><br><br>
+<img src="docs/img/history.png" alt="The history page with statistics and maintenance">
+</td>
+</tr>
+</table>
 
 ## Install
 
-0xUI replaces Mainsail in place: nginx keeps serving `~/mainsail`, which then holds 0xUI instead. Keep your
-Mainsail folder as a backup to switch back any time.
+0xUI takes Mainsail's place: nginx keeps serving `~/mainsail`, which then holds 0xUI. Keep your Mainsail folder and
+you can switch back any time.
 
-### From a release (on the printer)
-
-Over SSH on the printer, with the folder names of a standard MainsailOS or KIAUH install:
+**1. Put the latest release in place** (over SSH on the printer, standard MainsailOS / KIAUH folders):
 
 ```sh
 cd ~
@@ -59,8 +106,8 @@ wget -qO /tmp/0xui.zip https://github.com/infrarotlaser/0xui/releases/latest/dow
 unzip -q /tmp/0xui.zip -d mainsail && rm /tmp/0xui.zip
 ```
 
-Then, in `~/printer_data/config/moonraker.conf`, comment out the `[update_manager mainsail]` section (otherwise an
-"update Mainsail" would overwrite 0xUI) and add 0xUI's own entry:
+**2. Let Moonraker update it.** In `~/printer_data/config/moonraker.conf`, comment out the `[update_manager mainsail]`
+section (or an "update Mainsail" would overwrite 0xUI), and add:
 
 ```ini
 [update_manager 0xui]
@@ -70,73 +117,80 @@ repo: infrarotlaser/0xui
 path: ~/mainsail
 ```
 
-Restart Moonraker (`sudo systemctl restart moonraker`, or from the power menu at the top right of 0xUI) and reload
-the page.
+**3. Restart Moonraker** (`sudo systemctl restart moonraker`, or from the power menu) and reload the page.
 
-### With the install script (from source)
+New releases now show up on the Machine page next to Klipper and Moonraker, and update with one click.
 
-You need Node.js 20.19+ or 22.12+, bash (on Windows, Git Bash works), and SSH key login to your printer
-(`ssh-copy-id`, or append your public key to `~/.ssh/authorized_keys` on the printer).
+<details>
+<summary><b>Install from source with the script</b></summary>
+
+<br>
+
+You need Node.js 20.19+ or 22.12+, bash (Git Bash works on Windows) and SSH key login to the printer.
 
 ```sh
-git clone https://github.com/infrarotlaser/0xui.git
-cd 0xui
+git clone https://github.com/infrarotlaser/0xui.git && cd 0xui
 npm ci
 tools/deploy/install.sh pi@printer.local     # your user and host, e.g. biqu@192.168.1.50 on a CB1
 ```
 
-The script builds 0xUI from your checkout and puts it in `~/mainsail`. The first time, it keeps Mainsail as
-`~/mainsail-backup-<timestamp>`; after that, it keeps the build it replaces as `~/0xui-previous`. It also makes
-the `moonraker.conf` changes above (with a backup) and restarts Moonraker if nothing is printing.
+The script builds your checkout and puts it in `~/mainsail`. The first time it keeps Mainsail as
+`~/mainsail-backup-<timestamp>`; after that it keeps the build it replaces as `~/0xui-previous`. It makes the
+`moonraker.conf` changes from step 2 (with a backup) and restarts Moonraker when nothing is printing.
 
-To go back to Mainsail, including the original `moonraker.conf`:
+</details>
+
+<details>
+<summary><b>Switch back to Mainsail</b></summary>
+
+<br>
+
+With the script, `tools/deploy/install.sh pi@printer.local --rollback` restores Mainsail and the original
+`moonraker.conf`. By hand:
 
 ```sh
-tools/deploy/install.sh pi@printer.local --rollback
+rm -rf ~/mainsail && mv ~/mainsail-backup ~/mainsail
 ```
 
-### Updating
+Then remove `[update_manager 0xui]`, uncomment `[update_manager mainsail]` and restart Moonraker.
 
-With the `[update_manager 0xui]` entry, new releases show up in the update list on the Machine page next to
-Klipper and Moonraker, and update like they do. Releases are published from version tags by
-[the release workflow](.github/workflows/release.yml).
+</details>
+
+## Status
+
+0xUI runs every day on a Voron 2.4 (Klipper on a BTT CB1, Cartographer probe), and every page is tested against a
+simulated printer in all print states at phone, tablet and desktop sizes. The AFC, MMU (Happy Hare), Spoolman and
+webcam panels are still mostly Mainsail's inside. If you run those, [reports](https://github.com/infrarotlaser/0xui/issues)
+are very welcome.
 
 ## Development
 
 ```sh
 npm ci
-npm run mock          # a simulated Voron 2.4 on 127.0.0.1:7125 (see tools/mock-moonraker/README.md)
-npm run serve         # http://localhost:8080
+npm run mock      # a simulated Voron 2.4 on 127.0.0.1:7125, see tools/mock-moonraker
+npm run serve     # http://localhost:8080
 ```
 
-To point the dev server at the mock, or at your printer, put this in an untracked `.env.development.local`:
+Point the dev server at the mock (or a printer) with an untracked `.env.development.local`:
 
 ```ini
 VUE_APP_HOSTNAME=127.0.0.1
 VUE_APP_PORT=7125
 ```
 
-| Command             | What it does                                                             |
-| ------------------- | ------------------------------------------------------------------------ |
-| `npm run test:unit` | Unit tests (vitest)                                                      |
-| `npm run lint`      | ESLint                                                                   |
-| `npm run format`    | Prettier                                                                 |
-| `npm run icons`     | Renders the favicons and app icons from `src/components/ui/zeroxLogo.ts` |
+`npm run test:unit`, `npm run lint` and `npm run format` keep things in shape, and `npm run icons` renders the app
+icons from the logo in `src/components/ui/zeroxLogo.ts`. The interface kit lives in `src/components/ss`. See
+[CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
 
-The interface kit lives in `src/components/ss` (panels, menus, popovers, dialogs, fields, sliders). The design
-plan and progress are in [docs/redesign/PLAN.md](docs/redesign/PLAN.md).
+## Credits and license
 
-## License and credits
-
-0xUI is released under the [GPLv3](LICENSE), like Mainsail, which it is derived from.
-
-- [Mainsail](https://github.com/mainsail-crew/mainsail) by Stefan Dej and the mainsail-crew: the foundation of
-  0xUI. All of its functionality comes from their work.
-- [Klipper](https://github.com/Klipper3d/klipper) by Kevin O'Connor and [Moonraker](https://github.com/Arksine/moonraker)
-  by Eric Callahan (Arksine)
-- [Lucide](https://lucide.dev/) icons (ISC), [Inter](https://rsms.me/inter/) (OFL), and the x in the logo, drawn from
-  [Space Grotesk](https://github.com/floriankarsten/space-grotesk) Bold (OFL)
-- The [Voron Design](https://vorondesign.com/) community
-
-0xUI is not affiliated with or endorsed by the Mainsail team. Please report problems with 0xUI here, not to
+0xUI is released under the [GPLv3](LICENSE), like [Mainsail](https://github.com/mainsail-crew/mainsail), which it
+is built on. All of its features come from Stefan Dej and the mainsail-crew, and the many people who contribute to
 Mainsail.
+
+Thanks also to [Klipper](https://github.com/Klipper3d/klipper) by Kevin O'Connor,
+[Moonraker](https://github.com/Arksine/moonraker) by Eric Callahan, [Lucide](https://lucide.dev/) (ISC),
+[Inter](https://rsms.me/inter/) and [Space Grotesk](https://github.com/floriankarsten/space-grotesk) (OFL, the x in
+the logo), and the [Voron Design](https://vorondesign.com/) community.
+
+0xUI is not affiliated with or endorsed by the Mainsail team. Please report problems with 0xUI here, not to Mainsail.
