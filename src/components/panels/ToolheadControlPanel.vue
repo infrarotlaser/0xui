@@ -15,24 +15,8 @@
             <section v-if="axisControlVisible" class="th__section">
                 <component :is="`${controlStyle}-control`" />
             </section>
-            <!-- While printing, Z offset and speed factor live in the print card (StatusPanelTune) -->
-            <section v-if="showZOffset && !printerIsPrinting" class="th__section th__section--line">
-                <zoffset-control />
-            </section>
-            <section v-if="showSpeedFactor && !printerIsPrinting" class="th__section th__section--line">
-                <tool-slider
-                    :label="$t('Panels.ToolheadControlPanel.SpeedFactor')"
-                    :icon="icons.Gauge"
-                    :target="speedFactor"
-                    :min="1"
-                    :max="200"
-                    :multi="100"
-                    :step="5"
-                    :dynamic-range="true"
-                    :has-input-field="true"
-                    command="M220"
-                    attribute-name="S" />
-            </section>
+            <!-- Z offset and speed factor are print-time tuning: they live in the print card
+                 (StatusPanelTune) while printing; this panel's menu still shows or hides them -->
         </div>
     </ss-panel>
 </template>
@@ -40,12 +24,13 @@
 <script lang="ts">
 /**
  * Toolhead (Mainsail ToolheadControlPanel): position and move-to fields, the
- * jog controls in the chosen style (bars, cross or circle), Z offset baby
- * steps and the speed factor. The "more" menu holds the calibration commands
- * Klipper offers; the cog toggles which parts show.
+ * jog controls in the chosen style (bars, cross or circle). Z offset and speed
+ * factor moved to the print card (StatusPanelTune), shown while printing; this
+ * menu still toggles them. The "more" menu holds the calibration commands
+ * Klipper offers.
  */
 import { Component, Mixins } from 'vue-property-decorator'
-import { Gauge, Move, PowerOff, RotateCcw, RotateCw } from 'lucide'
+import { Move, PowerOff, RotateCcw, RotateCw } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
 import ControlMixin from '@/components/mixins/control'
 import BarsControl from '@/components/panels/ToolheadControls/BarsControl.vue'
@@ -53,8 +38,6 @@ import CircleControl from '@/components/panels/ToolheadControls/CircleControl.vu
 import CrossControl from '@/components/panels/ToolheadControls/CrossControl.vue'
 import MoveToControl from '@/components/panels/ToolheadControls/MoveToControl.vue'
 import { showPartItems } from '@/components/ss/utils/menuItems'
-import ZoffsetControl from '@/components/panels/ToolheadControls/ZoffsetControl.vue'
-import ToolSlider from '@/components/inputs/ToolSlider.vue'
 import SsBadge from '@/components/ss/SsBadge.vue'
 import { SsMenuItem } from '@/components/ss/SsMenu.vue'
 import SsPanel from '@/components/ss/SsPanel.vue'
@@ -67,19 +50,13 @@ import SsPanel from '@/components/ss/SsPanel.vue'
         MoveToControl,
         SsBadge,
         SsPanel,
-        ToolSlider,
-        ZoffsetControl,
     },
 })
 export default class ToolheadControlPanel extends Mixins(BaseMixin, ControlMixin) {
-    icons = { Gauge, Move }
+    icons = { Move }
 
     get controlStyle(): string {
         return this.$store.state.gui.control.style ?? 'bars'
-    }
-
-    get speedFactor(): number {
-        return this.$store.state.printer?.gcode_move?.speed_factor ?? 1
     }
 
     get isPrinting(): boolean {
@@ -100,14 +77,6 @@ export default class ToolheadControlPanel extends Mixins(BaseMixin, ControlMixin
 
     get showControl(): boolean {
         return this.$store.state.gui.view.toolhead.showControl ?? true
-    }
-
-    get showZOffset(): boolean {
-        return this.$store.state.gui.view.toolhead.showZOffset ?? true
-    }
-
-    get showSpeedFactor(): boolean {
-        return this.$store.state.gui.view.toolhead.showSpeedFactor ?? true
     }
 
     /** The panel menu: upstream's 3-dot calibration list (off while printing), then which parts show. */

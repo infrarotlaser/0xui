@@ -11,7 +11,7 @@
                 v-on="on" />
         </template>
         <div class="scf">
-            <ss-color-wheel :value="wheelValue" :size="204" :label="label" @change="emitColor" />
+            <ss-color-wheel :value="wheelValue" :size="204" :label="label" @input="hex = $event" @change="emitColor" />
             <ss-text-field
                 v-model="hex"
                 mono

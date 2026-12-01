@@ -38,16 +38,24 @@ export default class SsColorWheel extends Vue {
     @Prop({ type: String, default: null }) declare readonly label: string | null
 
     dragging = false
+    /** The color under the knob: follows `value`, and the pointer while dragging (a parent that
+     * listens to `change` only doesn't feed `input` back, so `value` stays put until release). */
+    current = ''
 
     get hs(): { h: number; s: number } {
-        const { h, s } = hexToHsv(this.value)
+        const { h, s } = hexToHsv(this.current || this.value)
         return { h, s }
     }
 
     get knobStyle(): Record<string, string> {
         const r = this.size / 2
         const { x, y } = hsToWheelPoint(this.hs.h, this.hs.s, r)
-        return { transform: `translate(${r + x}px, ${r + y}px)`, background: this.value }
+        return { transform: `translate(${r + x}px, ${r + y}px)`, background: this.current || this.value }
+    }
+
+    @Watch('value', { immediate: true })
+    onValueChanged(newVal: string): void {
+        if (!this.dragging) this.current = newVal
     }
 
     @Watch('size')
@@ -90,7 +98,8 @@ export default class SsColorWheel extends Vue {
         const rect = (this.$refs.wheel as HTMLElement).getBoundingClientRect()
         const r = this.size / 2
         const { h, s } = wheelPointToHs(e.clientX - rect.left - r, e.clientY - rect.top - r, r)
-        this.$emit('input', hsvToHex(h, s, 1))
+        this.current = hsvToHex(h, s, 1)
+        this.$emit('input', this.current)
     }
 
     onDown(e: PointerEvent): void {
@@ -106,7 +115,7 @@ export default class SsColorWheel extends Vue {
     onUp(): void {
         if (!this.dragging) return
         this.dragging = false
-        this.$emit('change', this.value)
+        this.$emit('change', this.current)
     }
 
     onKey(e: KeyboardEvent): void {
@@ -118,6 +127,7 @@ export default class SsColorWheel extends Vue {
         else return
         e.preventDefault()
         const hex = hsvToHex(h, s, 1)
+        this.current = hex
         this.$emit('input', hex)
         this.$emit('change', hex)
     }

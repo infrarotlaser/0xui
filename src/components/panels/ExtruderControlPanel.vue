@@ -38,16 +38,10 @@
             <section v-if="showTools && toolchangeMacros.length" class="ex__section">
                 <extruder-control-panel-tools />
             </section>
-            <!-- While printing, extrusion factor and pressure advance live in the print card
-                 (StatusPanelTune); pressure advance per extruder_stepper stays here -->
-            <section v-if="showExtrusionFactor && !printerIsPrinting" class="ex__section">
-                <extrusion-factor-settings />
-            </section>
-            <section
-                v-if="showPressureAdvance && (!printerIsPrinting || extruderSteppers.length > 0)"
-                class="ex__section">
-                <extruder-pressure-advance-settings v-if="extruderSteppers.length === 0" />
-                <div v-else class="ex__steppers">
+            <!-- Extrusion factor and pressure advance are print-time tuning: they live in the print
+                 card (StatusPanelTune) while printing; pressure advance per extruder_stepper stays here -->
+            <section v-if="showPressureAdvance && extruderSteppers.length > 0" class="ex__section">
+                <div class="ex__steppers">
                     <extruder-stepper-pressure-advance-settings
                         v-for="extruderStepper in extruderSteppers"
                         :key="extruderStepper"
@@ -66,9 +60,10 @@
 
 <script lang="ts">
 /**
- * Extruder (Mainsail ExtruderControlPanel): tool change buttons, extrusion
- * factor, pressure advance (per extruder, or per extruder_stepper), firmware
- * retraction and extrude/retract. The "more" popover holds the filament
+ * Extruder (Mainsail ExtruderControlPanel): tool change buttons, pressure
+ * advance per extruder_stepper, firmware retraction and extrude/retract.
+ * Extrusion factor and pressure advance moved to the print card
+ * (StatusPanelTune), shown while printing; this menu still toggles them. The "more" popover holds the filament
  * macros Klipper has (unload, load, purge, clean nozzle); load, unload and
  * purge stay usable while cold when the macro heats or waits by itself.
  */
@@ -82,9 +77,7 @@ import ExtruderControlPanelControl from '@/components/panels/Extruder/ExtruderCo
 import ExtruderControlPanelTools from '@/components/panels/Extruder/ExtruderControlPanelTools.vue'
 import { SsMenuItem } from '@/components/ss/SsMenu.vue'
 import { showPartItems } from '@/components/ss/utils/menuItems'
-import ExtruderPressureAdvanceSettings from '@/components/panels/Extruder/ExtruderPressureAdvanceSettings.vue'
 import ExtruderStepperPressureAdvanceSettings from '@/components/panels/Extruder/ExtruderStepperPressureAdvanceSettings.vue'
-import ExtrusionFactorSettings from '@/components/panels/Extruder/ExtrusionFactorSettings.vue'
 import FirmwareRetractionSettings from '@/components/panels/Extruder/FirmwareRetractionSettings.vue'
 import SsButton from '@/components/ss/SsButton.vue'
 import SsIcon from '@/components/ss/SsIcon.vue'
@@ -102,9 +95,7 @@ interface FilamentMacroEntry {
     components: {
         ExtruderControlPanelControl,
         ExtruderControlPanelTools,
-        ExtruderPressureAdvanceSettings,
         ExtruderStepperPressureAdvanceSettings,
-        ExtrusionFactorSettings,
         FirmwareRetractionSettings,
         SsButton,
         SsIcon,
@@ -215,10 +206,6 @@ export default class ExtruderControlPanel extends Mixins(BaseMixin, ControlMixin
     get showTools(): boolean {
         if (this.toolchangeMacros.length < 1) return false
         return this.$store.state.gui.view.extruder.showTools ?? true
-    }
-
-    get showExtrusionFactor(): boolean {
-        return this.$store.state.gui.view.extruder.showExtrusionFactor ?? true
     }
 
     get extruderSteppers(): string[] {
