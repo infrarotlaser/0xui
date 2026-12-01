@@ -1,6 +1,6 @@
 {
     "name": "0xui",
-    "version": "2.19.0",
+    "version": "0.1.0",
     "private": true,
     "type": "module",
     "description": "0xUI: a redesigned Mainsail fork, a web interface for Klipper",

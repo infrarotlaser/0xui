@@ -44,10 +44,36 @@ reports from people who use them are very welcome.
 
 ## Install
 
-0xUI replaces Mainsail in place: nginx keeps serving `~/mainsail`, which becomes a link to the 0xUI build. Your
-Mainsail folder is kept as a backup.
+0xUI replaces Mainsail in place: nginx keeps serving `~/mainsail`, which then holds 0xUI instead. Keep your
+Mainsail folder as a backup to switch back any time.
 
-### With the install script
+### From a release (on the printer)
+
+Over SSH on the printer, with the folder names of a standard MainsailOS or KIAUH install:
+
+```sh
+cd ~
+mv mainsail mainsail-backup
+mkdir mainsail
+wget -qO /tmp/0xui.zip https://github.com/infrarotlaser/0xui/releases/latest/download/0xui.zip
+unzip -q /tmp/0xui.zip -d mainsail && rm /tmp/0xui.zip
+```
+
+Then, in `~/printer_data/config/moonraker.conf`, comment out the `[update_manager mainsail]` section (otherwise an
+"update Mainsail" would overwrite 0xUI) and add 0xUI's own entry:
+
+```ini
+[update_manager 0xui]
+type: web
+channel: stable
+repo: infrarotlaser/0xui
+path: ~/mainsail
+```
+
+Restart Moonraker (`sudo systemctl restart moonraker`, or from the power menu at the top right of 0xUI) and reload
+the page.
+
+### With the install script (from source)
 
 You need Node.js 20.19+ or 22.12+, bash (on Windows, Git Bash works), and SSH key login to your printer
 (`ssh-copy-id`, or append your public key to `~/.ssh/authorized_keys` on the printer).
@@ -59,29 +85,21 @@ npm ci
 tools/deploy/install.sh pi@printer.local     # your user and host, e.g. biqu@192.168.1.50 on a CB1
 ```
 
-The script:
+The script builds 0xUI from your checkout and puts it in `~/mainsail`. The first time, it keeps Mainsail as
+`~/mainsail-backup-<timestamp>`; after that, it keeps the build it replaces as `~/0xui-previous`. It also makes
+the `moonraker.conf` changes above (with a backup) and restarts Moonraker if nothing is printing.
 
-1. builds 0xUI and uploads it to `~/0xui-<timestamp>` on the printer
-2. moves `~/mainsail` to `~/mainsail-backup-<timestamp>` (first install only) and links `~/mainsail` to the new
-   build; it keeps the last two builds
-3. comments out `[update_manager mainsail]` in `moonraker.conf` (with a backup), so Moonraker's updater can't
-   overwrite 0xUI, and restarts Moonraker if nothing is printing (otherwise restart it yourself later)
-
-To update, pull and run the script again. To go back to Mainsail:
+To go back to Mainsail, including the original `moonraker.conf`:
 
 ```sh
 tools/deploy/install.sh pi@printer.local --rollback
 ```
 
-### By hand
+### Updating
 
-```sh
-npm ci
-npx vite build        # the build is in dist/
-```
-
-On the printer, move `~/mainsail` aside, copy the contents of `dist/` into a new `~/mainsail`, and comment out the
-`[update_manager mainsail]` section in `~/printer_data/config/moonraker.conf`.
+With the `[update_manager 0xui]` entry, new releases show up in the update list on the Machine page next to
+Klipper and Moonraker, and update like they do. Releases are published from version tags by
+[the release workflow](.github/workflows/release.yml).
 
 ## Development
 

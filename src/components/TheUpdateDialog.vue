@@ -90,7 +90,7 @@ export default class TheUpdateDialog extends Mixins(BaseMixin) {
         if (
             this.application !== null &&
             this.complete &&
-            ['client', 'mainsail', 'full'].includes(this.application.toLowerCase())
+            ['client', 'mainsail', '0xui', 'full'].includes(this.application.toLowerCase())
         ) {
             window.location.reload()
             return
