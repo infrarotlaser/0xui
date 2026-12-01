@@ -1,11 +1,26 @@
 {
-    "name": "mainsail",
+    "name": "0xui",
     "version": "2.19.0",
     "private": true,
     "type": "module",
-    "decription": "a klipper web interface",
+    "description": "0xUI: a redesigned Mainsail fork, a web interface for Klipper",
     "author": {
         "name": "Stefan Dej"
+    },
+    "contributors": [
+        {
+            "name": "infrarotlaser (0xUI)",
+            "url": "https://github.com/infrarotlaser"
+        }
+    ],
+    "license": "GPL-3.0-only",
+    "homepage": "https://github.com/infrarotlaser/0xui#readme",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/infrarotlaser/0xui.git"
+    },
+    "bugs": {
+        "url": "https://github.com/infrarotlaser/0xui/issues"
     },
     "scripts": {
         "serve": "vite serve",
@@ -17,7 +32,7 @@
         "format:check": "npm run format:base -- --check",
         "lint": "eslint src",
         "lint:fix": "npm run lint -- --fix",
-        "build.zip": "cd ./dist && zip -r mainsail.zip ./ -x '**.DS_Store' ./ && cd ..",
+        "build.zip": "cd ./dist && zip -r 0xui.zip ./ -x '**.DS_Store' ./ && cd ..",
         "i18n-extract": "node ./scripts/i18n-extract.js",
         "preview": "vite preview",
         "start": "vite build && vite preview",

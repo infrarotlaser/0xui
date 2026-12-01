@@ -1,94 +1,82 @@
 name: Bug report
-description: You found an issue while using Mainsail? Report it here!
+description: Something in 0xUI doesn't work or looks wrong
 type: bug
 body:
   - type: markdown
     attributes:
       value: >-
-        ## ✨ First of all: Thank you for choosing Mainsail! ✨
-
-        #### This form is ONLY for reporting issues and bugs related to Mainsail! 
-
-        * In case you want to make a feature request, please use the following
-        form: [Feature
-        request](https://github.com/mainsail-crew/mainsail/issues/new?assignees=&labels=feature+request&template=feature_request.yml)
-
-        * If you need general support, please visit us on
-        [Discord](https://discord.gg/mainsail)
-
-        ---
+        Thanks for reporting! This form is for problems with 0xUI itself.
+        Questions about printing, macros or your printer config belong to the
+        [Klipper Discourse](https://klipper.discourse.group/).
   - type: input
     id: version
     attributes:
-      label: 'Mainsail Version:'
-      description: Mainsail version where the issue occurs
-      placeholder: <your current mainsail version>
+      label: 0xUI version
+      description: The `?` tooltip at the bottom of the navigation shows it.
+      placeholder: e.g. 2.19.0
+    validations:
+      required: true
+  - type: dropdown
+    id: mainsail
+    attributes:
+      label: Does it also happen in Mainsail?
+      description: If it does, it's probably a Mainsail, Moonraker or Klipper issue.
+      options:
+        - No, only in 0xUI
+        - Yes, in Mainsail too
+        - I haven't checked
     validations:
       required: true
   - type: dropdown
     id: browser
     attributes:
-      label: 'Browser:'
-      description: Which browser did you use when the issue occured?
+      label: Browser
       options:
-        - Chrome
-        - Firefox
+        - Chrome / Chromium
+        - Firefox / LibreWolf
         - Safari
         - Edge
-        - Other (Please tell us below)
+        - Other (tell me below)
     validations:
       required: true
   - type: dropdown
     id: device
     attributes:
-      label: 'Device:'
-      description: What kind of device did you use when the issue occured?
+      label: Device
       options:
-        - Desktop PC
-        - Laptop
-        - Mobile device (Phone, Tablet or similar)
-        - Other (Please tell us below)
-    validations:
-      required: true
-  - type: dropdown
-    id: os
-    attributes:
-      label: 'Operating System:'
-      description: Which operating system runs on the device?
-      options:
-        - Windows
-        - macOS
-        - Linux
-        - Android
-        - iOS
-        - Other (Please tell us below)
+        - Desktop or laptop
+        - Tablet
+        - Phone
+        - Printer touchscreen
+        - Other (tell me below)
     validations:
       required: true
   - type: textarea
     id: what-happened
     attributes:
-      label: 'What happened?'
-      description: A clear and concise description of what the bug is.
+      label: What happened?
     validations:
       required: true
   - type: textarea
-    id: expected-behavior
+    id: expected
     attributes:
-      label: 'What did you expect to happen instead?'
-      description: A clear and concise description of what you expected to happen instead.
+      label: What did you expect instead?
     validations:
       required: true
   - type: textarea
-    id: repro-steps
+    id: steps
     attributes:
-      label: 'How to reproduce this bug?'
-      description: A clear description with precise steps to reproduce this bug.
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the dashboard while printing
+        2. Press …
     validations:
       required: true
   - type: textarea
-    id: additional-info
+    id: additional
     attributes:
-      label: 'Additional information:'
-      description: |
-        If you have any additional information for us or the options to choose from didn't suit your case, use the field below.
-        Please note, you can also attach screenshots or screen recordings which help to display/describe the issue.
+      label: Screenshots and anything else
+      description: >-
+        Screenshots or a screen recording help a lot for visual problems. Mention
+        your screen size for layout issues, and add-ons like AFC, MMU or Spoolman if
+        they're involved.

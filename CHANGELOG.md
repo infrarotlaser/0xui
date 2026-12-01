@@ -1,6 +1,8 @@
 <!-- THIS FILE IS UPDATED AUTOMATICALLY, ANY CHANGES WILL BE OVERRIDDEN -->
 # Changelog
-All notable changes to Mainsail will be documented in this file.
+
+0xUI changes are listed in [docs/redesign/FIXES.md](docs/redesign/FIXES.md). The entries below are Mainsail's releases up to
+2.19.0, which 0xUI is based on.
 
 ## [2.19.0](https://github.com/mainsail-crew/mainsail/releases/tag/v2.19.0) - 2026-08-27
 ### Features

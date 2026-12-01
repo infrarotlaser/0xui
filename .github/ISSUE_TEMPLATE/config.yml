@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Mainsail Discord Server
-    url: https://discord.gg/mainsail
-    about: If you have questions or need general support, please visit us here.
+  - name: Klipper Discourse
+    url: https://klipper.discourse.group/
+    about: Questions about printing, macros or your printer config belong to Klipper, not to 0xUI.
+  - name: Mainsail
+    url: https://github.com/mainsail-crew/mainsail
+    about: If the same problem also happens in Mainsail, report it to Mainsail (0xUI is a fork of it).

@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [develop]
+    branches: [main]
   pull_request:
-    branches: [develop]
+    branches: [main]
   workflow_dispatch:
 
 jobs:
@@ -29,8 +29,8 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-artifact@v5
         with:
-          name: mainsail-latest.zip
-          path: dist/mainsail.zip
+          name: 0xui-latest.zip
+          path: dist/0xui.zip
 
   cypress:
     name: Cypress Tests
