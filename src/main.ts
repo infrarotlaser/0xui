@@ -22,7 +22,7 @@ import './directives/longpress'
 import './directives/responsive-class'
 // Stageshow: bundled Inter (works offline) and spring curves for the motion tokens
 import '@fontsource-variable/inter'
-import { installSprings } from './plugins/stageshow'
+import { installMotion, installSprings } from './plugins/stageshow'
 
 // Echarts
 import ECharts from 'vue-echarts'
@@ -36,6 +36,7 @@ import { DatasetComponent, GridComponent, LegendComponent, TooltipComponent } fr
 Vue.config.productionTip = false
 
 installSprings()
+installMotion()
 
 Vue.directive('observe-visibility', ObserveVisibility)
 

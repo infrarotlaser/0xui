@@ -144,12 +144,10 @@ export default class ProgressToast extends Vue {
         transform: translateX(300%);
     }
 }
-@media (prefers-reduced-motion: reduce) {
-    .ptoast__indeterminate i {
-        animation: none;
-        width: 100%;
-        opacity: 0.5;
-    }
+:root[data-motion='reduce'] .ptoast__indeterminate i {
+    animation: none;
+    width: 100%;
+    opacity: 0.5;
 }
 @media (max-width: 767px) {
     .ptoast {

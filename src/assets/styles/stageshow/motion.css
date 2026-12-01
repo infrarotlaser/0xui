@@ -1,21 +1,20 @@
 /*
  * Motion rules shared by the kit and the Vuetify bridge.
  *
- * Reduced motion: nothing travels, springs or staggers; fades and color
- * changes stay, so the interface still answers every action. Keyframe
- * animations are left alone here: loading spinners carry state, and the
- * kit's decorative animations opt out themselves.
+ * Reduced motion (`data-motion="reduce"` on the root, set by installMotion
+ * from the system setting or Settings > UI > Animations): nothing travels,
+ * springs or staggers; fades and color changes stay, so the interface still
+ * answers every action. Keyframe animations are left alone here: loading
+ * spinners carry state, and the kit's decorative animations opt out themselves.
  */
-@media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-        transition-delay: 0s !important;
-        transition-property: opacity, color, background-color, border-color, box-shadow, fill, stroke !important;
-        transition-duration: 0.16s !important;
-        transition-timing-function: ease !important;
-        scroll-behavior: auto !important;
-    }
+:root[data-motion='reduce'] *,
+:root[data-motion='reduce'] *::before,
+:root[data-motion='reduce'] *::after {
+    transition-delay: 0s !important;
+    transition-property: opacity, color, background-color, border-color, box-shadow, fill, stroke !important;
+    transition-duration: 0.16s !important;
+    transition-timing-function: ease !important;
+    scroll-behavior: auto !important;
 }
 
 /* Visually hidden, still read by screen readers */

@@ -1686,6 +1686,11 @@
         "PanelMenu": "{title} options",
         "Reset": "Reset to default",
         "Settings": {
+            "Animations": "Animations",
+            "AnimationsDescription": "Animations on this device. Follow system turns them down when the system asks for reduced motion.",
+            "AnimationsFull": "Always on",
+            "AnimationsReduced": "Reduced",
+            "AnimationsSystem": "Follow system",
             "HexColor": "Hex color",
             "Icon": "Icon",
             "InvalidHex": "Enter a color like #3b82f6",

@@ -1,5 +1,5 @@
 <template>
-    <div v-if="showSpeed || showFlow || showZOffset" class="tune">
+    <div v-if="showSpeed || showFlow || showZOffset || showPressureAdvance" class="tune">
         <div v-if="showSpeed" class="tune__item">
             <span class="tune__label">{{ $t('Panels.ToolheadControlPanel.SpeedFactor') }}</span>
             <div class="tune__stepper">
@@ -69,6 +69,10 @@
             </div>
         </div>
 
+        <div v-if="showPressureAdvance" class="tune__wide">
+            <extruder-pressure-advance-settings />
+        </div>
+
         <zoffset-save-dialog v-model="saveOffsetDialog" />
     </div>
 </template>
@@ -76,9 +80,11 @@
 <script lang="ts">
 /**
  * Live adjustments in the print card while printing or paused: speed factor
- * (M220), extrusion factor (M221) and Z offset baby steps. They honor the
- * Toolhead/Extruder panels' show settings and send exactly what Mainsail's
- * ToolSlider and ZoffsetControl send.
+ * (M220), extrusion factor (M221), Z offset baby steps, and pressure advance
+ * with smooth time. While a print runs these live here only: the Toolhead and
+ * Extruder panels hide them. They honor those panels' show settings and send
+ * exactly what Mainsail's ToolSlider, ZoffsetControl and PressureAdvanceSettings
+ * send. With extruder_steppers, pressure advance stays in the Extruder panel.
  */
 import { Component, Mixins } from 'vue-property-decorator'
 import { ArrowDown, ArrowUp, Minus, Plus, RotateCcw, Save } from 'lucide'
@@ -88,8 +94,9 @@ import SsButton from '@/components/ss/SsButton.vue'
 import SsMenu, { SsMenuItem } from '@/components/ss/SsMenu.vue'
 import SsRoll from '@/components/ss/SsRoll.vue'
 import ZoffsetSaveDialog from '@/components/panels/ToolheadControls/ZoffsetSaveDialog.vue'
+import ExtruderPressureAdvanceSettings from '@/components/panels/Extruder/ExtruderPressureAdvanceSettings.vue'
 
-@Component({ components: { SsButton, SsMenu, SsRoll, ZoffsetSaveDialog } })
+@Component({ components: { ExtruderPressureAdvanceSettings, SsButton, SsMenu, SsRoll, ZoffsetSaveDialog } })
 export default class StatusPanelTune extends Mixins(BaseMixin, ZoffsetMixin) {
     icons = { ArrowDown, ArrowUp, Minus, Plus }
     SPEED_STEP = 5
@@ -107,6 +114,13 @@ export default class StatusPanelTune extends Mixins(BaseMixin, ZoffsetMixin) {
 
     get showZOffset(): boolean {
         return this.$store.state.gui.view.toolhead?.showZOffset ?? true
+    }
+
+    get showPressureAdvance(): boolean {
+        if (!(this.$store.state.gui.view.extruder?.showPressureAdvance ?? true)) return false
+        const printer = this.$store.state.printer ?? {}
+        if (Object.keys(printer).some((key) => key.startsWith('extruder_stepper '))) return false
+        return Object.keys(printer).some((key) => /^extruder\d*$/.test(key))
     }
 
     get speed(): number {
@@ -192,6 +206,11 @@ export default class StatusPanelTune extends Mixins(BaseMixin, ZoffsetMixin) {
     gap: 12px;
     padding-top: 16px;
     border-top: 1px solid var(--ss-line-faint);
+}
+.tune__wide {
+    grid-column: 1 / -1;
+    min-width: 0;
+    container-type: inline-size;
 }
 .tune__item {
     display: grid;

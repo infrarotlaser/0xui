@@ -15,10 +15,11 @@
             <section v-if="axisControlVisible" class="th__section">
                 <component :is="`${controlStyle}-control`" />
             </section>
-            <section v-if="showZOffset" class="th__section th__section--line">
+            <!-- While printing, Z offset and speed factor live in the print card (StatusPanelTune) -->
+            <section v-if="showZOffset && !printerIsPrinting" class="th__section th__section--line">
                 <zoffset-control />
             </section>
-            <section v-if="showSpeedFactor" class="th__section th__section--line">
+            <section v-if="showSpeedFactor && !printerIsPrinting" class="th__section th__section--line">
                 <tool-slider
                     :label="$t('Panels.ToolheadControlPanel.SpeedFactor')"
                     :icon="icons.Gauge"

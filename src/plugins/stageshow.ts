@@ -68,7 +68,56 @@ export function installSprings(root: HTMLElement = document.documentElement): bo
     return true
 }
 
-/** Whether the user asked the system to reduce motion. */
+/**
+ * Motion preference for this browser (Settings > UI > Animations): follow the
+ * system's reduce-motion setting, or always play full or reduced motion. Kept
+ * in localStorage, not the printer's database, because it belongs to the
+ * device: a phone set to reduce motion keeps it while the desktop plays it.
+ */
+export type MotionPreference = 'system' | 'full' | 'reduce'
+
+const MOTION_KEY = '0xui.motion'
+const REDUCE_QUERY = '(prefers-reduced-motion: reduce)'
+
+export function getMotionPreference(): MotionPreference {
+    try {
+        const saved = window.localStorage.getItem(MOTION_KEY)
+        if (saved === 'full' || saved === 'reduce') return saved
+    } catch {
+        // storage blocked: follow the system
+    }
+    return 'system'
+}
+
+export function setMotionPreference(preference: MotionPreference): void {
+    try {
+        if (preference === 'system') window.localStorage.removeItem(MOTION_KEY)
+        else window.localStorage.setItem(MOTION_KEY, preference)
+    } catch {
+        // storage blocked: applies until the page reloads
+    }
+    applyMotion(preference)
+}
+
+function systemReducesMotion(): boolean {
+    return typeof window !== 'undefined' && !!window.matchMedia?.(REDUCE_QUERY).matches
+}
+
+/** Whether motion is reduced right now: the preference, or the system's setting when following it. */
 export function prefersReducedMotion(): boolean {
-    return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    const preference = getMotionPreference()
+    return preference === 'system' ? systemReducesMotion() : preference === 'reduce'
+}
+
+/** Sets `data-motion="reduce"` on the root element, which the reduced-motion styles key off. */
+export function applyMotion(preference: MotionPreference = getMotionPreference()): void {
+    const reduce = preference === 'system' ? systemReducesMotion() : preference === 'reduce'
+    if (reduce) document.documentElement.setAttribute('data-motion', 'reduce')
+    else document.documentElement.removeAttribute('data-motion')
+}
+
+/** Applies the motion preference now and again whenever the system setting changes. */
+export function installMotion(): void {
+    applyMotion()
+    window.matchMedia?.(REDUCE_QUERY).addEventListener?.('change', () => applyMotion())
 }

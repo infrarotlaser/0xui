@@ -60,10 +60,8 @@ export default class SsBadge extends Vue {
         opacity: 0.35;
     }
 }
-@media (prefers-reduced-motion: reduce) {
-    .ss-badge__dot[data-pulse] {
-        animation: none;
-    }
+:root[data-motion='reduce'] .ss-badge__dot[data-pulse] {
+    animation: none;
 }
 .ss-badge[data-tone='accent'] {
     background: var(--ss-accent-soft);

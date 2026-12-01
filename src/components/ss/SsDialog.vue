@@ -192,6 +192,10 @@ export default class SsDialog extends Vue {
 .ss-dlg[data-open] .ss-dlg__scrim {
     opacity: 1;
 }
+/* While it fades out, presses go through to the page underneath */
+.ss-dlg:not([data-open]) {
+    pointer-events: none;
+}
 .ss-dlg__card {
     position: relative;
     display: flex;

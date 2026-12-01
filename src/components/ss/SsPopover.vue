@@ -207,8 +207,10 @@ export default class SsPopover extends Vue {
         const target = e.target as Node
         if ((this.$refs.layer as HTMLElement).contains(target)) return
         if (this.activatorEl?.contains(target)) return
-        // A press inside a layer opened later (a nested menu) belongs to that layer
-        if ((target as HTMLElement).closest?.('[data-ss-layer]')) return
+        // A press inside a layer opened later (a nested menu) belongs to that layer; a press in
+        // the dialog this popover was opened from (lower z-index) is outside and closes it
+        const layer = (target as HTMLElement).closest?.('[data-ss-layer]') as HTMLElement | null
+        if (layer && Number(layer.style.zIndex) > this.zIndex) return
         this.close()
     }
 
@@ -279,6 +281,11 @@ export default class SsPopover extends Vue {
 .ss-layer--pop[data-open] .ss-pop {
     opacity: 1;
     transform: none;
+}
+/* A closing layer lets presses through while it fades, to the control underneath */
+.ss-layer[data-closing],
+.ss-layer[data-closing] .ss-pop {
+    pointer-events: none;
 }
 .ss-layer--pop[data-closing] .ss-pop {
     transition:

@@ -35,6 +35,12 @@
                 </settings-row>
                 <div class="set-sep" />
                 <settings-row
+                    :title="$t('Ss.Settings.Animations')"
+                    :sub-title="$t('Ss.Settings.AnimationsDescription')">
+                    <ss-select v-model="motion" :items="motionOptions" class="set-ctl" />
+                </settings-row>
+                <div class="set-sep" />
+                <settings-row
                     :title="$t('Settings.UiSettingsTab.GcodeThumbnails')"
                     :sub-title="$t('Settings.UiSettingsTab.GcodeThumbnailsDescription')"
                     :dynamic-slot-width="true">
@@ -294,6 +300,7 @@ import { RotateCcw, Timer } from 'lucide'
 import { ServerPowerStateDevice } from '@/store/server/power/types'
 import ThemeMixin from '@/components/mixins/theme'
 import { clearColorObject, ColorPickerValue } from '@/plugins/helpers'
+import { getMotionPreference, MotionPreference, setMotionPreference } from '@/plugins/stageshow'
 
 @Component({
     components: { SettingsColorField, SettingsRow, SettingsSlider },
@@ -302,6 +309,25 @@ export default class SettingsUiSettingsTab extends Mixins(BaseMixin, ThemeMixin)
     icons = { RotateCcw, Timer }
 
     defaultBigThumbnailBackground = defaultBigThumbnailBackground
+    motionPreference: MotionPreference = getMotionPreference()
+
+    /** Per device (localStorage), not in the printer's database. */
+    get motion(): MotionPreference {
+        return this.motionPreference
+    }
+
+    set motion(newVal: MotionPreference) {
+        this.motionPreference = newVal
+        setMotionPreference(newVal)
+    }
+
+    get motionOptions() {
+        return [
+            { text: this.$t('Ss.Settings.AnimationsSystem'), value: 'system' },
+            { text: this.$t('Ss.Settings.AnimationsFull'), value: 'full' },
+            { text: this.$t('Ss.Settings.AnimationsReduced'), value: 'reduce' },
+        ]
+    }
 
     get mode() {
         return this.$store.state.gui.uiSettings.mode

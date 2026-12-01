@@ -38,10 +38,14 @@
             <section v-if="showTools && toolchangeMacros.length" class="ex__section">
                 <extruder-control-panel-tools />
             </section>
-            <section v-if="showExtrusionFactor" class="ex__section">
+            <!-- While printing, extrusion factor and pressure advance live in the print card
+                 (StatusPanelTune); pressure advance per extruder_stepper stays here -->
+            <section v-if="showExtrusionFactor && !printerIsPrinting" class="ex__section">
                 <extrusion-factor-settings />
             </section>
-            <section v-if="showPressureAdvance" class="ex__section">
+            <section
+                v-if="showPressureAdvance && (!printerIsPrinting || extruderSteppers.length > 0)"
+                class="ex__section">
                 <extruder-pressure-advance-settings v-if="extruderSteppers.length === 0" />
                 <div v-else class="ex__steppers">
                     <extruder-stepper-pressure-advance-settings

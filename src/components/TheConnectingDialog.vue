@@ -168,11 +168,9 @@ export default class TheConnectingDialog extends Mixins(BaseMixin) {
         transform: translateX(250%);
     }
 }
-@media (prefers-reduced-motion: reduce) {
-    .tcd__bar::after {
-        width: 100%;
-        animation: none;
-        opacity: 0.6;
-    }
+:root[data-motion='reduce'] .tcd__bar::after {
+    width: 100%;
+    animation: none;
+    opacity: 0.6;
 }
 </style>
