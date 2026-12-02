@@ -27,17 +27,28 @@
     white-space: nowrap;
 }
 
-/* Rolling digits (SsRoll): each digit is a clipped column whose baseline is its first digit's */
+/*
+ * Rolling digits (SsRoll): each digit is a clipped column whose baseline is its first digit's.
+ * The step (one digit's height) is rounded to whole pixels: at 1.2em it is often fractional
+ * (20.4 px at 17 px type), and a column shifted by a fractional amount draws its digit a
+ * sub-pixel higher or lower than its neighbours, so the number looks crooked.
+ */
 .ss-roll {
+    --ss-roll-step: 1.2em;
     display: inline-flex;
     align-items: baseline;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
+@supports (height: round(1em, 1px)) {
+    .ss-roll {
+        --ss-roll-step: round(1.2em, 1px);
+    }
+}
 .ss-roll__d {
     display: inline-flex;
     flex-direction: column;
-    height: 1.2em;
+    height: var(--ss-roll-step);
     clip-path: inset(0 -3px);
 }
 .ss-roll__s {
@@ -49,11 +60,11 @@
 .ss-roll__s > span {
     display: block;
     flex: none;
-    height: 1.2em;
-    line-height: 1.2em;
+    height: var(--ss-roll-step);
+    line-height: var(--ss-roll-step);
 }
 .ss-roll__c {
-    line-height: 1.2em;
+    line-height: var(--ss-roll-step);
 }
 .ss-roll[data-now] .ss-roll__s {
     transition: none;

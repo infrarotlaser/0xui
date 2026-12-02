@@ -3,7 +3,9 @@
         <span class="ss-sr">{{ text }}</span>
         <template v-for="(c, i) in chars">
             <span v-if="c.digit" :key="i" class="ss-roll__d" aria-hidden="true">
-                <span class="ss-roll__s" :style="{ transform: `translateY(${-Number(c.char) * 1.2}em)` }">
+                <span
+                    class="ss-roll__s"
+                    :style="{ transform: `translateY(calc(var(--ss-roll-step) * ${-Number(c.char)}))` }">
                     <span v-for="d in digits" :key="d">{{ d }}</span>
                 </span>
             </span>
