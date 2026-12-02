@@ -25,7 +25,7 @@
 
 <br>
 
-![The 0xUI dashboard during a print](docs/img/dashboard.png)
+![0xUI in action: dashboard, heightmap and the config editor during a print](docs/img/showcase.gif)
 
 ## What's inside
 
