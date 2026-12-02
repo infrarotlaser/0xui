@@ -1,58 +1,65 @@
 <template>
-    <span class="ss-roll" :data-now="snap ? '' : null">
+    <span class="ss-roll">
         <span class="ss-sr">{{ text }}</span>
-        <template v-for="(c, i) in chars">
-            <span v-if="c.digit" :key="i" class="ss-roll__d" aria-hidden="true">
-                <span
-                    class="ss-roll__s"
-                    :style="{ transform: `translateY(calc(var(--ss-roll-step) * ${-Number(c.char)}))` }">
-                    <span v-for="d in digits" :key="d">{{ d }}</span>
-                </span>
-            </span>
-            <span v-else :key="i" class="ss-roll__c" aria-hidden="true">{{ display(c.char) }}</span>
-        </template>
+        <span aria-hidden="true">{{ shown }}</span>
     </span>
 </template>
 
 <script lang="ts">
 /**
- * A number whose digits roll in place on a spring instead of swapping.
- * Styles live in assets/styles/stageshow/motion.css (shared with the bridge).
+ * A live number that counts smoothly to each new value instead of swapping
+ * (temperatures, print progress, speed, flow). Every number inside the value
+ * counts on its own, with the new value's decimals, so it stays readable; clock
+ * values and reduced motion switch at once. Screen readers get the final value.
+ * Logic in utils/count.ts, styles in assets/styles/stageshow/motion.css.
  */
 import Vue from 'vue'
 import { Component, Prop, Watch } from 'vue-property-decorator'
-import { rollChars, RollChar, rollShouldSnap } from '@/components/ss/utils/roll'
-
-const DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']
+import { COUNT_MS, countable, countParts, countText, easeOutCubic, isClock } from '@/components/ss/utils/count'
+import { prefersReducedMotion } from '@/plugins/stageshow'
 
 @Component
 export default class SsRoll extends Vue {
     @Prop({ type: [String, Number], required: true }) declare readonly value: string | number
 
-    digits = DIGITS
-    snap = true
-    previous: string | null = null
-    lastChange: number | null = null
+    shown = ''
+    frame: number | null = null
 
     get text(): string {
         return String(this.value)
     }
 
-    get chars(): RollChar[] {
-        return rollChars(this.text)
-    }
-
-    /** A plain space would collapse inside the flex row, so it renders as a no-break space. */
-    display(char: string): string {
-        return char === ' ' ? ' ' : char
-    }
-
     @Watch('text', { immediate: true })
     onTextChanged(newVal: string): void {
-        const now = performance.now()
-        this.snap = rollShouldSnap(this.previous, this.lastChange, now)
-        this.previous = newVal
-        this.lastChange = now
+        const from = this.shown ? countParts(this.shown) : null
+        const to = countParts(newVal)
+        if (!from || prefersReducedMotion() || isClock(newVal) || isClock(this.shown) || !countable(from, to)) {
+            this.stop()
+            this.shown = newVal
+            return
+        }
+        this.count(from, to)
+    }
+
+    beforeDestroy(): void {
+        this.stop()
+    }
+
+    /** Counts from what is shown now, so a value that changes mid-count carries on smoothly. */
+    count(from: ReturnType<typeof countParts>, to: ReturnType<typeof countParts>): void {
+        this.stop()
+        const start = performance.now()
+        const step = (now: number) => {
+            const k = Math.min(1, (now - start) / COUNT_MS)
+            this.shown = k >= 1 ? this.text : countText(from, to, easeOutCubic(k))
+            this.frame = k < 1 ? requestAnimationFrame(step) : null
+        }
+        this.frame = requestAnimationFrame(step)
+    }
+
+    stop(): void {
+        if (this.frame !== null) cancelAnimationFrame(this.frame)
+        this.frame = null
     }
 }
 </script>

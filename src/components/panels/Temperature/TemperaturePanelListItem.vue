@@ -44,7 +44,7 @@
         <span class="trow__state ti__state" role="cell">
             <ss-tooltip v-if="state !== null" :text="`${$t('Panels.TemperaturePanel.Avg')}: ${avgState} %`">
                 <template #activator="{ on, attrs }">
-                    <span tabindex="0" v-bind="attrs" v-on="on">{{ formatState }}</span>
+                    <span tabindex="0" v-bind="attrs" v-on="on"><ss-roll :value="formatState" /></span>
                 </template>
             </ss-tooltip>
         </span>

@@ -2,7 +2,7 @@
     <ss-tooltip v-if="isVisible" :disabled="disableTooltip">
         <template #activator="{ on, attrs }">
             <span class="tnv" :data-small="small ? '' : null" tabindex="0" v-bind="attrs" v-on="on">
-                {{ formatValue }}
+                <ss-roll :value="formatValue" />
             </span>
         </template>
         {{ $t('Panels.TemperaturePanel.Max') }}: {{ formatValue_max }}
@@ -18,9 +18,10 @@
  */
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
+import SsRoll from '@/components/ss/SsRoll.vue'
 import SsTooltip from '@/components/ss/SsTooltip.vue'
 
-@Component({ components: { SsTooltip } })
+@Component({ components: { SsRoll, SsTooltip } })
 export default class TemperaturePanelListItemNevermoreValue extends Mixins(BaseMixin) {
     @Prop({ type: Object, required: true }) declare readonly printerObject: { [key: string]: number }
     @Prop({ type: String, required: true }) declare readonly objectName: string

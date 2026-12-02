@@ -1,5 +1,5 @@
 <template>
-    <small v-if="isVisible" class="ti-extra">{{ formatValue }}</small>
+    <small v-if="isVisible" class="ti-extra"><ss-roll :value="formatValue" /></small>
 </template>
 
 <script lang="ts">
@@ -10,9 +10,10 @@
  */
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
+import SsRoll from '@/components/ss/SsRoll.vue'
 import { formatAdditionalValue } from '@/components/panels/Temperature/temperatureHelpers'
 
-@Component
+@Component({ components: { SsRoll } })
 export default class TemperaturePanelListItemAdditionalSensorValue extends Mixins(BaseMixin) {
     @Prop({ type: Object, required: true }) declare readonly printerObject: { [key: string]: number }
     @Prop({ type: String, required: true }) declare readonly objectName: string

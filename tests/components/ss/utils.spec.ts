@@ -1,24 +1,48 @@
 import { describe, expect, it } from 'vitest'
-import { rollChars, rollShape, rollShouldSnap, ROLL_FAST_TICK_MS } from '@/components/ss/utils/roll'
+import { countable, countParts, countText, easeOutCubic, isClock } from '@/components/ss/utils/count'
 import { isBlockedNumberKey, parseNumber, roundTo, stepNumber, validateNumber } from '@/components/ss/utils/number'
 import { placePopover, POPOVER_GAP, VIEWPORT_MARGIN } from '@/components/ss/utils/placement'
 import { hexToHsv, hexToRgb, hsToWheelPoint, hsvToHex, rgbToHex, wheelPointToHs } from '@/components/ss/utils/color'
 
-describe('roll', () => {
-    it('keeps the layout of a value', () => {
-        expect(rollShape('259.9')).toBe('000.0')
-        expect(rollShape('1:07:22')).toBe('0:00:00')
+describe('count', () => {
+    const at = (from: string, to: string, k: number) => countText(countParts(from), countParts(to), k)
+
+    it('splits a value into numbers and text', () => {
+        const parts = countParts('10.6 mm³/s')
+        expect(parts.map((p) => p.num)).toEqual([10.6, null])
+        expect(parts[0].decimals).toBe(1)
+        expect(countParts('−0.015')[0]).toMatchObject({ num: -0.015, decimals: 3, minus: '−' })
     })
 
-    it('marks digits', () => {
-        expect(rollChars('4.2%').map((c) => c.digit)).toEqual([true, false, true, false])
+    it('counts with the decimals of the new value', () => {
+        expect(at('259.9', '260.1', 0)).toBe('259.9')
+        expect(at('259.9', '260.1', 0.5)).toBe('260.0')
+        expect(at('259.9', '260.1', 1)).toBe('260.1')
+        expect(at('54%', '60%', 0.5)).toBe('57%')
+        expect(at('10.0 m', '12.50 m', 1)).toBe('12.50 m')
     })
 
-    it('snaps the first value and fast changes, rolls slow ones', () => {
-        expect(rollShouldSnap(null, null, 1000)).toBe(true)
-        expect(rollShouldSnap('1', 1000, 1000 + ROLL_FAST_TICK_MS - 1)).toBe(true)
-        expect(rollShouldSnap('1', 1000, 1000 + ROLL_FAST_TICK_MS + 1)).toBe(false)
-        expect(rollShouldSnap('1', null, 1000)).toBe(false)
+    it('keeps the minus sign of the value and never shows -0', () => {
+        expect(at('−0.020', '−0.010', 0.5)).toBe('−0.015')
+        expect(at('−0.010', '0.010', 0.5)).toBe('0.000')
+    })
+
+    it('only counts values with the same text around the numbers', () => {
+        expect(countable(countParts('54%'), countParts('55%'))).toBe(true)
+        expect(countable(countParts('54%'), countParts('Off'))).toBe(false)
+        expect(countable(countParts('10 mm/s'), countParts('10 m'))).toBe(false)
+    })
+
+    it('treats clock values as switch-at-once', () => {
+        expect(isClock('1:07:22')).toBe(true)
+        expect(isClock('06:50 PM')).toBe(true)
+        expect(isClock('260.1')).toBe(false)
+    })
+
+    it('eases out', () => {
+        expect(easeOutCubic(0)).toBe(0)
+        expect(easeOutCubic(1)).toBe(1)
+        expect(easeOutCubic(0.5)).toBeGreaterThan(0.5)
     })
 })
 
