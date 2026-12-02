@@ -60,4 +60,6 @@ jobs:
           name: ${{ github.ref_name }}
           body_path: ${{ env.NOTES }}
           files: dist/0xui.zip
+          # a re-pushed tag rebuilds its release: replace the zip that is already there
+          overwrite_files: true
           generate_release_notes: true
