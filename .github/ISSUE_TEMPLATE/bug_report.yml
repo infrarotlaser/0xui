@@ -13,7 +13,7 @@ body:
     attributes:
       label: 0xUI version
       description: The `?` tooltip at the bottom of the navigation shows it.
-      placeholder: e.g. 0.1.0
+      placeholder: e.g. 1.0.0
     validations:
       required: true
   - type: dropdown
