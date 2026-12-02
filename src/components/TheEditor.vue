@@ -113,8 +113,14 @@
                                     type="button"
                                     class="ted__label ted__label--section"
                                     @click="goto(section.line)">
-                                    {{ section.name }}
+                                    <span class="ted__sec-type">{{ section.name.split(' ')[0] }}</span>
+                                    <span v-if="section.name.includes(' ')" class="ted__sec-name">
+                                        {{ section.name.split(' ').slice(1).join(' ') }}
+                                    </span>
                                 </button>
+                                <span v-if="section.children && section.children.length" class="ted__count">
+                                    {{ section.children.length }}
+                                </span>
                                 <a
                                     v-if="restartServiceName === 'klipper'"
                                     class="ted__doc"
@@ -582,9 +588,9 @@ export default class TheEditor extends Mixins(BaseMixin) {
 }
 .ted__tree {
     flex: none;
-    width: 300px;
+    width: 290px;
     overflow-y: auto;
-    padding: 8px 6px;
+    padding: 10px 8px 24px;
     border-left: 1px solid var(--ss-line-faint);
     background: var(--ss-surface);
 }
@@ -595,17 +601,35 @@ export default class TheEditor extends Mixins(BaseMixin) {
     list-style: none;
 }
 .ted__items {
-    padding-left: 20px;
+    margin: 2px 0 6px 15px;
+    padding-left: 7px;
+    border-left: 1px solid var(--ss-line-faint);
 }
 .ted__node {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 2px;
     min-height: 28px;
+    padding-right: 4px;
     border-radius: var(--ss-r-sm);
+    transition: background-color 0.15s ease;
+}
+.ted__node:hover {
+    background: var(--ss-ink-1);
 }
 .ted__node[data-active] {
     background: var(--ss-accent-soft);
+}
+.ted__node[data-active]::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 6px;
+    bottom: 6px;
+    width: 2px;
+    border-radius: 1px;
+    background: var(--ss-accent);
 }
 .ted__twisty {
     display: grid;
@@ -642,10 +666,37 @@ export default class TheEditor extends Mixins(BaseMixin) {
     cursor: pointer;
 }
 .ted__label--section {
-    color: #4ec9b0;
+    display: flex;
+    gap: 6px;
+    align-items: baseline;
+}
+.ted__sec-type {
+    flex: none;
+    color: #93b8fb;
+    font-weight: 600;
+}
+.ted__sec-name {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--ss-text-strong);
+    font-weight: 600;
+    text-overflow: ellipsis;
 }
 .ted__label--key {
-    color: #7cb7ef;
+    color: #a3a8b8;
+}
+.ted__node[data-active] .ted__label--key {
+    color: var(--ss-text-strong);
+}
+.ted__count {
+    flex: none;
+    min-width: 20px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--ss-ink-2);
+    color: var(--ss-text-faint);
+    font: 500 10.5px/16px var(--ss-font);
+    text-align: center;
 }
 .ted__label:focus-visible,
 .ted__twisty:focus-visible,

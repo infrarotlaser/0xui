@@ -13,8 +13,8 @@ import ThemeMixin from '@/components/mixins/theme'
 import { basicSetup } from 'codemirror'
 import { EditorView, keymap } from '@codemirror/view'
 import { EditorState, Prec } from '@codemirror/state'
-import { vscodeDark, vscodeLight } from '@uiw/codemirror-theme-vscode'
 import { indentUnit, syntaxHighlighting } from '@codemirror/language'
+import { sectionBands, zeroxEditorTheme, zeroxHighlightStyle } from '@/plugins/codemirror/zeroxTheme'
 import { klipperConfig, gcode } from '@/plugins/codemirror/lezer'
 import { KlipperDocsTooltip } from '@/plugins/codemirror/KlipperDocsTooltip'
 import { indentLess } from '@codemirror/commands'
@@ -29,35 +29,6 @@ import {
     yamlDarkHighlightStyle,
     yamlLightHighlightStyle,
 } from '@/plugins/codemirror/highlightStyles'
-
-/** Stageshow surfaces, gutter, selection and mono font over the VS Code dark syntax colors. */
-const stageshowTheme = EditorView.theme(
-    {
-        '&': { backgroundColor: 'var(--ss-canvas)', color: 'var(--ss-text-strong)', height: '100%' },
-        '.cm-scroller': { fontFamily: 'var(--ss-mono)', fontSize: '13px', lineHeight: '1.6' },
-        '.cm-gutters': {
-            backgroundColor: 'var(--ss-canvas)',
-            color: 'var(--ss-text-faint)',
-            borderRight: '1px solid var(--ss-line-faint)',
-        },
-        '.cm-activeLineGutter': { backgroundColor: 'var(--ss-ink-1)', color: 'var(--ss-text)' },
-        '.cm-activeLine': { backgroundColor: 'rgba(255, 255, 255, 0.025)' },
-        '.cm-cursor, .cm-dropCursor': { borderLeftColor: 'var(--ss-accent)' },
-        '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection': {
-            backgroundColor: 'rgba(59, 130, 246, 0.28) !important',
-        },
-        '.cm-panels': { backgroundColor: 'var(--ss-surface)', color: 'var(--ss-text-strong)' },
-        '.cm-panels.cm-panels-bottom': { borderTop: '1px solid var(--ss-line-faint)' },
-        '.cm-searchMatch': { backgroundColor: 'rgba(255, 200, 80, 0.22)', outline: 'none' },
-        '.cm-tooltip': {
-            backgroundColor: 'var(--ss-raised-2)',
-            border: '0',
-            borderRadius: '8px',
-            boxShadow: 'var(--ss-shadow-float)',
-        },
-    },
-    { dark: true }
-)
 
 @Component
 export default class Codemirror extends Mixins(BaseMixin, ThemeMixin) {
@@ -120,8 +91,8 @@ export default class Codemirror extends Mixins(BaseMixin, ThemeMixin) {
         const extensions = [
             EditorView.theme({}, { dark: this.themeMode === 'dark' }),
             basicSetup,
-            this.vscodeTheme,
-            stageshowTheme,
+            zeroxEditorTheme,
+            syntaxHighlighting(zeroxHighlightStyle),
             indentUnit.of(' '.repeat(this.tabSize)),
             keymap.of([
                 { key: 'Tab', run: insertSmartTab },
@@ -146,6 +117,7 @@ export default class Codemirror extends Mixins(BaseMixin, ThemeMixin) {
         if (['cfg', 'conf'].includes(this.fileExtension))
             extensions.push(
                 klipperConfig(),
+                sectionBands,
                 Prec.highest(syntaxHighlighting(klipperConfigDarkHighlightStyle)),
                 Prec.highest(syntaxHighlighting(klipperConfigLightHighlightStyle))
             )
@@ -169,10 +141,6 @@ export default class Codemirror extends Mixins(BaseMixin, ThemeMixin) {
 
     get tabSize() {
         return this.$store.state.gui.editor.tabSize || 2
-    }
-
-    get vscodeTheme() {
-        return this.themeMode === 'dark' ? vscodeDark : vscodeLight
     }
 
     gotoLine(line: number) {

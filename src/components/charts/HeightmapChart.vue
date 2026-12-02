@@ -187,6 +187,10 @@ export default class HeightmapChart extends Mixins(BaseMixin, BedmeshMixin) {
                 viewControl: {
                     // a little further back than upstream (200) so the near axis labels stay inside the chart
                     distance: 220,
+                    // ECharts' defaults (1) need several drags to turn the mesh around
+                    rotateSensitivity: 2.5,
+                    zoomSensitivity: 1.5,
+                    panSensitivity: 1.5,
                     ...this.defaultOrientation,
                 },
             },

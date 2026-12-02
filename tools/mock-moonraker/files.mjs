@@ -227,7 +227,10 @@ export function prepareFiles(dataDir) {
     fs.mkdirSync(path.join(dataDir, 'logs'), { recursive: true })
 
     const cfg = path.join(dataDir, 'config', 'printer.cfg')
-    if (!fs.existsSync(cfg)) fs.writeFileSync(cfg, '# Mock Voron 2.4 350 config\n[include mainsail.cfg]\n')
+    // a realistic config to look at in the editor; replaces the two-line stub of older mock data
+    const stub = '# Mock Voron 2.4 350 config\n[include mainsail.cfg]\n'
+    if (!fs.existsSync(cfg) || fs.readFileSync(cfg, 'utf8') === stub)
+        fs.copyFileSync(new URL('./sample-printer.cfg', import.meta.url), cfg)
     const ml = path.join(dataDir, 'config', 'mainsail.cfg')
     if (!fs.existsSync(ml)) fs.writeFileSync(ml, '# mainsail.cfg (mock)\n')
     for (const log of ['klippy.log', 'moonraker.log']) {

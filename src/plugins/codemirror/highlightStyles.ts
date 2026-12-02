@@ -9,7 +9,7 @@ export const klipperConfigDarkHighlightStyle = HighlightStyle.define(
     [
         {
             tag: tags.definition(tags.propertyName),
-            color: '#569cd6',
+            color: '#a3a8b8',
         },
     ],
     { scope: klipperConfigLanguage, themeType: 'dark' }
@@ -29,7 +29,7 @@ export const yamlDarkHighlightStyle = HighlightStyle.define(
     [
         {
             tag: tags.definition(tags.propertyName),
-            color: '#dcdcaa',
+            color: '#93b8fb',
         },
     ],
     { scope: yamlLanguage, themeType: 'dark' }
