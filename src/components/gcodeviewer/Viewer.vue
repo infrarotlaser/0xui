@@ -44,7 +44,8 @@
                             :min="0"
                             :max="scrubFileSize || 1"
                             :step="1"
-                            :label="$t('Ss.Viewer.FilePosition')" />
+                            :label="$t('Ss.Viewer.FilePosition')"
+                            @input="scrubPlaying = false" />
                         <span class="gcv__pos">{{ scrubPosition }} / {{ scrubFileSize }}</span>
                     </div>
                     <div class="gcv__transport">
@@ -170,6 +171,7 @@ import {
     SquareX,
 } from 'lucide'
 import { Debounce } from 'vue-debounce-decorator'
+import { prefersReducedMotion } from '@/plugins/stageshow'
 
 interface downloadSnackbar {
     status: boolean
@@ -232,8 +234,16 @@ export default class Viewer extends Mixins(BaseMixin) {
     scrubPosition = 0
     scrubPlaying = false
     scrubSpeed = 1
-    scrubInterval: ReturnType<typeof setInterval> | undefined = undefined
     scrubFileSize = 0
+
+    /** Live tracking: the nozzle glides between position reports instead of jumping to each one. */
+    liveShown: number[] | null = null
+    liveFrom: number[] = [0, 0, 0]
+    liveTo: number[] = [0, 0, 0]
+    liveStart = 0
+    liveDuration = 250
+    liveLastSample = 0
+    liveFrame: number | null = null
 
     downloadSnackbar: downloadSnackbar = {
         status: false,
@@ -268,7 +278,8 @@ export default class Viewer extends Mixins(BaseMixin) {
     }
 
     get speedOptions(): { value: number; label: string }[] {
-        return [1, 2, 5, 10, 20].map((value) => ({ value, label: `${value}x` }))
+        // 1x is real time: the nozzle moves at the feed rates in the file
+        return [1, 2, 5, 10, 25, 100].map((value) => ({ value, label: `${value}x` }))
     }
 
     get downloadTitle(): string {
@@ -334,11 +345,15 @@ export default class Viewer extends Mixins(BaseMixin) {
             this.$store.dispatch('gcodeviewer/setViewerBackup', viewer)
         }
 
-        this.scrubPlaying = false
-        if (this.scrubInterval) {
-            clearInterval(this.scrubInterval)
-            this.scrubInterval = undefined
+        // the viewer outlives this page (kept as a backup), so its playback must not call back into it
+        viewer?.stopSimulation()
+        if (viewer) {
+            viewer.simulationUpdatePosition = () => {}
+            viewer.simulationStopped = () => {}
         }
+        this.scrubPlaying = false
+        if (this.liveFrame !== null) cancelAnimationFrame(this.liveFrame)
+        this.liveFrame = null
 
         this.resizeObserver?.disconnect()
     }
@@ -659,17 +674,45 @@ export default class Viewer extends Mixins(BaseMixin) {
         }
     }
 
+    /**
+     * Live tracking: Moonraker reports the toolhead a few times a second. The nozzle glides from
+     * where it is to each new report over the time the printer took, so it moves continuously at
+     * the real speed, one report behind. The first report, a long gap or reduced motion jump.
+     */
     @Watch('currentPosition')
     currentPositionChanged(newVal: number[]) {
         if (!viewer || !this.tracking || this.scrubPlaying) return
 
-        const position = [
-            { axes: 'X', position: newVal[0] },
-            { axes: 'Y', position: newVal[1] },
-            { axes: 'Z', position: newVal[2] },
-        ]
+        const now = performance.now()
+        const target = newVal.slice(0, 3)
+        const interval = this.liveLastSample ? now - this.liveLastSample : 0
+        this.liveLastSample = now
+        if (!this.liveShown || interval === 0 || interval > 1500 || prefersReducedMotion()) {
+            this.liveShown = target
+            this.placeNozzle(target)
+            return
+        }
+        this.liveFrom = this.liveShown.slice()
+        this.liveTo = target
+        this.liveStart = now
+        this.liveDuration = interval
+        if (this.liveFrame === null) this.liveFrame = requestAnimationFrame(this.liveStep)
+    }
 
-        viewer.updateToolPosition(position)
+    liveStep(now: number): void {
+        const k = Math.min(1, (now - this.liveStart) / this.liveDuration)
+        const position = this.liveFrom.map((from, i) => from + (this.liveTo[i] - from) * k)
+        this.liveShown = position
+        this.placeNozzle(position)
+        this.liveFrame = k < 1 && this.tracking ? requestAnimationFrame(this.liveStep) : null
+    }
+
+    placeNozzle(position: number[]): void {
+        viewer?.updateToolPosition([
+            { axes: 'X', position: position[0] },
+            { axes: 'Y', position: position[1] },
+            { axes: 'Z', position: position[2] },
+        ])
     }
 
     @Watch('filePosition')
@@ -1048,39 +1091,36 @@ export default class Viewer extends Mixins(BaseMixin) {
         viewer?.setProgressColor(newVal)
     }
 
+    /**
+     * Playback runs the viewer's own simulation: the nozzle travels every move at its feed rate
+     * (times the playback speed) and the scrubber follows. Upstream jumped 100 bytes every 200 ms.
+     */
     @Watch('scrubPlaying')
     scrubPlayingChanged(to: boolean): void {
-        if (!to) {
-            if (this.scrubInterval) clearInterval(this.scrubInterval)
-            this.scrubPlaying = false
-            this.scrubInterval = undefined
-            return
-        }
-
         if (viewer === null) {
-            this.scrubPlaying = false
+            if (to) this.scrubPlaying = false
+            return
+        }
+        if (!to) {
+            viewer.stopSimulation()
             return
         }
 
-        if (this.scrubInterval) {
-            clearInterval(this.scrubInterval)
-            this.scrubInterval = undefined
+        if (this.scrubPosition >= this.scrubFileSize) this.scrubPosition = 0
+        viewer.gcodeProcessor.updateFilePosition(this.scrubPosition)
+        viewer.simulationMultiplier = this.scrubSpeed
+        viewer.simulationUpdatePosition = (position: number) => {
+            this.scrubPosition = position
         }
-
-        this.scrubPlaying = true
-        if (this.scrubPosition >= this.scrubFileSize) {
-            this.scrubPosition = 0
+        viewer.simulationStopped = () => {
+            this.scrubPlaying = false
         }
+        viewer.startSimulation()
+    }
 
-        viewer?.gcodeProcessor.updateFilePosition(this.scrubPosition - 30000)
-        this.scrubInterval = setInterval(() => {
-            this.scrubPosition += 100 * this.scrubSpeed
-            viewer?.gcodeProcessor.updateFilePosition(this.scrubPosition)
-            viewer?.simulateToolPosition()
-            if (this.tracking || this.scrubPosition >= this.scrubFileSize) {
-                this.scrubPlaying = false
-            }
-        }, 200)
+    @Watch('scrubSpeed')
+    scrubSpeedChanged(to: number): void {
+        if (viewer) viewer.simulationMultiplier = to
     }
 
     get showScrubber() {
@@ -1090,7 +1130,7 @@ export default class Viewer extends Mixins(BaseMixin) {
     @Debounce(200)
     @Watch('scrubPosition')
     updateScrubPosition(to: number): void {
-        if (viewer === null || this.tracking) return
+        if (viewer === null || this.tracking || this.scrubPlaying) return
 
         viewer.gcodeProcessor.updateFilePosition(to)
         viewer.simulateToolPosition()
@@ -1099,6 +1139,7 @@ export default class Viewer extends Mixins(BaseMixin) {
     fastForward(): void {
         if (viewer === null) return
 
+        this.scrubPlaying = false
         this.scrubPosition = this.scrubFileSize
         viewer.gcodeProcessor.updateFilePosition(this.scrubPosition)
     }

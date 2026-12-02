@@ -95,5 +95,15 @@ declare module '@sindarius/gcodeviewer' {
         lastLoadFailed(): boolean
         clearLoadFlag(): void
         setProgressColor(color: string): void
+
+        /** Plays the file from the current position, moving the nozzle along each move at its feed rate. */
+        startSimulation(): void
+        stopSimulation(): void
+        /** Playback speed: 1 is real time. */
+        simulationMultiplier: number
+        /** Called with the file position of each move the simulation reaches. */
+        simulationUpdatePosition: (position: number) => void
+        /** Called when the simulation reaches the end or is stopped. */
+        simulationStopped: () => void
     }
 }
