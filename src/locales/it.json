@@ -1284,6 +1284,9 @@
         }
     },
     "Ss": {
+        "Afc": {
+            "Unknown": "Sconosciuto"
+        },
         "Collapse": "Comprimi {title}",
         "ConfigHistory": {
             "Added": "aggiunto",
@@ -1515,6 +1518,42 @@
             "TurnOff": "Spegni {name}",
             "TurnOn": "Accendi {name}"
         },
+        "Mmu": {
+            "Auto": "Auto",
+            "ChangingTool": "Cambio utensile a {to}",
+            "ChangingToolFrom": "Cambio utensile da {from} a {to}",
+            "Clear": "Cancella",
+            "Colors": {
+                "Black": "Nero",
+                "Blue": "Blu",
+                "Brown": "Marrone",
+                "Green": "Verde",
+                "Grey": "Grigio",
+                "Orange": "Arancione",
+                "Pink": "Rosa",
+                "Purple": "Viola",
+                "Red": "Rosso",
+                "Teal": "Turchese",
+                "White": "Bianco",
+                "Yellow": "Giallo"
+            },
+            "Compression": "Compressione",
+            "DisplaySettings": "Impostazioni di visualizzazione",
+            "FilamentAt": "Filamento: {position}mm",
+            "FilamentUnloaded": "Filamento: scaricato",
+            "GateOfUnit": "{gate} (unità #{unit})",
+            "HubGate": "Hub (Gate)",
+            "LastError": "Ultimo errore",
+            "LedsTitle": "LED MMU - {name}",
+            "Neutral": "Neutro",
+            "NoSpoolId": "Nessun ID bobina",
+            "Opacity": "Opacità",
+            "PrintingSwaps": "In stampa (cambi: {swaps})",
+            "Speed": "Velocità: {speed}%",
+            "SpoolIdValue": "ID bobina: #{id}",
+            "Tension": "Tensione",
+            "UnitTitle": "MMU #{index} - {name}"
+        },
         "Off": "Spento",
         "PanelMenu": "Opzioni di {title}",
         "PrintStart": {
@@ -1564,6 +1603,9 @@
             "SwitchPrinter": "Cambia stampante"
         },
         "Show": "Mostra",
+        "Spoolman": {
+            "Unknown": "Sconosciuto"
+        },
         "Status": {
             "ClearMessage": "Cancella messaggio",
             "CurrentObject": "In stampa ora",

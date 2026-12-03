@@ -1587,6 +1587,9 @@
         }
     },
     "Ss": {
+        "Afc": {
+            "Unknown": "未知"
+        },
         "Collapse": "折叠{title}",
         "ConfigHistory": {
             "Added": "新增",
@@ -1818,6 +1821,42 @@
             "TurnOff": "关闭{name}",
             "TurnOn": "打开{name}"
         },
+        "Mmu": {
+            "Auto": "自动",
+            "ChangingTool": "正在切换工具至{to}",
+            "ChangingToolFrom": "正在将工具从{from}切换至{to}",
+            "Clear": "清除",
+            "Colors": {
+                "Black": "黑色",
+                "Blue": "蓝色",
+                "Brown": "棕色",
+                "Green": "绿色",
+                "Grey": "灰色",
+                "Orange": "橙色",
+                "Pink": "粉色",
+                "Purple": "紫色",
+                "Red": "红色",
+                "Teal": "青色",
+                "White": "白色",
+                "Yellow": "黄色"
+            },
+            "Compression": "压缩",
+            "DisplaySettings": "显示设置",
+            "FilamentAt": "耗材：{position}mm",
+            "FilamentUnloaded": "耗材：已卸载",
+            "GateOfUnit": "{gate} (单元 #{unit})",
+            "HubGate": "集线器 (通道)",
+            "LastError": "最近错误",
+            "LedsTitle": "MMU LED - {name}",
+            "Neutral": "中性",
+            "NoSpoolId": "无料盘ID",
+            "Opacity": "不透明度",
+            "PrintingSwaps": "打印中 (换料：{swaps})",
+            "Speed": "速度：{speed}%",
+            "SpoolIdValue": "料盘ID：#{id}",
+            "Tension": "拉紧",
+            "UnitTitle": "MMU #{index} - {name}"
+        },
         "Off": "关闭",
         "PanelMenu": "{title}选项",
         "PrintStart": {
@@ -1867,6 +1906,9 @@
             "SwitchPrinter": "切换打印机"
         },
         "Show": "显示",
+        "Spoolman": {
+            "Unknown": "未知"
+        },
         "Status": {
             "ClearMessage": "清除消息",
             "CurrentObject": "正在打印",

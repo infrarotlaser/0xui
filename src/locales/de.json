@@ -1589,6 +1589,9 @@
         }
     },
     "Ss": {
+        "Afc": {
+            "Unknown": "Unbekannt"
+        },
         "Collapse": "{title} einklappen",
         "ConfigHistory": {
             "Added": "hinzugefügt",
@@ -1820,6 +1823,42 @@
             "TurnOff": "{name} ausschalten",
             "TurnOn": "{name} einschalten"
         },
+        "Mmu": {
+            "Auto": "Auto",
+            "ChangingTool": "Werkzeugwechsel auf {to}",
+            "ChangingToolFrom": "Werkzeugwechsel von {from} auf {to}",
+            "Clear": "Leeren",
+            "Colors": {
+                "Black": "Schwarz",
+                "Blue": "Blau",
+                "Brown": "Braun",
+                "Green": "Grün",
+                "Grey": "Grau",
+                "Orange": "Orange",
+                "Pink": "Rosa",
+                "Purple": "Lila",
+                "Red": "Rot",
+                "Teal": "Türkis",
+                "White": "Weiß",
+                "Yellow": "Gelb"
+            },
+            "Compression": "Kompression",
+            "DisplaySettings": "Anzeigeeinstellungen",
+            "FilamentAt": "Filament: {position}mm",
+            "FilamentUnloaded": "Filament: entladen",
+            "GateOfUnit": "{gate} (Einheit #{unit})",
+            "HubGate": "Verteiler (Gate)",
+            "LastError": "Letzter Fehler",
+            "LedsTitle": "MMU-LEDs - {name}",
+            "Neutral": "Neutral",
+            "NoSpoolId": "Keine Spulen-ID",
+            "Opacity": "Deckkraft",
+            "PrintingSwaps": "Druckt (Wechsel: {swaps})",
+            "Speed": "Geschwindigkeit: {speed}%",
+            "SpoolIdValue": "Spulen-ID: #{id}",
+            "Tension": "Zug",
+            "UnitTitle": "MMU #{index} - {name}"
+        },
         "Off": "Aus",
         "PanelMenu": "Optionen für {title}",
         "PrintStart": {
@@ -1869,6 +1908,9 @@
             "SwitchPrinter": "Drucker wechseln"
         },
         "Show": "Anzeigen",
+        "Spoolman": {
+            "Unknown": "Unbekannt"
+        },
         "Status": {
             "ClearMessage": "Meldung löschen",
             "CurrentObject": "Wird gerade gedruckt",

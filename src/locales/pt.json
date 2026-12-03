@@ -1154,6 +1154,9 @@
         }
     },
     "Ss": {
+        "Afc": {
+            "Unknown": "Desconhecido"
+        },
         "Collapse": "Recolher {title}",
         "ConfigHistory": {
             "Added": "adicionado",
@@ -1385,6 +1388,42 @@
             "TurnOff": "Desligar {name}",
             "TurnOn": "Ligar {name}"
         },
+        "Mmu": {
+            "Auto": "Auto",
+            "ChangingTool": "Trocando ferramenta para {to}",
+            "ChangingToolFrom": "Trocando ferramenta de {from} para {to}",
+            "Clear": "Limpar",
+            "Colors": {
+                "Black": "Preto",
+                "Blue": "Azul",
+                "Brown": "Marrom",
+                "Green": "Verde",
+                "Grey": "Cinza",
+                "Orange": "Laranja",
+                "Pink": "Rosa",
+                "Purple": "Roxo",
+                "Red": "Vermelho",
+                "Teal": "Turquesa",
+                "White": "Branco",
+                "Yellow": "Amarelo"
+            },
+            "Compression": "Compressão",
+            "DisplaySettings": "Configurações de exibição",
+            "FilamentAt": "Filamento: {position}mm",
+            "FilamentUnloaded": "Filamento: descarregado",
+            "GateOfUnit": "{gate} (unidade #{unit})",
+            "HubGate": "Hub (Gate)",
+            "LastError": "Último erro",
+            "LedsTitle": "LEDs do MMU - {name}",
+            "Neutral": "Neutro",
+            "NoSpoolId": "Sem ID de carretel",
+            "Opacity": "Opacidade",
+            "PrintingSwaps": "Imprimindo (trocas: {swaps})",
+            "Speed": "Velocidade: {speed}%",
+            "SpoolIdValue": "ID do carretel: #{id}",
+            "Tension": "Tensão",
+            "UnitTitle": "MMU #{index} - {name}"
+        },
         "Off": "Desligado",
         "PanelMenu": "Opções de {title}",
         "PrintStart": {
@@ -1434,6 +1473,9 @@
             "SwitchPrinter": "Trocar de impressora"
         },
         "Show": "Mostrar",
+        "Spoolman": {
+            "Unknown": "Desconhecido"
+        },
         "Status": {
             "ClearMessage": "Limpar mensagem",
             "CurrentObject": "Imprimindo agora",

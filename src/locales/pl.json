@@ -1249,6 +1249,9 @@
         }
     },
     "Ss": {
+        "Afc": {
+            "Unknown": "Nieznany"
+        },
         "Collapse": "Zwiń: {title}",
         "ConfigHistory": {
             "Added": "dodano",
@@ -1480,6 +1483,42 @@
             "TurnOff": "Wyłącz: {name}",
             "TurnOn": "Włącz: {name}"
         },
+        "Mmu": {
+            "Auto": "Auto",
+            "ChangingTool": "Zmiana narzędzia na {to}",
+            "ChangingToolFrom": "Zmiana narzędzia z {from} na {to}",
+            "Clear": "Wyczyść",
+            "Colors": {
+                "Black": "Czarny",
+                "Blue": "Niebieski",
+                "Brown": "Brązowy",
+                "Green": "Zielony",
+                "Grey": "Szary",
+                "Orange": "Pomarańczowy",
+                "Pink": "Różowy",
+                "Purple": "Fioletowy",
+                "Red": "Czerwony",
+                "Teal": "Turkusowy",
+                "White": "Biały",
+                "Yellow": "Żółty"
+            },
+            "Compression": "Ściskanie",
+            "DisplaySettings": "Ustawienia wyświetlania",
+            "FilamentAt": "Filament: {position}mm",
+            "FilamentUnloaded": "Filament: wyładowany",
+            "GateOfUnit": "{gate} (jednostka #{unit})",
+            "HubGate": "Hub (Gate)",
+            "LastError": "Ostatni błąd",
+            "LedsTitle": "Diody LED MMU - {name}",
+            "Neutral": "Neutralnie",
+            "NoSpoolId": "Brak ID szpuli",
+            "Opacity": "Krycie",
+            "PrintingSwaps": "Drukowanie (zmiany: {swaps})",
+            "Speed": "Prędkość: {speed}%",
+            "SpoolIdValue": "ID szpuli: #{id}",
+            "Tension": "Naciąg",
+            "UnitTitle": "MMU #{index} - {name}"
+        },
         "Off": "Wył.",
         "PanelMenu": "{title}: opcje",
         "PrintStart": {
@@ -1529,6 +1568,9 @@
             "SwitchPrinter": "Zmień drukarkę"
         },
         "Show": "Pokaż",
+        "Spoolman": {
+            "Unknown": "Nieznany"
+        },
         "Status": {
             "ClearMessage": "Wyczyść komunikat",
             "CurrentObject": "Drukowany teraz",

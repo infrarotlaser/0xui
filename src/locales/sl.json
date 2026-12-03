@@ -1548,6 +1548,9 @@
         }
     },
     "Ss": {
+        "Afc": {
+            "Unknown": "Neznano"
+        },
         "Collapse": "Strni: {title}",
         "ConfigHistory": {
             "Added": "dodano",
@@ -1779,6 +1782,42 @@
             "TurnOff": "Izklopi: {name}",
             "TurnOn": "Vklopi: {name}"
         },
+        "Mmu": {
+            "Auto": "Samodejno",
+            "ChangingTool": "Menjava orodja: {to}",
+            "ChangingToolFrom": "Menjava orodja: {from} → {to}",
+            "Clear": "Počisti",
+            "Colors": {
+                "Black": "Črna",
+                "Blue": "Modra",
+                "Brown": "Rjava",
+                "Green": "Zelena",
+                "Grey": "Siva",
+                "Orange": "Oranžna",
+                "Pink": "Rožnata",
+                "Purple": "Vijolična",
+                "Red": "Rdeča",
+                "Teal": "Turkizna",
+                "White": "Bela",
+                "Yellow": "Rumena"
+            },
+            "Compression": "Stiskanje",
+            "DisplaySettings": "Nastavitve prikaza",
+            "FilamentAt": "Filament: {position}mm",
+            "FilamentUnloaded": "Filament: izpraznjen",
+            "GateOfUnit": "{gate} (enota #{unit})",
+            "HubGate": "Vozlišče (vrata)",
+            "LastError": "Zadnja napaka",
+            "LedsTitle": "LED MMU - {name}",
+            "Neutral": "Nevtralno",
+            "NoSpoolId": "Brez ID koluta",
+            "Opacity": "Prekrivnost",
+            "PrintingSwaps": "Tiskanje (menjave: {swaps})",
+            "Speed": "Hitrost: {speed}%",
+            "SpoolIdValue": "ID koluta: #{id}",
+            "Tension": "Natezanje",
+            "UnitTitle": "MMU #{index} - {name}"
+        },
         "Off": "Izklopljeno",
         "PanelMenu": "{title}: možnosti",
         "PrintStart": {
@@ -1828,6 +1867,9 @@
             "SwitchPrinter": "Zamenjaj tiskalnik"
         },
         "Show": "Prikaži",
+        "Spoolman": {
+            "Unknown": "Neznano"
+        },
         "Status": {
             "ClearMessage": "Počisti sporočilo",
             "CurrentObject": "Trenutno se tiska",

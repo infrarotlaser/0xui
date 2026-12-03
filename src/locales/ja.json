@@ -1031,6 +1031,9 @@
         }
     },
     "Ss": {
+        "Afc": {
+            "Unknown": "不明"
+        },
         "Collapse": "{title}を折りたたむ",
         "ConfigHistory": {
             "Added": "追加",
@@ -1262,6 +1265,42 @@
             "TurnOff": "{name}をオフにする",
             "TurnOn": "{name}をオンにする"
         },
+        "Mmu": {
+            "Auto": "自動",
+            "ChangingTool": "ツールを{to}に変更中",
+            "ChangingToolFrom": "ツールを{from}から{to}に変更中",
+            "Clear": "クリア",
+            "Colors": {
+                "Black": "黒",
+                "Blue": "青",
+                "Brown": "茶色",
+                "Green": "緑",
+                "Grey": "グレー",
+                "Orange": "オレンジ",
+                "Pink": "ピンク",
+                "Purple": "紫",
+                "Red": "赤",
+                "Teal": "ターコイズ",
+                "White": "白",
+                "Yellow": "黄色"
+            },
+            "Compression": "圧縮",
+            "DisplaySettings": "表示設定",
+            "FilamentAt": "フィラメント: {position}mm",
+            "FilamentUnloaded": "フィラメント: アンロード済み",
+            "GateOfUnit": "{gate} (ユニット #{unit})",
+            "HubGate": "ハブ (ゲート)",
+            "LastError": "最後のエラー",
+            "LedsTitle": "MMU LED - {name}",
+            "Neutral": "ニュートラル",
+            "NoSpoolId": "スプールIDなし",
+            "Opacity": "不透明度",
+            "PrintingSwaps": "印刷中 (交換: {swaps})",
+            "Speed": "速度: {speed}%",
+            "SpoolIdValue": "スプールID: #{id}",
+            "Tension": "張力",
+            "UnitTitle": "MMU #{index} - {name}"
+        },
         "Off": "オフ",
         "PanelMenu": "{title}のオプション",
         "PrintStart": {
@@ -1311,6 +1350,9 @@
             "SwitchPrinter": "プリンターを切り替え"
         },
         "Show": "表示",
+        "Spoolman": {
+            "Unknown": "不明"
+        },
         "Status": {
             "ClearMessage": "メッセージをクリア",
             "CurrentObject": "印刷中のオブジェクト",

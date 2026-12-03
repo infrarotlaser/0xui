@@ -1255,6 +1255,9 @@
         }
     },
     "Ss": {
+        "Afc": {
+            "Unknown": "Ukendt"
+        },
         "Collapse": "Fold {title} sammen",
         "ConfigHistory": {
             "Added": "tilføjet",
@@ -1486,6 +1489,42 @@
             "TurnOff": "Sluk {name}",
             "TurnOn": "Tænd {name}"
         },
+        "Mmu": {
+            "Auto": "Auto",
+            "ChangingTool": "Skifter værktøj til {to}",
+            "ChangingToolFrom": "Skifter værktøj fra {from} til {to}",
+            "Clear": "Ryd",
+            "Colors": {
+                "Black": "Sort",
+                "Blue": "Blå",
+                "Brown": "Brun",
+                "Green": "Grøn",
+                "Grey": "Grå",
+                "Orange": "Orange",
+                "Pink": "Lyserød",
+                "Purple": "Lilla",
+                "Red": "Rød",
+                "Teal": "Turkis",
+                "White": "Hvid",
+                "Yellow": "Gul"
+            },
+            "Compression": "Tryk",
+            "DisplaySettings": "Visningsindstillinger",
+            "FilamentAt": "Filament: {position}mm",
+            "FilamentUnloaded": "Filament: fjernet",
+            "GateOfUnit": "{gate} (enhed #{unit})",
+            "HubGate": "Hub (Gate)",
+            "LastError": "Seneste fejl",
+            "LedsTitle": "MMU-LED'er - {name}",
+            "Neutral": "Neutral",
+            "NoSpoolId": "Intet spole-ID",
+            "Opacity": "Opacitet",
+            "PrintingSwaps": "Printer nu (skift: {swaps})",
+            "Speed": "Hastighed: {speed}%",
+            "SpoolIdValue": "Spole-ID: #{id}",
+            "Tension": "Træk",
+            "UnitTitle": "MMU #{index} - {name}"
+        },
         "Off": "Slukket",
         "PanelMenu": "{title} valgmuligheder",
         "PrintStart": {
@@ -1535,6 +1574,9 @@
             "SwitchPrinter": "Skift printer"
         },
         "Show": "Vis",
+        "Spoolman": {
+            "Unknown": "Ukendt"
+        },
         "Status": {
             "ClearMessage": "Ryd besked",
             "CurrentObject": "Printes nu",

@@ -1248,6 +1248,9 @@
         }
     },
     "Ss": {
+        "Afc": {
+            "Unknown": "Невідомо"
+        },
         "Collapse": "Згорнути: {title}",
         "ConfigHistory": {
             "Added": "додано",
@@ -1479,6 +1482,42 @@
             "TurnOff": "Вимкнути: {name}",
             "TurnOn": "Увімкнути: {name}"
         },
+        "Mmu": {
+            "Auto": "Авто",
+            "ChangingTool": "Зміна інструмента на {to}",
+            "ChangingToolFrom": "Зміна інструмента з {from} на {to}",
+            "Clear": "Очистити",
+            "Colors": {
+                "Black": "Чорний",
+                "Blue": "Синій",
+                "Brown": "Коричневий",
+                "Green": "Зелений",
+                "Grey": "Сірий",
+                "Orange": "Помаранчевий",
+                "Pink": "Рожевий",
+                "Purple": "Фіолетовий",
+                "Red": "Червоний",
+                "Teal": "Бірюзовий",
+                "White": "Білий",
+                "Yellow": "Жовтий"
+            },
+            "Compression": "Стиснення",
+            "DisplaySettings": "Налаштування відображення",
+            "FilamentAt": "Філамент: {position}mm",
+            "FilamentUnloaded": "Філамент: вивантажено",
+            "GateOfUnit": "{gate} (блок #{unit})",
+            "HubGate": "Хаб (шлюз)",
+            "LastError": "Остання помилка",
+            "LedsTitle": "Світлодіоди MMU - {name}",
+            "Neutral": "Нейтрально",
+            "NoSpoolId": "Немає ID котушки",
+            "Opacity": "Непрозорість",
+            "PrintingSwaps": "Друк (змін: {swaps})",
+            "Speed": "Швидкість: {speed}%",
+            "SpoolIdValue": "ID котушки: #{id}",
+            "Tension": "Натяг",
+            "UnitTitle": "MMU #{index} - {name}"
+        },
         "Off": "Вимк.",
         "PanelMenu": "{title}: параметри",
         "PrintStart": {
@@ -1528,6 +1567,9 @@
             "SwitchPrinter": "Змінити принтер"
         },
         "Show": "Показати",
+        "Spoolman": {
+            "Unknown": "Невідомо"
+        },
         "Status": {
             "ClearMessage": "Очистити повідомлення",
             "CurrentObject": "Друкується зараз",

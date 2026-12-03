@@ -1373,6 +1373,9 @@
         }
     },
     "Ss": {
+        "Afc": {
+            "Unknown": "Ismeretlen"
+        },
         "Collapse": "{title} összecsukása",
         "ConfigHistory": {
             "Added": "hozzáadva",
@@ -1604,6 +1607,42 @@
             "TurnOff": "{name} kikapcsolása",
             "TurnOn": "{name} bekapcsolása"
         },
+        "Mmu": {
+            "Auto": "Auto",
+            "ChangingTool": "Szerszámcsere: {to}",
+            "ChangingToolFrom": "Szerszámcsere: {from} → {to}",
+            "Clear": "Törlés",
+            "Colors": {
+                "Black": "Fekete",
+                "Blue": "Kék",
+                "Brown": "Barna",
+                "Green": "Zöld",
+                "Grey": "Szürke",
+                "Orange": "Narancs",
+                "Pink": "Rózsaszín",
+                "Purple": "Lila",
+                "Red": "Vörös",
+                "Teal": "Türkiz",
+                "White": "Fehér",
+                "Yellow": "Sárga"
+            },
+            "Compression": "Nyomás",
+            "DisplaySettings": "Megjelenítési beállítások",
+            "FilamentAt": "Nyomtatószál: {position}mm",
+            "FilamentUnloaded": "Nyomtatószál: kiadva",
+            "GateOfUnit": "{gate} (egység: #{unit})",
+            "HubGate": "Hub (Gate)",
+            "LastError": "Utolsó hiba",
+            "LedsTitle": "MMU LED-ek - {name}",
+            "Neutral": "Semleges",
+            "NoSpoolId": "Nincs orsóazonosító",
+            "Opacity": "Átlátszatlanság",
+            "PrintingSwaps": "Nyomtatás (cserék: {swaps})",
+            "Speed": "Sebesség: {speed}%",
+            "SpoolIdValue": "Orsóazonosító: #{id}",
+            "Tension": "Húzás",
+            "UnitTitle": "MMU #{index} - {name}"
+        },
         "Off": "Ki",
         "PanelMenu": "{title} beállításai",
         "PrintStart": {
@@ -1653,6 +1692,9 @@
             "SwitchPrinter": "Nyomtatóváltás"
         },
         "Show": "Mutatás",
+        "Spoolman": {
+            "Unknown": "Ismeretlen"
+        },
         "Status": {
             "ClearMessage": "Üzenet törlése",
             "CurrentObject": "Most nyomtatott",

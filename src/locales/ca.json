@@ -1,5 +1,8 @@
 {
     "Ss": {
+        "Afc": {
+            "Unknown": "Desconegut"
+        },
         "Collapse": "Replega {title}",
         "ConfigHistory": {
             "Added": "afegit",
@@ -231,6 +234,42 @@
             "TurnOff": "Apaga {name}",
             "TurnOn": "Encén {name}"
         },
+        "Mmu": {
+            "Auto": "Auto",
+            "ChangingTool": "Canviant l'eina a {to}",
+            "ChangingToolFrom": "Canviant l'eina de {from} a {to}",
+            "Clear": "Esborra",
+            "Colors": {
+                "Black": "Negre",
+                "Blue": "Blau",
+                "Brown": "Marró",
+                "Green": "Verd",
+                "Grey": "Gris",
+                "Orange": "Taronja",
+                "Pink": "Rosa",
+                "Purple": "Lila",
+                "Red": "Vermell",
+                "Teal": "Turquesa",
+                "White": "Blanc",
+                "Yellow": "Groc"
+            },
+            "Compression": "Compressió",
+            "DisplaySettings": "Configuració de visualització",
+            "FilamentAt": "Filament: {position}mm",
+            "FilamentUnloaded": "Filament: descarregat",
+            "GateOfUnit": "{gate} (unitat #{unit})",
+            "HubGate": "Hub (Gate)",
+            "LastError": "Últim error",
+            "LedsTitle": "LEDs de l'MMU - {name}",
+            "Neutral": "Neutre",
+            "NoSpoolId": "Sense ID de bobina",
+            "Opacity": "Opacitat",
+            "PrintingSwaps": "Imprimint (canvis: {swaps})",
+            "Speed": "Velocitat: {speed}%",
+            "SpoolIdValue": "ID de bobina: #{id}",
+            "Tension": "Tensió",
+            "UnitTitle": "MMU #{index} - {name}"
+        },
         "Off": "Apagat",
         "PanelMenu": "Opcions de {title}",
         "PrintStart": {
@@ -280,6 +319,9 @@
             "SwitchPrinter": "Canvia d'impressora"
         },
         "Show": "Mostra",
+        "Spoolman": {
+            "Unknown": "Desconegut"
+        },
         "Status": {
             "ClearMessage": "Esborra el missatge",
             "CurrentObject": "S'està imprimint ara",

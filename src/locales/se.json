@@ -1169,6 +1169,9 @@
         }
     },
     "Ss": {
+        "Afc": {
+            "Unknown": "Okänd"
+        },
         "Collapse": "Fäll ihop {title}",
         "ConfigHistory": {
             "Added": "tillagd",
@@ -1400,6 +1403,42 @@
             "TurnOff": "Stäng av {name}",
             "TurnOn": "Slå på {name}"
         },
+        "Mmu": {
+            "Auto": "Auto",
+            "ChangingTool": "Byter verktyg till {to}",
+            "ChangingToolFrom": "Byter verktyg från {from} till {to}",
+            "Clear": "Rensa",
+            "Colors": {
+                "Black": "Svart",
+                "Blue": "Blå",
+                "Brown": "Brun",
+                "Green": "Grön",
+                "Grey": "Grå",
+                "Orange": "Orange",
+                "Pink": "Rosa",
+                "Purple": "Lila",
+                "Red": "Röd",
+                "Teal": "Turkos",
+                "White": "Vit",
+                "Yellow": "Gul"
+            },
+            "Compression": "Tryck",
+            "DisplaySettings": "Visningsinställningar",
+            "FilamentAt": "Filament: {position}mm",
+            "FilamentUnloaded": "Filament: lossat",
+            "GateOfUnit": "{gate} (enhet #{unit})",
+            "HubGate": "Hub (Gate)",
+            "LastError": "Senaste fel",
+            "LedsTitle": "MMU-lysdioder - {name}",
+            "Neutral": "Neutral",
+            "NoSpoolId": "Inget spol-ID",
+            "Opacity": "Opacitet",
+            "PrintingSwaps": "Skriver ut (byten: {swaps})",
+            "Speed": "Hastighet: {speed}%",
+            "SpoolIdValue": "Spol-ID: #{id}",
+            "Tension": "Drag",
+            "UnitTitle": "MMU #{index} - {name}"
+        },
         "Off": "Av",
         "PanelMenu": "{title} alternativ",
         "PrintStart": {
@@ -1449,6 +1488,9 @@
             "SwitchPrinter": "Byt skrivare"
         },
         "Show": "Visa",
+        "Spoolman": {
+            "Unknown": "Okänd"
+        },
         "Status": {
             "ClearMessage": "Rensa meddelande",
             "CurrentObject": "Skriver ut nu",

@@ -1585,6 +1585,9 @@
         }
     },
     "Ss": {
+        "Afc": {
+            "Unknown": "Неизвестно"
+        },
         "Collapse": "Свернуть: {title}",
         "ConfigHistory": {
             "Added": "добавлено",
@@ -1816,6 +1819,42 @@
             "TurnOff": "Выключить: {name}",
             "TurnOn": "Включить: {name}"
         },
+        "Mmu": {
+            "Auto": "Авто",
+            "ChangingTool": "Смена инструмента на {to}",
+            "ChangingToolFrom": "Смена инструмента с {from} на {to}",
+            "Clear": "Очистить",
+            "Colors": {
+                "Black": "Чёрный",
+                "Blue": "Синий",
+                "Brown": "Коричневый",
+                "Green": "Зелёный",
+                "Grey": "Серый",
+                "Orange": "Оранжевый",
+                "Pink": "Розовый",
+                "Purple": "Фиолетовый",
+                "Red": "Красный",
+                "Teal": "Бирюзовый",
+                "White": "Белый",
+                "Yellow": "Жёлтый"
+            },
+            "Compression": "Сжатие",
+            "DisplaySettings": "Настройки отображения",
+            "FilamentAt": "Пруток: {position}mm",
+            "FilamentUnloaded": "Пруток: выгружен",
+            "GateOfUnit": "{gate} (единица #{unit})",
+            "HubGate": "Хаб (шлюз)",
+            "LastError": "Последняя ошибка",
+            "LedsTitle": "Светодиоды MMU - {name}",
+            "Neutral": "Нейтрально",
+            "NoSpoolId": "Нет ID катушки",
+            "Opacity": "Непрозрачность",
+            "PrintingSwaps": "Печать (смен: {swaps})",
+            "Speed": "Скорость: {speed}%",
+            "SpoolIdValue": "ID катушки: #{id}",
+            "Tension": "Натяжение",
+            "UnitTitle": "MMU #{index} - {name}"
+        },
         "Off": "Откл.",
         "PanelMenu": "{title}: параметры",
         "PrintStart": {
@@ -1865,6 +1904,9 @@
             "SwitchPrinter": "Сменить принтер"
         },
         "Show": "Показать",
+        "Spoolman": {
+            "Unknown": "Неизвестно"
+        },
         "Status": {
             "ClearMessage": "Очистить сообщение",
             "CurrentObject": "Печатается сейчас",

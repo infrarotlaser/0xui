@@ -1098,6 +1098,9 @@
         }
     },
     "Ss": {
+        "Afc": {
+            "Unknown": "Onbekend"
+        },
         "Collapse": "{title} inklappen",
         "ConfigHistory": {
             "Added": "toegevoegd",
@@ -1329,6 +1332,42 @@
             "TurnOff": "{name} uitzetten",
             "TurnOn": "{name} aanzetten"
         },
+        "Mmu": {
+            "Auto": "Auto",
+            "ChangingTool": "Tool wisselen naar {to}",
+            "ChangingToolFrom": "Tool wisselen van {from} naar {to}",
+            "Clear": "Wissen",
+            "Colors": {
+                "Black": "Zwart",
+                "Blue": "Blauw",
+                "Brown": "Bruin",
+                "Green": "Groen",
+                "Grey": "Grijs",
+                "Orange": "Oranje",
+                "Pink": "Roze",
+                "Purple": "Paars",
+                "Red": "Rood",
+                "Teal": "Turquoise",
+                "White": "Wit",
+                "Yellow": "Geel"
+            },
+            "Compression": "Druk",
+            "DisplaySettings": "Weergave-instellingen",
+            "FilamentAt": "Filament: {position}mm",
+            "FilamentUnloaded": "Filament: ontladen",
+            "GateOfUnit": "{gate} (eenheid #{unit})",
+            "HubGate": "Hub (Gate)",
+            "LastError": "Laatste fout",
+            "LedsTitle": "MMU-leds - {name}",
+            "Neutral": "Neutraal",
+            "NoSpoolId": "Geen spoel-ID",
+            "Opacity": "Dekking",
+            "PrintingSwaps": "Printen (wissels: {swaps})",
+            "Speed": "Snelheid: {speed}%",
+            "SpoolIdValue": "Spoel-ID: #{id}",
+            "Tension": "Trek",
+            "UnitTitle": "MMU #{index} - {name}"
+        },
         "Off": "Uit",
         "PanelMenu": "Opties voor {title}",
         "PrintStart": {
@@ -1378,6 +1417,9 @@
             "SwitchPrinter": "Printer wisselen"
         },
         "Show": "Tonen",
+        "Spoolman": {
+            "Unknown": "Onbekend"
+        },
         "Status": {
             "ClearMessage": "Bericht wissen",
             "CurrentObject": "Nu aan het printen",

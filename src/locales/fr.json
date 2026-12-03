@@ -1184,6 +1184,9 @@
         }
     },
     "Ss": {
+        "Afc": {
+            "Unknown": "Inconnu"
+        },
         "Collapse": "Réduire {title}",
         "ConfigHistory": {
             "Added": "ajouté",
@@ -1415,6 +1418,42 @@
             "TurnOff": "Éteindre {name}",
             "TurnOn": "Allumer {name}"
         },
+        "Mmu": {
+            "Auto": "Auto",
+            "ChangingTool": "Changement d'outil vers {to}",
+            "ChangingToolFrom": "Changement d'outil de {from} vers {to}",
+            "Clear": "Effacer",
+            "Colors": {
+                "Black": "Noir",
+                "Blue": "Bleu",
+                "Brown": "Marron",
+                "Green": "Vert",
+                "Grey": "Gris",
+                "Orange": "Orange",
+                "Pink": "Rose",
+                "Purple": "Violet",
+                "Red": "Rouge",
+                "Teal": "Turquoise",
+                "White": "Blanc",
+                "Yellow": "Jaune"
+            },
+            "Compression": "Compression",
+            "DisplaySettings": "Paramètres d'affichage",
+            "FilamentAt": "Filament : {position}mm",
+            "FilamentUnloaded": "Filament : déchargé",
+            "GateOfUnit": "{gate} (unité #{unit})",
+            "HubGate": "Hub (Gate)",
+            "LastError": "Dernière erreur",
+            "LedsTitle": "LED du MMU - {name}",
+            "Neutral": "Neutre",
+            "NoSpoolId": "Aucun ID de bobine",
+            "Opacity": "Opacité",
+            "PrintingSwaps": "Impression (changements : {swaps})",
+            "Speed": "Vitesse : {speed}%",
+            "SpoolIdValue": "ID de bobine : #{id}",
+            "Tension": "Tension",
+            "UnitTitle": "MMU #{index} - {name}"
+        },
         "Off": "Arrêt",
         "PanelMenu": "Options de {title}",
         "PrintStart": {
@@ -1464,6 +1503,9 @@
             "SwitchPrinter": "Changer d'imprimante"
         },
         "Show": "Afficher",
+        "Spoolman": {
+            "Unknown": "Inconnu"
+        },
         "Status": {
             "ClearMessage": "Effacer le message",
             "CurrentObject": "En cours d'impression",

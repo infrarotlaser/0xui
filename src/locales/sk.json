@@ -28,6 +28,9 @@
         }
     },
     "Ss": {
+        "Afc": {
+            "Unknown": "Neznámy"
+        },
         "Collapse": "Zbaliť: {title}",
         "ConfigHistory": {
             "Added": "pridané",
@@ -259,6 +262,42 @@
             "TurnOff": "Vypnúť: {name}",
             "TurnOn": "Zapnúť: {name}"
         },
+        "Mmu": {
+            "Auto": "Auto",
+            "ChangingTool": "Výmena nástroja na {to}",
+            "ChangingToolFrom": "Výmena nástroja z {from} na {to}",
+            "Clear": "Vymazať",
+            "Colors": {
+                "Black": "Čierna",
+                "Blue": "Modrá",
+                "Brown": "Hnedá",
+                "Green": "Zelená",
+                "Grey": "Sivá",
+                "Orange": "Oranžová",
+                "Pink": "Ružová",
+                "Purple": "Fialová",
+                "Red": "Červená",
+                "Teal": "Tyrkysová",
+                "White": "Biela",
+                "Yellow": "Žltá"
+            },
+            "Compression": "Tlak",
+            "DisplaySettings": "Nastavenia zobrazenia",
+            "FilamentAt": "Filament: {position}mm",
+            "FilamentUnloaded": "Filament: vysunutý",
+            "GateOfUnit": "{gate} (jednotka #{unit})",
+            "HubGate": "Hub (Gate)",
+            "LastError": "Posledná chyba",
+            "LedsTitle": "LED MMU - {name}",
+            "Neutral": "Neutrál",
+            "NoSpoolId": "Bez ID cievky",
+            "Opacity": "Krytie",
+            "PrintingSwaps": "Tlačí (výmeny: {swaps})",
+            "Speed": "Rýchlosť: {speed}%",
+            "SpoolIdValue": "ID cievky: #{id}",
+            "Tension": "Ťah",
+            "UnitTitle": "MMU #{index} - {name}"
+        },
         "Off": "Vypnuté",
         "PanelMenu": "{title}: možnosti",
         "PrintStart": {
@@ -308,6 +347,9 @@
             "SwitchPrinter": "Prepnúť tlačiareň"
         },
         "Show": "Zobraziť",
+        "Spoolman": {
+            "Unknown": "Neznámy"
+        },
         "Status": {
             "ClearMessage": "Vymazať správu",
             "CurrentObject": "Práve sa tlačí",
