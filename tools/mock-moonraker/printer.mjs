@@ -14,6 +14,20 @@ export const DEFAULT_FLAGS = {
     client_macros: true,
 }
 
+/**
+ * Add-ons (tools/mock-moonraker/addons/*.mjs, see addons/README.md) add optional hardware or
+ * behaviour behind a flag of their own: printer objects, config sections, G-code commands, a
+ * per-tick update, and on the server side JSON-RPC methods, HTTP routes, components and scenarios.
+ */
+export const ADDONS = []
+
+export function registerAddon(addon) {
+    ADDONS.push(addon)
+    if (!(addon.flag in DEFAULT_FLAGS)) DEFAULT_FLAGS[addon.flag] = addon.defaultOn ?? false
+}
+
+export const activeAddons = (flags) => ADDONS.filter((a) => flags[a.flag])
+
 const MACROS = {
     PAUSE: { help: 'Pause the actual running print', gcode: 'PAUSE_BASE', rename_existing: 'PAUSE_BASE' },
     RESUME: { help: 'Resume the actual running print', gcode: 'RESUME_BASE', rename_existing: 'RESUME_BASE' },
@@ -253,6 +267,10 @@ export function createPrinter(flags = DEFAULT_FLAGS) {
         }
     if (flags.filament_sensor)
         settings['filament_switch_sensor runout'] = { pause_on_runout: true, switch_pin: '^PG11' }
+    for (const addon of activeAddons(flags)) {
+        if (addon.settings) Object.assign(settings, addon.settings(flags))
+        for (const [cmd, help] of Object.entries(addon.commands ?? {})) commands[cmd] = { help }
+    }
 
     // Raw config: section names keep their case, values are strings (as Klipper reports them)
     const config = Object.fromEntries(
@@ -382,6 +400,7 @@ export function createPrinter(flags = DEFAULT_FLAGS) {
             unretract_speed: 35,
         }
     if (flags.filament_sensor) o['filament_switch_sensor runout'] = { filament_detected: true, enabled: true }
+    for (const addon of activeAddons(flags)) if (addon.objects) Object.assign(o, addon.objects(flags))
     return o
 }
 
@@ -467,6 +486,7 @@ export class Printer {
         if (this.state === 'printing' && this.job) this.advancePrint(dt)
         else if (this.o.motion_report.live_velocity !== 0)
             this.set('motion_report', { live_velocity: 0, live_extruder_velocity: 0 })
+        for (const addon of activeAddons(this.flags)) addon.tick?.(this, dt)
     }
 
     advancePrint(dt) {
@@ -477,7 +497,8 @@ export class Printer {
         const ps = this.o.print_stats
         const pdt = dt * this.timeScale
         this.set('print_stats', { total_duration: round(ps.total_duration + pdt, 3) })
-        if (!ready) return
+        // j.hold: an add-on (print-start) is still running the start macro, nothing is extruded yet
+        if (!ready || j.hold) return
         const speed = this.o.gcode_move.speed_factor
         const frac = Math.min(1, j.progress + (pdt / j.meta.estimated_time) * speed)
         j.progress = frac
@@ -690,6 +711,11 @@ export class Printer {
         const letter = (l) => {
             const t = rest.find((a) => a.toUpperCase().startsWith(l) && !a.includes('='))
             return t !== undefined ? parseFloat(t.slice(1)) : undefined
+        }
+        // an active add-on handles its own commands first (and may take over built-in ones)
+        for (const addon of activeAddons(this.flags)) {
+            const handler = addon.gcode?.[cmd]
+            if (handler) return handler(this, { cmd, kv, args: rest, line, letter })
         }
         const tool = this.o.toolhead,
             gm = this.o.gcode_move

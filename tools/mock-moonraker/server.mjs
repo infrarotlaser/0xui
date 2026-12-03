@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Mock Moonraker for developing the Mainsail UI without a real printer.
 //
-//   node tools/mock-moonraker/server.mjs [--port 7125] [--scenario idle] [--speed 1] [--fresh]
+//   node tools/mock-moonraker/server.mjs [--port 7125] [--scenario idle] [--speed 1] [--fresh] [--flags afc,mmu]
 //
 // Listens on 127.0.0.1 only. Implements the JSON-RPC methods and HTTP
 // endpoints Mainsail uses, simulates a Voron 2.4 350, and logs every inbound
@@ -11,9 +11,9 @@
 import fs from 'node:fs'
 import http from 'node:http'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { WebSocketServer } from 'ws'
-import { Printer, DEFAULT_FLAGS } from './printer.mjs'
+import { Printer, DEFAULT_FLAGS, ADDONS, activeAddons, registerAddon } from './printer.mjs'
 import { FIXTURES, prepareFiles, metadataFor, getDirectory } from './files.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
@@ -166,8 +166,22 @@ function respond(line) {
     broadcast('notify_gcode_response', [line])
 }
 
+// Add-ons register before the printer is built, so their flags exist (see addons/README.md)
+const ADDON_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'addons')
+if (fs.existsSync(ADDON_DIR))
+    for (const file of fs
+        .readdirSync(ADDON_DIR)
+        .filter((f) => f.endsWith('.mjs'))
+        .sort())
+        registerAddon((await import(pathToFileURL(path.join(ADDON_DIR, file)).href)).default)
+const startFlags = { ...DEFAULT_FLAGS }
+for (const name of String(args.flags ?? '')
+    .split(',')
+    .filter(Boolean))
+    startFlags[name] = true
+
 const printer = new Printer({
-    flags: DEFAULT_FLAGS,
+    flags: startFlags,
     files: { metadata: (f) => metadataFor(DATA, f) },
     onResponse: respond,
     onPrintEnd: (job) => {
@@ -184,6 +198,10 @@ const printer = new Printer({
     },
 })
 printer.timeScale = Number(args.speed ?? 1)
+
+/** What add-ons get to work with. */
+const addonApi = () => ({ printer, broadcast, respond, record, db, saveDb, now, startPrint, DATA })
+const liveAddons = () => activeAddons(printer.flags)
 
 function seedTempStore() {
     for (const name of TEMP_OBJECTS) {
@@ -313,7 +331,8 @@ const SCENARIOS = {
 }
 
 function applyScenario(name) {
-    const fn = SCENARIOS[name]
+    const fromAddon = ADDONS.find((a) => a.scenarios?.[name])
+    const fn = SCENARIOS[name] ?? (fromAddon && (() => fromAddon.scenarios[name](addonApi())))
     if (!fn) throw new Error(`Unknown scenario "${name}". Known: ${Object.keys(SCENARIOS).join(', ')}`)
     const wasReady = klippy.connected && klippy.state === 'ready'
     const needsReady = !['startup', 'shutdown', 'klippy-error', 'disconnected'].includes(name)
@@ -364,7 +383,7 @@ function serverInfo() {
     return {
         klippy_connected: klippy.connected,
         klippy_state: klippy.state,
-        components: COMPONENTS,
+        components: [...COMPONENTS, ...liveAddons().flatMap((a) => a.components ?? [])],
         failed_components: [],
         registered_directories: ROOTS,
         warnings: [],
@@ -809,7 +828,8 @@ function handleRequest(req, ctx) {
     record('rpc', { method, params })
     if (method === 'printer.gcode.script' && params.script)
         for (const line of String(params.script).split('\n')) if (line.trim()) record('gcode', { line: line.trim() })
-    const fn = METHODS[method]
+    const addon = liveAddons().find((a) => a.rpc?.[method])
+    const fn = addon ? (p, c) => addon.rpc[method](p, c, addonApi()) : METHODS[method]
     try {
         if (!fn) throw rpcError(404, `Method not found: ${method}`)
         const result = fn(params, ctx)
@@ -966,6 +986,15 @@ async function handleHttp(req, res) {
         return send(res, 200, fs.readFileSync(abs), MIME[path.extname(abs)] ?? 'application/octet-stream')
     }
     if (url.pathname === '/server/info') return send(res, 200, { result: serverInfo() })
+    for (const addon of liveAddons()) {
+        if (!addon.http) continue
+        const handled = await addon.http(req, url, {
+            send: (status, body, type) => send(res, status, body, type),
+            readBody: () => readBody(req),
+            api: addonApi(),
+        })
+        if (handled) return
+    }
     return send(res, 404, { error: { code: 404, message: `Not found: ${url.pathname}` } })
 }
 
@@ -1039,6 +1068,7 @@ setInterval(() => {
     ])
 }, 1000)
 
+for (const addon of ADDONS) addon.init?.(addonApi())
 if (args.scenario && args.scenario !== 'idle') applyScenario(args.scenario)
 
 server.listen(PORT, '127.0.0.1', () => {
