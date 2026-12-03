@@ -1,45 +1,36 @@
 <template>
-    <div class="rounded-lg grey border-1" :class="containerClasses">
-        <v-row>
-            <v-col class="pl-6 py-4 text-no-wrap">
-                <v-tooltip top>
-                    <template #activator="{ on, attr }">
-                        <span
-                            v-bind="attr"
-                            class="sensor-status rounded-circle d-inline-block mr-2"
-                            :class="preSensorClasses"
-                            v-on="on" />
-                    </template>
-                    <span>{{ preSensorOutput }}</span>
-                </v-tooltip>
-                <span>{{ name }}</span>
-                <v-tooltip v-if="hasPostSensor" top>
-                    <template #activator="{ on, attr }">
-                        <span
-                            v-bind="attr"
-                            class="sensor-status rounded-circle d-inline-block ml-2"
-                            :class="postSensorClasses"
-                            v-on="on" />
-                    </template>
-                    <span>{{ postSensorOutput }}</span>
-                </v-tooltip>
-            </v-col>
-            <v-col class="py-4 text-center">{{ bufferOutput }}</v-col>
-            <v-col class="py-4 pr-6 text-right">
-                {{ state }}:
-                <span :class="stateLaneClasses">{{ stateLane }}</span>
-            </v-col>
-        </v-row>
+    <div
+        class="afc-ex"
+        :data-active="hasActiveLane ? '' : null"
+        :data-error="hasActiveLane && afcErrorState ? '' : null">
+        <span class="afc-ex__name">
+            <afc-sensor-dot :state="preSensorState" :label="preSensorOutput" />
+            <span class="afc-ex__label">{{ name }}</span>
+            <afc-sensor-dot v-if="hasPostSensor" :state="postSensorStatus ? 'on' : 'off'" :label="postSensorOutput" />
+        </span>
+        <span class="afc-ex__buffer">{{ bufferOutput }}</span>
+        <span class="afc-ex__state">
+            {{ state }}:
+            <strong class="afc-ex__lane">{{ stateLane }}</strong>
+        </span>
     </div>
 </template>
+
 <script lang="ts">
+/**
+ * One AFC extruder (Mainsail AfcPanelExtruder): the toolhead sensors around
+ * its name (pre-extruder or ramming, post-extruder when configured), the
+ * buffer of the lane in use and the state with the loaded lane. The strip
+ * takes the accent while one of its lanes is loaded, red on an AFC error.
+ */
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import AfcMixin from '@/components/mixins/afc'
+import AfcSensorDot from '@/components/panels/Afc/AfcSensorDot.vue'
 
-@Component
+@Component({ components: { AfcSensorDot } })
 export default class AfcPanelExtruder extends Mixins(BaseMixin, AfcMixin) {
-    @Prop({ type: String, required: true }) readonly name!: string
+    @Prop({ type: String, required: true }) declare readonly name: string
 
     get afcExtruder() {
         return this.getAfcExtruderObject(this.name)
@@ -62,15 +53,6 @@ export default class AfcPanelExtruder extends Mixins(BaseMixin, AfcMixin) {
         return lanes.includes(this.afcCurrentLane?.name)
     }
 
-    get containerClasses() {
-        return {
-            'border-primary': this.hasActiveLane,
-            'border-error': this.hasActiveLane && this.afcErrorState,
-            'darken-3': this.$vuetify.theme.dark,
-            'lighten-2': !this.$vuetify.theme.dark,
-        }
-    }
-
     get rammingState() {
         if (!this.useRamming) return false
 
@@ -88,19 +70,14 @@ export default class AfcPanelExtruder extends Mixins(BaseMixin, AfcMixin) {
         return this.afcExtruder.tool_start_status ?? false
     }
 
-    get preSensorClasses() {
+    /** Ramming: grey while a lane is loaded, else whether the buffer trails; otherwise the tool_start sensor. */
+    get preSensorState(): 'on' | 'off' | 'idle' {
         if (this.useRamming) {
-            return {
-                success: !this.laneLoaded && this.rammingState,
-                error: !this.laneLoaded && !this.rammingState,
-                'grey lighten4': this.laneLoaded,
-            }
+            if (this.laneLoaded) return 'idle'
+            return this.rammingState ? 'on' : 'off'
         }
 
-        return {
-            success: this.preSensorStatus,
-            error: !this.preSensorStatus,
-        }
+        return this.preSensorStatus ? 'on' : 'off'
     }
 
     get preSensorOutput() {
@@ -122,13 +99,6 @@ export default class AfcPanelExtruder extends Mixins(BaseMixin, AfcMixin) {
 
     get postSensorStatus() {
         return this.afcExtruder.tool_end_status ?? false
-    }
-
-    get postSensorClasses() {
-        return {
-            success: this.postSensorStatus,
-            error: !this.postSensorStatus,
-        }
     }
 
     get postSensorOutput() {
@@ -161,32 +131,58 @@ export default class AfcPanelExtruder extends Mixins(BaseMixin, AfcMixin) {
 
         return this.$t('Panels.AfcPanel.LaneLoadedNone')
     }
-
-    get stateLaneClasses() {
-        return {
-            'primary--text': this.hasActiveLane,
-            'error--text': this.hasActiveLane && this.afcErrorState,
-        }
-    }
 }
 </script>
 
 <style scoped>
-.sensor-status {
-    width: 10px;
-    height: 10px;
+.afc-ex {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    min-height: 40px;
+    padding: 8px 12px;
+    border-radius: var(--ss-r-md);
+    background: var(--ss-ink-1);
+    box-shadow: inset 0 0 0 1px var(--ss-line-faint);
+    color: var(--ss-text);
+    font-size: 12.5px;
+    transition: box-shadow 0.2s ease;
 }
-
-.border-1 {
-    border-width: 1px;
-    border-style: solid;
+.afc-ex[data-active] {
+    box-shadow: inset 0 0 0 1px var(--ss-accent);
 }
-
-.v-application .border-primary {
-    border-color: var(--v-primary-base) !important;
+.afc-ex[data-error] {
+    box-shadow: inset 0 0 0 1px var(--ss-danger);
 }
-
-.v-application .border-error {
-    border-color: var(--v-error-base) !important;
+.afc-ex__name {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+.afc-ex__label {
+    color: var(--ss-text-strong);
+    font-size: 13px;
+    font-weight: 600;
+}
+.afc-ex__buffer {
+    flex: 1;
+    min-width: max-content;
+    text-align: center;
+}
+.afc-ex__state {
+    margin-left: auto;
+    white-space: nowrap;
+}
+.afc-ex__lane {
+    color: var(--ss-text-strong);
+    font-weight: 600;
+}
+.afc-ex[data-active] .afc-ex__lane {
+    color: var(--ss-accent-text);
+}
+.afc-ex[data-error] .afc-ex__lane {
+    color: var(--ss-danger-text);
 }
 </style>

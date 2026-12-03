@@ -1,83 +1,98 @@
 <template>
-    <div>
-        <v-row class="my-3">
-            <v-col class="pl-6 pr-0 pt-0 pb-0 d-flex flex-column">
-                <v-tooltip top>
-                    <template #activator="{ on, attr }">
-                        <span class="d-flex align-center justify-center" v-bind="attr" v-on="on">
-                            <afc-filament-reel
-                                :percent="spoolPercent"
-                                :color="spoolColor"
-                                class="filamentSpool cursor-pointer"
-                                @click-spool="onFilamentClick" />
-                        </span>
-                    </template>
-                    <span>
-                        <div class="font-weight-bold">{{ spoolFilamentHeadline }}</div>
-                        <div>{{ spoolFilamentName }}</div>
-                        <div v-if="spoolMaterial">{{ spoolMaterialDetails }}</div>
-                        <div v-if="spoolWeightsOutput !== undefined">{{ spoolWeightsOutput }}</div>
-                    </span>
-                </v-tooltip>
-                <spoolman-change-spool-dialog v-if="afcExistsSpoolman" v-model="showSpoolmanDialog" :afc-lane="name" />
-                <afc-unit-lane-filament-dialog v-model="showFilamentDialog" :name="name" />
-            </v-col>
-            <v-col class="pr-6 pl-2 pt-0 pb-0 d-flex flex-column justify-space-between align-end">
-                <v-btn v-if="afcShowLaneInfinite" x-small @click="showInfintiyDialog = true">
-                    <v-icon v-if="runoutLane === 'NONE'" color="error" small>{{ afcIconInfintiy }}</v-icon>
+    <div class="afc-lb">
+        <div class="afc-lb__main">
+            <ss-tooltip :max-width="240">
+                <template #activator="{ on, attrs }">
+                    <button
+                        type="button"
+                        class="afc-lb__reel"
+                        :aria-label="`${spoolFilamentHeadline}, ${spoolFilamentName}`"
+                        v-bind="attrs"
+                        v-on="on"
+                        @click="onFilamentClick">
+                        <afc-filament-reel :percent="spoolPercent" :color="spoolColor" />
+                    </button>
+                </template>
+                <span class="afc-lb__tip">
+                    <strong>{{ spoolFilamentHeadline }}</strong>
+                    <span>{{ spoolFilamentName }}</span>
+                    <span v-if="spoolMaterial">{{ spoolMaterialDetails }}</span>
+                    <span v-if="spoolWeightsOutput !== undefined">{{ spoolWeightsOutput }}</span>
+                </span>
+            </ss-tooltip>
+            <div class="afc-lb__info">
+                <button
+                    v-if="afcShowLaneInfinite"
+                    type="button"
+                    class="afc-lb__runout"
+                    :data-none="runoutLane === 'NONE' ? '' : null"
+                    :title="$t('Panels.AfcPanel.InfiniteSpoolHeadline')"
+                    :aria-label="`${$t('Panels.AfcPanel.InfiniteSpoolHeadline')}: ${runoutLane}`"
+                    @click="showInfintiyDialog = true">
+                    <ss-icon v-if="runoutLane === 'NONE'" :icon="afcIconInfintiy" :size="14" />
                     <template v-else>{{ runoutLane }}</template>
-                </v-btn>
-                <afc-unit-lane-infinite-dialog v-model="showInfintiyDialog" :name="name" />
-                <span class="font-weight-bold">{{ spoolMaterialOutput }}</span>
-                <span class="text--disabled">{{ spoolRemainingWeightOutput }}</span>
-                <v-tooltip v-if="hasTd" top>
-                    <template #activator="{ on, attr }">
-                        <span class="d-flex align-center justify-center text--disabled" v-bind="attr" v-on="on">
-                            TD: {{ tdValue }}
-                        </span>
+                </button>
+                <span class="afc-lb__material">{{ spoolMaterialOutput }}</span>
+                <span class="afc-lb__weight">{{ spoolRemainingWeightOutput }}</span>
+                <ss-tooltip v-if="hasTd" :text="`${$t('Panels.AfcPanel.Color')}: #${tdColor}`">
+                    <template #activator="{ on, attrs }">
+                        <span class="afc-lb__td" tabindex="0" v-bind="attrs" v-on="on">TD: {{ tdValue }}</span>
                     </template>
-                    <span>{{ $t('Panels.AfcPanel.Color') }}: #{{ tdColor }}</span>
-                </v-tooltip>
-            </v-col>
-        </v-row>
-        <v-row v-if="afcShowFilamentName" class="mb-0 mt-n3">
-            <v-col class="px-6 pt-1">
-                <div class="position-relative pb-4">
-                    <a
-                        v-if="spoolUrl"
-                        :href="spoolUrl"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="position-absolute text-truncate text-truncate-element text-center text-decoration-none filament-link">
-                        {{ spoolFilamentName }}
-                    </a>
-                    <span v-else class="position-absolute text-truncate text-truncate-element text-center">
-                        {{ spoolFilamentName }}
-                    </span>
-                </div>
-            </v-col>
-        </v-row>
+                </ss-tooltip>
+            </div>
+        </div>
+        <template v-if="afcShowFilamentName">
+            <a
+                v-if="spoolUrl"
+                :href="spoolUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="afc-lb__name afc-lb__name--link">
+                {{ spoolFilamentName }}
+            </a>
+            <span v-else class="afc-lb__name">{{ spoolFilamentName }}</span>
+        </template>
+        <spoolman-change-spool-dialog v-if="afcExistsSpoolman" v-model="showSpoolmanDialog" :afc-lane="name" />
+        <afc-unit-lane-filament-dialog v-model="showFilamentDialog" :name="name" />
+        <afc-unit-lane-infinite-dialog v-model="showInfintiyDialog" :name="name" />
     </div>
 </template>
+
 <script lang="ts">
+/**
+ * A loaded lane (Mainsail AfcPanelUnitLaneBody): the reel filled to the
+ * remaining filament in the lane's (or the TD-1's) color, with the spool's
+ * details on hover; the infinite-spool lane, material, weight and TD value;
+ * the filament name, linked to Spoolman when there is a spool. The reel opens
+ * the Spoolman spool list, or the filament dialog without Spoolman.
+ */
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import AfcMixin from '@/components/mixins/afc'
 import { ServerSpoolmanStateSpool } from '@/store/server/spoolman/types'
 import { afcIconInfintiy } from '@/plugins/afcIcons'
-import AfcUnitLaneInfiniteDialog from '@/components/dialogs/AfcUnitLaneInfiniteDialog.vue'
+import { spoolPercent } from '@/components/panels/Afc/afcHelpers'
+import AfcFilamentReel from '@/components/panels/Afc/AfcFilamentReel.vue'
 import AfcUnitLaneFilamentDialog from '@/components/dialogs/AfcUnitLaneFilamentDialog.vue'
+import AfcUnitLaneInfiniteDialog from '@/components/dialogs/AfcUnitLaneInfiniteDialog.vue'
+import SpoolmanChangeSpoolDialog from '@/components/dialogs/SpoolmanChangeSpoolDialog.vue'
+import SsIcon from '@/components/ss/SsIcon.vue'
+import SsTooltip from '@/components/ss/SsTooltip.vue'
 
 @Component({
     components: {
+        AfcFilamentReel,
         AfcUnitLaneFilamentDialog,
         AfcUnitLaneInfiniteDialog,
+        SpoolmanChangeSpoolDialog,
+        SsIcon,
+        SsTooltip,
     },
 })
 export default class AfcPanelUnitLaneBody extends Mixins(BaseMixin, AfcMixin) {
     afcIconInfintiy = afcIconInfintiy
 
-    @Prop({ type: String, required: true }) readonly name!: string
+    @Prop({ type: String, required: true }) declare readonly name: string
 
     showInfintiyDialog = false
     showSpoolmanDialog = false
@@ -153,10 +168,7 @@ export default class AfcPanelUnitLaneBody extends Mixins(BaseMixin, AfcMixin) {
     }
 
     get spoolPercent() {
-        if (this.spoolRemainingWeight === undefined || this.spoolFullWeight === undefined) return 100
-        if (this.spoolFullWeight === 0) return 100
-
-        return Math.round((this.spoolRemainingWeight / this.spoolFullWeight) * 100)
+        return spoolPercent(this.spoolRemainingWeight, this.spoolFullWeight)
     }
 
     get spoolMaterial(): string {
@@ -180,7 +192,7 @@ export default class AfcPanelUnitLaneBody extends Mixins(BaseMixin, AfcMixin) {
     }
 
     get spoolFilamentName(): string {
-        return this.spool?.filament?.name || this.lane.filament_name || 'Unknown'
+        return this.spool?.filament?.name || this.lane.filament_name || this.$t('Ss.Afc.Unknown').toString()
     }
 
     get spoolUrl(): string | undefined {
@@ -229,22 +241,125 @@ export default class AfcPanelUnitLaneBody extends Mixins(BaseMixin, AfcMixin) {
 </script>
 
 <style scoped>
-.filamentSpool {
-    max-width: 38px;
+.afc-lb {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
 }
-
-.text-truncate-element {
-    left: 0;
-    right: 0;
+.afc-lb__main {
+    display: flex;
+    align-items: stretch;
+    gap: 6px;
+    min-width: 0;
 }
-
-.filament-link {
-    color: inherit !important;
+.afc-lb__reel {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 40px;
+    padding: 4px 0;
+    border: 0;
+    border-radius: var(--ss-r-sm);
+    background: none;
     cursor: pointer;
+    transition: background-color 0.15s ease;
 }
-
-.filament-link:hover,
-.filament-link:focus {
-    text-decoration: underline !important;
+@media (hover: hover) {
+    .afc-lb__reel:hover {
+        background: var(--ss-ink-2);
+    }
+}
+.afc-lb__reel:focus-visible {
+    outline: 2px solid var(--ss-accent);
+    outline-offset: 1px;
+}
+.afc-lb__reel :deep(svg) {
+    width: 32px;
+    height: 64px;
+}
+.afc-lb__tip {
+    display: grid;
+    gap: 2px;
+}
+.afc-lb__info {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 2px;
+    min-width: 0;
+    text-align: right;
+}
+.afc-lb__runout {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    height: 20px;
+    padding: 0 7px;
+    border: 0;
+    border-radius: var(--ss-r-pill);
+    background: var(--ss-ink-2);
+    color: var(--ss-text-strong);
+    font: 600 10.5px/1 var(--ss-font);
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+.afc-lb__runout[data-none] {
+    color: var(--ss-danger-text);
+}
+@media (hover: hover) {
+    .afc-lb__runout:hover {
+        background: var(--ss-ink-3);
+    }
+}
+.afc-lb__runout:focus-visible {
+    outline: 2px solid var(--ss-accent);
+    outline-offset: 1px;
+}
+@media (pointer: coarse) {
+    .afc-lb__runout {
+        height: 28px;
+    }
+}
+.afc-lb__material {
+    max-width: 100%;
+    overflow: hidden;
+    color: var(--ss-text-strong);
+    font-size: 13px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.afc-lb__weight,
+.afc-lb__td {
+    color: var(--ss-text-faint);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.afc-lb__td {
+    cursor: default;
+}
+.afc-lb__td:focus-visible {
+    outline: 2px solid var(--ss-accent);
+    outline-offset: 1px;
+}
+.afc-lb__name {
+    overflow: hidden;
+    color: var(--ss-text);
+    font-size: 11.5px;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.afc-lb__name--link {
+    text-decoration: none;
+}
+.afc-lb__name--link:hover,
+.afc-lb__name--link:focus-visible {
+    color: var(--ss-text-strong);
+    text-decoration: underline;
 }
 </style>

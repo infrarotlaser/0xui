@@ -1,0 +1,43 @@
+/* A status note inside the AFC panel (message, bypass): soft tone fill, icon, text, optional action. */
+.afc-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: var(--ss-r-md);
+    background: var(--ss-ink-1);
+    color: var(--ss-text);
+    font-family: var(--ss-font);
+    font-size: 12.5px;
+    line-height: 1.5;
+}
+.afc-note[data-tone='danger'] {
+    background: var(--ss-danger-soft);
+    color: var(--ss-danger-text);
+}
+.afc-note[data-tone='warning'] {
+    background: var(--ss-warning-soft);
+    color: var(--ss-warning-text);
+}
+.afc-note[data-tone='success'] {
+    background: var(--ss-success-soft);
+    color: var(--ss-success-text);
+}
+.afc-note__icon {
+    flex: none;
+    margin-top: 2px;
+}
+.afc-note__text {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+.afc-note__action {
+    flex: none;
+    margin: -4px -6px -4px 0;
+}
+.afc-note__action :deep(.ss-icon) {
+    color: currentColor;
+}

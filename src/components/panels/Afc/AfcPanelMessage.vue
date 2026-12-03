@@ -1,31 +1,44 @@
 <template>
-    <v-alert v-if="message" :icon="mdiAlert" :type="type" class="mt-3 align-content-center" dense text>
-        <v-row>
-            <v-col class="grow text-format">{{ message }}</v-col>
-            <v-col class="shrink py-0 align-content-center">
-                <v-btn icon @click="clearMessage">
-                    <v-icon small>{{ mdiClose }}</v-icon>
-                </v-btn>
-            </v-col>
-        </v-row>
-    </v-alert>
+    <div v-if="message" class="afc-note" :data-tone="tone" role="alert">
+        <ss-icon :icon="icon" :size="16" class="afc-note__icon" />
+        <p class="afc-note__text afc-msg">{{ message }}</p>
+        <ss-button
+            variant="ghost"
+            size="sm"
+            icon-only
+            :icon="icons.X"
+            :label="$t('Buttons.Close')"
+            class="afc-note__action"
+            @click="clearMessage" />
+    </div>
 </template>
+
 <script lang="ts">
+/** AFC's current message (Mainsail AfcPanelMessage), toned by its type; closing it sends AFC_CLEAR_MESSAGE. */
 import { Component, Mixins } from 'vue-property-decorator'
+import { CircleAlert, CircleCheck, Info, TriangleAlert, X } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
 import AfcMixin from '@/components/mixins/afc'
-import { mdiAlert, mdiClose } from '@mdi/js'
+import { messageTone } from '@/components/panels/Afc/afcHelpers'
+import SsButton from '@/components/ss/SsButton.vue'
+import SsIcon, { SsIconSource } from '@/components/ss/SsIcon.vue'
 
-@Component
+const POSSIBLE_TYPES = ['info', 'warning', 'success', 'error']
+const ICONS: Record<string, SsIconSource> = {
+    danger: CircleAlert,
+    warning: TriangleAlert,
+    success: CircleCheck,
+    info: Info,
+}
+
+@Component({ components: { SsButton, SsIcon } })
 export default class AfcPanelMessage extends Mixins(BaseMixin, AfcMixin) {
-    mdiAlert = mdiAlert
-    mdiClose = mdiClose
+    icons = { X }
 
-    get type() {
+    get type(): string {
         const type = this.afc.message?.type ?? 'error'
-        const possibleTypes = ['info', 'warning', 'success', 'error']
 
-        if (!possibleTypes.includes(type)) {
+        if (!POSSIBLE_TYPES.includes(type)) {
             window.console.warn(`AfcPanelMessage: Invalid message type "${type}" detected. Defaulting to "error".`)
             return 'error'
         }
@@ -33,11 +46,19 @@ export default class AfcPanelMessage extends Mixins(BaseMixin, AfcMixin) {
         return type
     }
 
-    get message() {
+    get tone(): string {
+        return messageTone(this.type)
+    }
+
+    get icon(): SsIconSource {
+        return ICONS[this.tone]
+    }
+
+    get message(): string {
         return this.afc.message?.message ?? ''
     }
 
-    clearMessage() {
+    clearMessage(): void {
         const gcode = `AFC_CLEAR_MESSAGE`
 
         this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
@@ -46,10 +67,11 @@ export default class AfcPanelMessage extends Mixins(BaseMixin, AfcMixin) {
 }
 </script>
 
+<style scoped src="@/components/panels/Afc/note.css"></style>
 <style scoped>
-.text-format {
+.afc-msg {
     white-space: break-spaces;
-    font-family: 'Roboto Mono', monospace;
-    font-size: 0.875rem;
+    font-family: var(--ss-mono);
+    font-size: 12px;
 }
 </style>

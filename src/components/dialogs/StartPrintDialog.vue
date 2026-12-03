@@ -29,8 +29,8 @@
 <script lang="ts">
 /**
  * Confirm starting a print (Mainsail StartPrintDialog): big thumbnail, the
- * question, AFC / MMU / Spoolman sections when present (their internals are
- * rebuilt later), the timelapse toggle. Requests metadata when opened.
+ * question, the AFC, MMU or Spoolman section when present, the timelapse
+ * toggle. Requests metadata when opened.
  */
 import { Component, Mixins, Prop, VModel, Watch } from 'vue-property-decorator'
 import { Printer } from 'lucide'

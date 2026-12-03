@@ -34,28 +34,36 @@
 </template>
 
 <script lang="ts">
+/**
+ * Spoolman (Mainsail SpoolmanPanel): the active spool, or a prompt to pick
+ * one. The header changes the spool (with tool macros that carry a spool id,
+ * a list of the active spool and each tool); the menu ejects it or opens
+ * Spoolman. The title names Spoolman's health when it isn't healthy.
+ */
 import { Component, Mixins } from 'vue-property-decorator'
+import { ArrowUpDown, Disc3, Eject, ExternalLink } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
-import { ArrowUpDown, Disc3, Eject, Ellipsis, ExternalLink } from 'lucide'
 import SsButton from '@/components/ss/SsButton.vue'
 import SsConfirmDialog from '@/components/ss/SsConfirmDialog.vue'
-import SsMenu, { SsMenuItem } from '@/components/ss/SsMenu.vue'
+import { SsMenuItem } from '@/components/ss/SsMenu.vue'
 import SsPanel from '@/components/ss/SsPanel.vue'
-import { mdiAdjust, mdiDotsVertical, mdiEject, mdiOpenInNew, mdiSwapVertical } from '@mdi/js'
 import SpoolmanChangeSpoolDialog from '@/components/dialogs/SpoolmanChangeSpoolDialog.vue'
 import { ServerSpoolmanStateSpool } from '@/store/server/spoolman/types'
 import SpoolmanPanelActiveSpool from '@/components/panels/Spoolman/SpoolmanPanelActiveSpool.vue'
+import SpoolmanToolsDropdown from '@/components/panels/Spoolman/SpoolmanToolsDropdown.vue'
 
 @Component({
-    components: { SpoolmanPanelActiveSpool, SpoolmanChangeSpoolDialog, SsButton, SsConfirmDialog, SsMenu, SsPanel },
+    components: {
+        SpoolmanChangeSpoolDialog,
+        SpoolmanPanelActiveSpool,
+        SpoolmanToolsDropdown,
+        SsButton,
+        SsConfirmDialog,
+        SsPanel,
+    },
 })
 export default class SpoolmanPanel extends Mixins(BaseMixin) {
-    icons = { ArrowUpDown, Disc3, Eject, Ellipsis }
-    mdiAdjust = mdiAdjust
-    mdiDotsVertical = mdiDotsVertical
-    mdiEject = mdiEject
-    mdiOpenInNew = mdiOpenInNew
-    mdiSwapVertical = mdiSwapVertical
+    icons = { ArrowUpDown, Disc3, Eject }
 
     showChangeSpoolDialog = false
     showEjectSpoolDialog = false

@@ -1,5 +1,8 @@
 <template>
-    <div class="grey flex-grow-1 afc-unit-lane d-flex flex-column" :class="laneStatusClass">
+    <div
+        class="afc-lane"
+        :data-active="laneActive && !afcErrorState ? '' : null"
+        :data-error="laneActive && afcErrorState ? '' : null">
         <afc-panel-unit-lane-header :name="name" />
         <template v-if="laneReady">
             <afc-panel-unit-lane-body :name="name" />
@@ -8,14 +11,22 @@
         <afc-panel-unit-lane-empty v-else :name="name" />
     </div>
 </template>
+
 <script lang="ts">
+/** One lane (Mainsail AfcPanelUnitLane): a card with the mapping, the spool and its actions; ringed while it is the current lane. */
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import AfcMixin from '@/components/mixins/afc'
+import AfcPanelUnitLaneActions from '@/components/panels/Afc/AfcPanelUnitLaneActions.vue'
+import AfcPanelUnitLaneBody from '@/components/panels/Afc/AfcPanelUnitLaneBody.vue'
+import AfcPanelUnitLaneEmpty from '@/components/panels/Afc/AfcPanelUnitLaneEmpty.vue'
+import AfcPanelUnitLaneHeader from '@/components/panels/Afc/AfcPanelUnitLaneHeader.vue'
 
-@Component
+@Component({
+    components: { AfcPanelUnitLaneActions, AfcPanelUnitLaneBody, AfcPanelUnitLaneEmpty, AfcPanelUnitLaneHeader },
+})
 export default class AfcPanelUnitLane extends Mixins(BaseMixin, AfcMixin) {
-    @Prop({ type: String, required: true }) readonly name!: string
+    @Prop({ type: String, required: true }) declare readonly name: string
 
     get lane() {
         return this.getAfcLaneObject(this.name)
@@ -27,15 +38,6 @@ export default class AfcPanelUnitLane extends Mixins(BaseMixin, AfcMixin) {
         return this.name === activeLaneName
     }
 
-    get laneStatusClass() {
-        return {
-            'darken-3': this.$vuetify.theme.dark,
-            'lighten-2': !this.$vuetify.theme.dark,
-            'border-error': this.laneActive && this.afcErrorState,
-            'border-success': this.laneActive && !this.afcErrorState,
-        }
-    }
-
     get laneReady() {
         return this.lane.load && this.lane.prep
     }
@@ -43,19 +45,21 @@ export default class AfcPanelUnitLane extends Mixins(BaseMixin, AfcMixin) {
 </script>
 
 <style scoped>
-.afc-unit-lane {
-    border-radius: 8px;
-    box-sizing: border-box !important;
-    border-width: 1px;
-    border-style: solid;
-    flex-basis: 0;
+.afc-lane {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    padding: 8px;
+    border-radius: var(--ss-r-lg);
+    background: var(--ss-ink-1);
+    box-shadow: inset 0 0 0 1px var(--ss-line-faint);
+    transition: box-shadow 0.2s ease;
 }
-
-.v-application .border-error {
-    border-color: var(--v-error-base) !important;
+.afc-lane[data-active] {
+    box-shadow: inset 0 0 0 1.5px var(--ss-accent);
 }
-
-.v-application .border-success {
-    border-color: var(--v-primary-base) !important;
+.afc-lane[data-error] {
+    box-shadow: inset 0 0 0 1.5px var(--ss-danger);
 }
 </style>

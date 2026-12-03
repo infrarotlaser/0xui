@@ -1,0 +1,15 @@
+/* The AFC choice dialogs (infinite spool, lane mapping): a sentence, then the choices as a grid of buttons. */
+.afcd__text {
+    margin: 0 0 14px;
+    color: var(--ss-text);
+    font: 13.5px/1.5 var(--ss-font);
+}
+.afcd__choices {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    gap: 8px;
+}
+/* Lane and tool names are identifiers: keep their case (kit buttons capitalize their label) */
+.afcd__choices :deep(.ss-btn__label::first-letter) {
+    text-transform: none;
+}

@@ -1,26 +1,20 @@
 <template>
-    <div class="ml-3">
-        <v-tooltip top>
-            <template #activator="{ on, attr }">
-                <span
-                    v-bind="attr"
-                    class="sensor-status rounded-circle d-inline-block mr-2"
-                    :class="sensorClass"
-                    v-on="on" />
-            </template>
-            <span>{{ sensorOutput }}</span>
-        </v-tooltip>
-        <span class="text-body-1">{{ $t('Panels.AfcPanel.Hub') }}</span>
-    </div>
+    <span class="afc-hub">
+        <afc-sensor-dot :state="sensorStatus ? 'on' : 'off'" :label="sensorOutput" />
+        <span>{{ $t('Panels.AfcPanel.Hub') }}</span>
+    </span>
 </template>
+
 <script lang="ts">
+/** A unit's hub (Mainsail AfcPanelUnitHub): its load sensor and the name. */
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import AfcMixin from '@/components/mixins/afc'
+import AfcSensorDot from '@/components/panels/Afc/AfcSensorDot.vue'
 
-@Component
+@Component({ components: { AfcSensorDot } })
 export default class AfcPanelUnitHub extends Mixins(BaseMixin, AfcMixin) {
-    @Prop({ type: String, required: true }) readonly name!: string
+    @Prop({ type: String, required: true }) declare readonly name: string
 
     get hub() {
         return this.getAfcHubObject(this.name)
@@ -35,19 +29,16 @@ export default class AfcPanelUnitHub extends Mixins(BaseMixin, AfcMixin) {
 
         return `${this.name} ${this.$t('Panels.AfcPanel.HubLoad')} - ${status}`
     }
-
-    get sensorClass() {
-        return {
-            success: this.sensorStatus,
-            error: !this.sensorStatus,
-        }
-    }
 }
 </script>
 
 <style scoped>
-.sensor-status {
-    width: 10px;
-    height: 10px;
+.afc-hub {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--ss-text);
+    font-size: 12.5px;
+    font-weight: 500;
 }
 </style>

@@ -1,56 +1,39 @@
 <template>
-    <v-dialog v-model="showDialog" width="400" @click:outside="closeDialog">
-        <panel
-            :title="$t('Panels.AfcPanel.InfiniteSpoolHeadline')"
-            :icon="afcIconLogo"
-            card-class="afc-unit-lane-infinite-spool-dialog"
-            :margin-bottom="false">
-            <template #buttons>
-                <v-btn icon tile @click="closeDialog">
-                    <v-icon>{{ mdiCloseThick }}</v-icon>
-                </v-btn>
-            </template>
-            <v-card-text>
-                <v-row>
-                    <v-col class="pb-0">
-                        <p>{{ $t('Panels.AfcPanel.InfiniteSpoolDescription', { name }) }}</p>
-                    </v-col>
-                </v-row>
-                <v-row>
-                    <v-col class="pt-0 text-center">
-                        <v-btn
-                            v-for="lane in laneList"
-                            :key="lane"
-                            :disabled="runoutLane === lane"
-                            color="primary"
-                            class="ma-2"
-                            @click="setRunout(lane)">
-                            {{ lane }}
-                        </v-btn>
-                    </v-col>
-                </v-row>
-            </v-card-text>
-        </panel>
-    </v-dialog>
+    <ss-dialog
+        v-model="showDialog"
+        :title="$t('Panels.AfcPanel.InfiniteSpoolHeadline')"
+        :width="400"
+        card-class="afc-unit-lane-infinite-spool-dialog">
+        <p class="afcd__text">{{ $t('Panels.AfcPanel.InfiniteSpoolDescription', { name }) }}</p>
+        <div class="afcd__choices">
+            <ss-button
+                v-for="lane in laneList"
+                :key="lane"
+                :variant="runoutLane === lane ? 'primary' : 'default'"
+                :disabled="runoutLane === lane"
+                :icon="lane === 'NONE' ? icons.Ban : null"
+                @click="setRunout(lane)">
+                {{ lane }}
+            </ss-button>
+        </div>
+    </ss-dialog>
 </template>
 
 <script lang="ts">
+/** Infinite spool (Mainsail AfcUnitLaneInfiniteDialog): the lane to continue with when this one runs out, or NONE. */
 import { Component, Mixins, Prop, VModel } from 'vue-property-decorator'
+import { Ban } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
-import Panel from '@/components/ui/Panel.vue'
-import { mdiCloseThick } from '@mdi/js'
 import AfcMixin from '@/components/mixins/afc'
-import { afcIconLogo } from '@/plugins/afcIcons'
+import SsButton from '@/components/ss/SsButton.vue'
+import SsDialog from '@/components/ss/SsDialog.vue'
 
-@Component({
-    components: { Panel },
-})
+@Component({ components: { SsButton, SsDialog } })
 export default class AfcUnitLaneInfiniteDialog extends Mixins(BaseMixin, AfcMixin) {
-    afcIconLogo = afcIconLogo
-    mdiCloseThick = mdiCloseThick
-
     @VModel({ type: Boolean }) showDialog!: boolean
-    @Prop({ type: String, required: true }) readonly name!: string
+    @Prop({ type: String, required: true }) declare readonly name: string
+
+    icons = { Ban }
 
     get lane() {
         return this.getAfcLaneObject(this.name)
@@ -96,3 +79,5 @@ export default class AfcUnitLaneInfiniteDialog extends Mixins(BaseMixin, AfcMixi
     }
 }
 </script>
+
+<style scoped src="@/components/dialogs/afcChoice.css"></style>

@@ -1,56 +1,35 @@
 <template>
-    <v-dialog v-model="showDialog" width="400" @click:outside="closeDialog">
-        <panel
-            :title="$t('Panels.AfcPanel.LaneMapping')"
-            :icon="afcIconLogo"
-            card-class="afc-unit-lane-mapping-tool-dialog"
-            :margin-bottom="false">
-            <template #buttons>
-                <v-btn icon tile @click="closeDialog">
-                    <v-icon>{{ mdiCloseThick }}</v-icon>
-                </v-btn>
-            </template>
-            <v-card-text>
-                <v-row>
-                    <v-col class="pb-0">
-                        <p>{{ $t('Panels.AfcPanel.LaneMappingToCommand', { name }) }}</p>
-                    </v-col>
-                </v-row>
-                <v-row>
-                    <v-col class="pt-0 text-center">
-                        <v-btn
-                            v-for="tool in afcMapList"
-                            :key="tool"
-                            :disabled="mappedTools.includes(tool.toLowerCase())"
-                            color="primary"
-                            class="ma-2"
-                            @click="mapTool(tool)">
-                            {{ tool.toUpperCase() }}
-                        </v-btn>
-                    </v-col>
-                </v-row>
-            </v-card-text>
-        </panel>
-    </v-dialog>
+    <ss-dialog
+        v-model="showDialog"
+        :title="$t('Panels.AfcPanel.LaneMapping')"
+        :width="400"
+        card-class="afc-unit-lane-mapping-tool-dialog">
+        <p class="afcd__text">{{ $t('Panels.AfcPanel.LaneMappingToCommand', { name }) }}</p>
+        <div class="afcd__choices">
+            <ss-button
+                v-for="tool in afcMapList"
+                :key="tool"
+                :variant="mappedTools.includes(tool.toLowerCase()) ? 'primary' : 'default'"
+                :disabled="mappedTools.includes(tool.toLowerCase())"
+                @click="mapTool(tool)">
+                {{ tool.toUpperCase() }}
+            </ss-button>
+        </div>
+    </ss-dialog>
 </template>
 
 <script lang="ts">
+/** Lane mapping (Mainsail AfcUnitLaneMappingToolDialog): the tool command a lane answers to, sent with SET_MAP. */
 import { Component, Mixins, Prop, VModel } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
-import Panel from '@/components/ui/Panel.vue'
-import { mdiCloseThick } from '@mdi/js'
-import { afcIconLogo } from '@/plugins/afcIcons'
 import AfcMixin from '@/components/mixins/afc'
+import SsButton from '@/components/ss/SsButton.vue'
+import SsDialog from '@/components/ss/SsDialog.vue'
 
-@Component({
-    components: { Panel },
-})
+@Component({ components: { SsButton, SsDialog } })
 export default class AfcUnitLaneMappingToolDialog extends Mixins(BaseMixin, AfcMixin) {
-    afcIconLogo = afcIconLogo
-    mdiCloseThick = mdiCloseThick
-
     @VModel({ type: Boolean }) showDialog!: boolean
-    @Prop({ type: String, required: true }) readonly name!: string
+    @Prop({ type: String, required: true }) declare readonly name: string
 
     get lane() {
         return this.getAfcLaneObject(this.name)
@@ -79,3 +58,5 @@ export default class AfcUnitLaneMappingToolDialog extends Mixins(BaseMixin, AfcM
     }
 }
 </script>
+
+<style scoped src="@/components/dialogs/afcChoice.css"></style>

@@ -1,0 +1,24 @@
+/* A section of the AFC settings dialog (hub, extruder, lane): a title, settings rows split by hairlines. */
+.afcs-sec {
+    display: grid;
+    font-family: var(--ss-font);
+}
+.afcs-title {
+    margin: 0 0 2px;
+    color: var(--ss-text-strong);
+    font: 600 14px var(--ss-font);
+}
+.afcs-sep {
+    height: 1px;
+    background: var(--ss-line-faint);
+}
+.afcs-lanes {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+}
+/* Lane names are identifiers: keep their case (kit buttons capitalize their label) */
+.afcs-lanes :deep(.ss-btn__label::first-letter) {
+    text-transform: none;
+}

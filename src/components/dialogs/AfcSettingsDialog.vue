@@ -1,51 +1,51 @@
 <template>
-    <v-dialog v-model="showDialog" width="700" @click:outside="closeDialog">
-        <panel
-            :title="$t('Panels.AfcPanel.AfcSettings')"
-            :icon="afcIconLogo"
-            card-class="afc-settings-dialog"
-            :margin-bottom="false">
-            <template #buttons>
-                <v-btn
-                    text
-                    tile
-                    href="https://www.armoredturtle.xyz/docs/afc-klipper-add-on/toolhead/calculation.html"
-                    target="_blank">
-                    <v-icon left>{{ mdiLifebuoy }}</v-icon>
-                    {{ $t('Panels.AfcPanel.SettingsDialog.Help') }}
-                </v-btn>
-                <v-btn icon tile @click="closeDialog">
-                    <v-icon>{{ mdiCloseThick }}</v-icon>
-                </v-btn>
-            </template>
-            <overlay-scrollbars class="height500">
-                <v-card-text class="d-flex flex-column gap-3">
-                    <afc-settings-dialog-hub v-for="hub in afcHubs" :key="hub" :name="hub" />
-                    <afc-settings-dialog-extruder v-for="extruder in afcExtruders" :key="extruder" :name="extruder" />
-                    <afc-settings-dialog-lane v-for="lane in afcLanes" :key="lane" :name="lane" />
-                </v-card-text>
-            </overlay-scrollbars>
-        </panel>
-    </v-dialog>
+    <ss-dialog
+        v-model="showDialog"
+        :title="$t('Panels.AfcPanel.AfcSettings')"
+        :width="700"
+        card-class="afc-settings-dialog">
+        <template #header-actions>
+            <ss-button
+                variant="ghost"
+                size="sm"
+                :icon="icons.LifeBuoy"
+                href="https://www.armoredturtle.xyz/docs/afc-klipper-add-on/toolhead/calculation.html"
+                target="_blank">
+                {{ $t('Panels.AfcPanel.SettingsDialog.Help') }}
+            </ss-button>
+        </template>
+        <div class="afcs">
+            <afc-settings-dialog-hub v-for="hub in afcHubs" :key="hub" :name="hub" />
+            <afc-settings-dialog-extruder v-for="extruder in afcExtruders" :key="extruder" :name="extruder" />
+            <afc-settings-dialog-lane v-for="lane in afcLanes" :key="lane" :name="lane" />
+        </div>
+    </ss-dialog>
 </template>
 
 <script lang="ts">
+/**
+ * AFC settings (Mainsail AfcSettingsDialog): the bowden length per hub, the
+ * toolhead sensor distances per extruder and the hub distance per lane, each
+ * set live and written to the config with its own button; Help opens AFC's
+ * calculation guide.
+ */
 import { Component, Mixins, VModel } from 'vue-property-decorator'
+import { LifeBuoy } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
-import Panel from '@/components/ui/Panel.vue'
-import { mdiCloseThick, mdiLifebuoy } from '@mdi/js'
 import AfcMixin from '@/components/mixins/afc'
-import { afcIconLogo } from '@/plugins/afcIcons'
+import AfcSettingsDialogExtruder from '@/components/dialogs/AfcSettingsDialogExtruder.vue'
+import AfcSettingsDialogHub from '@/components/dialogs/AfcSettingsDialogHub.vue'
+import AfcSettingsDialogLane from '@/components/dialogs/AfcSettingsDialogLane.vue'
+import SsButton from '@/components/ss/SsButton.vue'
+import SsDialog from '@/components/ss/SsDialog.vue'
 
 @Component({
-    components: { Panel },
+    components: { AfcSettingsDialogExtruder, AfcSettingsDialogHub, AfcSettingsDialogLane, SsButton, SsDialog },
 })
 export default class AfcSettingsDialog extends Mixins(BaseMixin, AfcMixin) {
-    afcIconLogo = afcIconLogo
-    mdiCloseThick = mdiCloseThick
-    mdiLifebuoy = mdiLifebuoy
-
     @VModel({ type: Boolean }) showDialog!: boolean
+
+    icons = { LifeBuoy }
 
     closeDialog() {
         this.showDialog = false
@@ -54,11 +54,10 @@ export default class AfcSettingsDialog extends Mixins(BaseMixin, AfcMixin) {
 </script>
 
 <style scoped>
-.gap-3 {
-    gap: 12px;
-}
-
-.height500 {
-    max-height: 500px;
+.afcs {
+    container-type: inline-size;
+    display: grid;
+    gap: 22px;
+    font-family: var(--ss-font);
 }
 </style>

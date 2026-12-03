@@ -1,28 +1,31 @@
 <template>
-    <div>
-        <h3 class="text-h5 mb-3 mt-5">{{ title }}</h3>
+    <section class="afcs-sec">
+        <h3 class="afcs-title">{{ title }}</h3>
         <settings-row
+            :mobile-second-row="true"
             :title="$t('Panels.AfcPanel.SettingsDialog.LoadUnloadLane')"
             :sub-title="$t('Panels.AfcPanel.SettingsDialog.LoadUnloadLaneDescription')">
-            <div class="d-flex flex-wrap">
-                <v-btn
+            <div class="afcs-lanes">
+                <ss-button
                     v-for="lane in lanes"
                     :key="lane"
+                    size="sm"
+                    :variant="lane_loaded === lane ? 'primary' : 'default'"
                     :disabled="!filledLanes.includes(lane)"
-                    small
-                    class="ma-1"
-                    :color="lane_loaded === lane ? 'primary' : ''"
                     @click="toggleLane(lane)">
                     {{ lane }}
-                </v-btn>
+                </ss-button>
             </div>
         </settings-row>
-        <v-divider class="my-3" />
-        <settings-row :title="$t('Panels.AfcPanel.SettingsDialog.ToolStn')" :sub-title="toolStnSubTitle">
-            <number-input
+        <div class="afcs-sep" />
+        <settings-row
+            :mobile-second-row="true"
+            :title="$t('Panels.AfcPanel.SettingsDialog.ToolStn')"
+            :sub-title="toolStnSubTitle">
+            <ss-number-field
                 label="tool_stn"
-                param="TOOL_STN"
-                :target="currentToolStn"
+                name="TOOL_STN"
+                :value="currentToolStn"
                 :default-value="settingsToolStn"
                 :output-error-msg="true"
                 :has-spinner="true"
@@ -32,17 +35,18 @@
                 :max="null"
                 :dec="0"
                 unit="mm"
-                class="w-100"
+                class="set-ctl"
                 @submit="updateToolheadSensors" />
         </settings-row>
-        <v-divider class="my-3" />
+        <div class="afcs-sep" />
         <settings-row
+            :mobile-second-row="true"
             :title="$t('Panels.AfcPanel.SettingsDialog.ToolStnUnload')"
             :sub-title="$t('Panels.AfcPanel.SettingsDialog.ToolStnUnloadDescription')">
-            <number-input
+            <ss-number-field
                 label="tool_stn_unload"
-                param="TOOL_STN_UNLOAD"
-                :target="currentToolStnUnload"
+                name="TOOL_STN_UNLOAD"
+                :value="currentToolStnUnload"
                 :default-value="settingsToolStnUnload"
                 :output-error-msg="true"
                 :has-spinner="true"
@@ -52,18 +56,19 @@
                 :max="null"
                 :dec="0"
                 unit="mm"
-                class="w-100"
+                class="set-ctl"
                 @submit="updateToolheadSensors" />
         </settings-row>
         <template v-if="existsToolEndSensor">
-            <v-divider class="my-3" />
+            <div class="afcs-sep" />
             <settings-row
+                :mobile-second-row="true"
                 :title="$t('Panels.AfcPanel.SettingsDialog.ToolSensorAfterExtruder')"
                 :sub-title="$t('Panels.AfcPanel.SettingsDialog.ToolSensorAfterExtruderDescription')">
-                <number-input
+                <ss-number-field
                     label="tool_sensor_after_extruder"
-                    param="TOOL_AFTER_EXTRUDER"
-                    :target="currentToolSensorAfterExtruder"
+                    name="TOOL_AFTER_EXTRUDER"
+                    :value="currentToolSensorAfterExtruder"
                     :default-value="settingsToolSensorAfterExtruder"
                     :output-error-msg="true"
                     :has-spinner="true"
@@ -73,33 +78,44 @@
                     :max="null"
                     :dec="0"
                     unit="mm"
-                    class="w-100"
+                    class="set-ctl"
                     @submit="updateToolheadSensors" />
             </settings-row>
         </template>
-        <v-divider class="my-3" />
+        <div class="afcs-sep" />
         <settings-row
+            :mobile-second-row="true"
             :title="$t('Panels.AfcPanel.SettingsDialog.SaveExtruderValues')"
-            :sub-title="$t('Panels.AfcPanel.SettingsDialog.SaveExtruderValuesDescription')">
-            <v-btn :disabled="!enableSaveButton" color="primary" @click="saveExtruderValues">
+            :sub-title="$t('Panels.AfcPanel.SettingsDialog.SaveExtruderValuesDescription')"
+            :dynamic-slot-width="true">
+            <ss-button variant="primary" :icon="icons.Save" :disabled="!enableSaveButton" @click="saveExtruderValues">
                 {{ $t('Panels.AfcPanel.SettingsDialog.WriteToFile') }}
-            </v-btn>
+            </ss-button>
         </settings-row>
-    </div>
+    </section>
 </template>
 
 <script lang="ts">
+/**
+ * An extruder's AFC settings (Mainsail AfcSettingsDialogExtruder): load or
+ * unload a lane, the tool load and unload lengths and the sensor distance
+ * after the extruder (UPDATE_TOOLHEAD_SENSORS), and writing them to the
+ * config (SAVE_EXTRUDER_VALUES) once one changed.
+ */
 import { Component, Mixins, Prop } from 'vue-property-decorator'
+import { Save } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
-import Panel from '@/components/ui/Panel.vue'
 import AfcMixin from '@/components/mixins/afc'
 import { convertName } from '@/plugins/helpers'
+import SettingsRow from '@/components/settings/SettingsRow.vue'
+import SsButton from '@/components/ss/SsButton.vue'
+import SsNumberField from '@/components/ss/SsNumberField.vue'
 
-@Component({
-    components: { Panel },
-})
+@Component({ components: { SettingsRow, SsButton, SsNumberField } })
 export default class AfcSettingsDialogExtruder extends Mixins(BaseMixin, AfcMixin) {
-    @Prop({ type: String, required: true }) readonly name!: string
+    @Prop({ type: String, required: true }) declare readonly name: string
+
+    icons = { Save }
 
     changedValue = false
 
@@ -141,7 +157,7 @@ export default class AfcSettingsDialogExtruder extends Mixins(BaseMixin, AfcMixi
         return this.printerObject.tool_sensor_after_extruder || 0
     }
 
-    get lanes() {
+    get lanes(): string[] {
         return this.printerObject.lanes ?? []
     }
 
@@ -216,3 +232,5 @@ export default class AfcSettingsDialogExtruder extends Mixins(BaseMixin, AfcMixi
     }
 }
 </script>
+
+<style scoped src="@/components/dialogs/afcSettings.css"></style>

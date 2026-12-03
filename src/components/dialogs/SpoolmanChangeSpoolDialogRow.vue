@@ -1,54 +1,47 @@
 <template>
-    <tr class="cursor-pointer" @click="setSpoolRow">
-        <td style="width: 50px" class="pr-0 py-2">
+    <tr class="scr" tabindex="0" @click="setSpoolRow" @keydown.enter.self="setSpoolRow">
+        <td class="scr__icon">
             <spool-icon
                 :color="color"
                 :multi-color-hexes="multi_color_hexes"
-                :multi-color-direction="multi_color_direction"
-                style="width: 50px; float: left"
-                class="mr-3" />
+                :multi-color-direction="multi_color_direction" />
         </td>
-
-        <td class="py-2" style="min-width: 300px">
-            <v-list-item two-line>
-                <v-list-item-content class="no--padding">
-                    <div class="text--disabled mb-1">#{{ id }} | {{ vendor }}</div>
-                    <v-list-item-title class="mb-1">
-                        <span class="text--filament">{{ name }}</span>
-                        <template v-if="location">
-                            <br />
-                            <small>{{ $t('Panels.SpoolmanPanel.Location') }}: {{ location }}</small>
-                        </template>
-                        <template v-if="spool.comment">
-                            <br />
-                            <small class="comment">{{ spool.comment }}</small>
-                        </template>
-                        <template v-if="spoolLoaded">
-                            <br />
-                            <v-chip color="primary" small class="mt-2">
-                                {{ $t('Panels.AfcPanel.LoadedInLane', { lane: spoolLoaded.lane.toUpperCase() }) }}
-                            </v-chip>
-                        </template>
-                    </v-list-item-title>
-                </v-list-item-content>
-            </v-list-item>
+        <td class="scr__main">
+            <span class="scr__over">#{{ id }} · {{ vendor }}</span>
+            <span class="scr__name">{{ name }}</span>
+            <span class="scr__narrow">{{ material }} · {{ last_used }}</span>
+            <span v-if="location" class="scr__extra">{{ $t('Panels.SpoolmanPanel.Location') }}: {{ location }}</span>
+            <span v-if="spool.comment" class="scr__extra scr__comment">{{ spool.comment }}</span>
+            <ss-badge v-if="spoolLoaded" tone="accent" class="scr__badge">
+                {{ $t('Panels.AfcPanel.LoadedInLane', { lane: spoolLoaded.lane.toUpperCase() }) }}
+            </ss-badge>
         </td>
-        <td class="text-center text-no-wrap">{{ material }}</td>
-        <td class="text-right text-no-wrap">{{ last_used }}</td>
-        <td class="text-right text-no-wrap">
+        <td class="scr__material scd-wide">{{ material }}</td>
+        <td class="scr__used scd-wide">{{ last_used }}</td>
+        <td class="scr__weight">
             <strong>{{ remaining_weight_format }}</strong>
-            <small class="ml-1">/ {{ total_weight_format }}</small>
+            <small>/ {{ total_weight_format }}</small>
         </td>
     </tr>
 </template>
 
 <script lang="ts">
-import Component from 'vue-class-component'
-import { Mixins, Prop } from 'vue-property-decorator'
+/**
+ * One spool in the spool list (Mainsail SpoolmanChangeSpoolDialogRow): its
+ * color, id and vendor, filament name, location, comment and the AFC lane it
+ * is loaded in, the material, when it was last used and the weight left.
+ * Clicking (or Enter) chooses it (`set-spool`). In a narrow dialog the
+ * material and last use move under the name.
+ */
+import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
-import { ServerSpoolmanStateSpool } from '@/store/server/spoolman/types'
 import AfcMixin from '@/components/mixins/afc'
-@Component({})
+import { ServerSpoolmanStateSpool } from '@/store/server/spoolman/types'
+import { lastUsed, paddedId, totalWeightText } from '@/components/panels/Spoolman/spoolmanHelpers'
+import SpoolIcon from '@/components/ui/SpoolIcon.vue'
+import SsBadge from '@/components/ss/SsBadge.vue'
+
+@Component({ components: { SpoolIcon, SsBadge } })
 export default class SpoolmanChangeSpoolDialogRow extends Mixins(BaseMixin, AfcMixin) {
     @Prop({ required: true }) declare readonly spool: ServerSpoolmanStateSpool
     @Prop({ required: false }) declare readonly max_id_digits: number
@@ -69,21 +62,15 @@ export default class SpoolmanChangeSpoolDialogRow extends Mixins(BaseMixin, AfcM
 
     get id() {
         // add leading zeros depending on max_id digit count
-        let id: string = this.spool.id.toString()
-
-        while (id.length < this.max_id_digits) {
-            id = '0' + id
-        }
-
-        return id
+        return paddedId(this.spool.id, this.max_id_digits ?? 0)
     }
 
     get vendor() {
-        return this.spool.filament?.vendor?.name ?? 'Unknown'
+        return this.spool.filament?.vendor?.name ?? this.$t('Ss.Spoolman.Unknown')
     }
 
     get name() {
-        return this.spool.filament?.name ?? 'Unknown'
+        return this.spool.filament?.name ?? this.$t('Ss.Spoolman.Unknown')
     }
 
     get location() {
@@ -107,35 +94,15 @@ export default class SpoolmanChangeSpoolDialogRow extends Mixins(BaseMixin, AfcM
     }
 
     get total_weight_format() {
-        if (this.total_weight < 1000) {
-            return `${this.total_weight.toFixed(0)}g`
-        }
-
-        let totalRound = Math.round(this.total_weight / 1000)
-        if (totalRound !== this.total_weight / 1000) {
-            totalRound = Math.round(this.total_weight / 100) / 10
-        }
-
-        return `${totalRound}kg`
+        return totalWeightText(this.total_weight)
     }
 
     get last_used() {
-        const last_used = this.spool.last_used ?? null
-        if (!last_used) return this.$t('Panels.SpoolmanPanel.Never')
+        const used = lastUsed(this.spool.last_used)
+        if ('date' in used) return used.date.toLocaleDateString()
+        if (used.key === 'DaysAgo') return this.$t('Panels.SpoolmanPanel.DaysAgo', { days: used.days })
 
-        const date = new Date(this.spool.last_used)
-        const now = new Date()
-        const diff = now.getTime() - date.getTime()
-
-        if (diff <= 1000 * 60 * 60 * 24) return this.$t('Panels.SpoolmanPanel.Today')
-        if (diff <= 1000 * 60 * 60 * 24 * 2) return this.$t('Panels.SpoolmanPanel.Yesterday')
-        if (diff <= 1000 * 60 * 60 * 24 * 14) {
-            const days = Math.floor(diff / (1000 * 60 * 60 * 24))
-
-            return this.$t('Panels.SpoolmanPanel.DaysAgo', { days })
-        }
-
-        return date.toLocaleDateString()
+        return this.$t(`Panels.SpoolmanPanel.${used.key}`)
     }
 
     get spoolLoaded() {
@@ -150,17 +117,84 @@ export default class SpoolmanChangeSpoolDialogRow extends Mixins(BaseMixin, AfcM
     }
 }
 </script>
+
 <style scoped>
-.text--filament {
-    font-size: 1.1rem;
+.scr {
+    cursor: pointer;
 }
-
-.no--padding {
-    padding: 0;
+.scr:focus-visible {
+    outline: 2px solid var(--ss-accent);
+    outline-offset: -2px;
 }
-
-.comment {
+.scr__icon {
+    width: 56px;
+    padding-top: 8px !important;
+    padding-bottom: 8px !important;
+}
+.scr__icon :deep(svg) {
+    display: block;
+    width: 40px;
+    height: 40px;
+}
+.scr__main {
+    padding-top: 8px !important;
+    padding-bottom: 8px !important;
+}
+.scr__main > span:not(.ss-badge) {
+    display: block;
+}
+.scr__over {
+    color: var(--ss-text-faint);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+.scr__name {
+    margin-top: 1px;
+    color: var(--ss-text-strong);
+    font-size: 14px;
+    font-weight: 600;
+}
+.scr__extra {
+    margin-top: 2px;
+    color: var(--ss-text);
+    font-size: 12px;
+}
+.scr__comment {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+}
+.scr__narrow {
+    display: none !important;
+    margin-top: 2px;
+    color: var(--ss-text);
+    font-size: 12px;
+}
+.scr__badge {
+    margin-top: 6px;
+}
+.scr__material {
+    text-align: center;
+    white-space: nowrap;
+}
+.scr__used {
+    color: var(--ss-text);
+    text-align: right;
+    white-space: nowrap;
+}
+.scr__weight {
+    text-align: right;
+    white-space: nowrap;
+}
+.scr__weight small {
+    margin-left: 4px;
+    color: var(--ss-text-faint);
+    font-size: 11.5px;
+}
+@container (max-width: 559px) {
+    .scr__narrow {
+        display: block !important;
+    }
 }
 </style>

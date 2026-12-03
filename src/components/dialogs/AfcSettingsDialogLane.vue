@@ -1,14 +1,14 @@
 <template>
-    <div>
-        <h3 class="text-h5 mb-3 mt-5">{{ title }}</h3>
-
+    <section class="afcs-sec">
+        <h3 class="afcs-title">{{ title }}</h3>
         <settings-row
+            :mobile-second-row="true"
             :title="$t('Panels.AfcPanel.SettingsDialog.DistHub')"
             :sub-title="$t('Panels.AfcPanel.SettingsDialog.DistHubDescription')">
-            <number-input
+            <ss-number-field
                 label="dist_hub"
-                param="LENGTH"
-                :target="currentDistHub"
+                name="LENGTH"
+                :value="currentDistHub"
                 :default-value="settingsDistHub"
                 :output-error-msg="true"
                 :has-spinner="true"
@@ -18,32 +18,38 @@
                 :max="null"
                 :dec="0"
                 unit="mm"
-                class="w-100"
+                class="set-ctl"
                 @submit="setHubDist" />
         </settings-row>
-        <v-divider class="my-3" />
+        <div class="afcs-sep" />
         <settings-row
+            :mobile-second-row="true"
             :title="$t('Panels.AfcPanel.SettingsDialog.SaveHubDist')"
-            :sub-title="$t('Panels.AfcPanel.SettingsDialog.SaveHubDistDescription')">
-            <v-btn :disabled="!enableSaveButton" color="primary" @click="saveHubDist">
+            :sub-title="$t('Panels.AfcPanel.SettingsDialog.SaveHubDistDescription')"
+            :dynamic-slot-width="true">
+            <ss-button variant="primary" :icon="icons.Save" :disabled="!enableSaveButton" @click="saveHubDist">
                 {{ $t('Panels.AfcPanel.SettingsDialog.WriteToFile') }}
-            </v-btn>
+            </ss-button>
         </settings-row>
-    </div>
+    </section>
 </template>
 
 <script lang="ts">
+/** A lane's hub distance (Mainsail AfcSettingsDialogLane): SET_HUB_DIST, written to the config with SAVE_HUB_DIST. */
 import { Component, Mixins, Prop } from 'vue-property-decorator'
+import { Save } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
-import Panel from '@/components/ui/Panel.vue'
 import AfcMixin from '@/components/mixins/afc'
 import { convertName } from '@/plugins/helpers'
+import SettingsRow from '@/components/settings/SettingsRow.vue'
+import SsButton from '@/components/ss/SsButton.vue'
+import SsNumberField from '@/components/ss/SsNumberField.vue'
 
-@Component({
-    components: { Panel },
-})
+@Component({ components: { SettingsRow, SsButton, SsNumberField } })
 export default class AfcSettingsDialogLane extends Mixins(BaseMixin, AfcMixin) {
-    @Prop({ type: String, required: true }) readonly name!: string
+    @Prop({ type: String, required: true }) declare readonly name: string
+
+    icons = { Save }
 
     changedValue = false
 
@@ -92,3 +98,5 @@ export default class AfcSettingsDialogLane extends Mixins(BaseMixin, AfcMixin) {
     }
 }
 </script>
+
+<style scoped src="@/components/dialogs/afcSettings.css"></style>

@@ -1,37 +1,31 @@
 <template>
-    <div class="d-flex flex-column flex-grow-1">
-        <v-row class="mt-0 flex-grow-1">
-            <v-col
-                class="align-content-center text-center text--disabled px-6"
-                :class="{ 'pb-6': !prep, 'pt-3': !prep }">
-                {{ text }}
-            </v-col>
-        </v-row>
-        <v-row v-if="prep" class="mt-0 flex-grow-0">
-            <v-col class="px-6 pb-6">
-                <v-tooltip top>
-                    <template #activator="{ on, attrs }">
-                        <v-btn dense small class="w-100 elevation-0" v-bind="attrs" v-on="on" @click="ejectLane">
-                            <v-icon small>{{ mdiEject }}</v-icon>
-                        </v-btn>
-                    </template>
-                    <span>{{ $t('Panels.AfcPanel.EjectFilament') }}</span>
-                </v-tooltip>
-            </v-col>
-        </v-row>
+    <div class="afc-le">
+        <p class="afc-le__text">{{ text }}</p>
+        <ss-button
+            v-if="prep"
+            size="sm"
+            block
+            :icon="icons.Eject"
+            :label="$t('Panels.AfcPanel.EjectFilament')"
+            icon-only
+            class="afc-le__eject"
+            @click="ejectLane" />
     </div>
 </template>
+
 <script lang="ts">
+/** A lane without filament (Mainsail AfcPanelUnitLaneEmpty): "Empty", or filament at the prep sensor that can be ejected. */
 import { Component, Mixins, Prop } from 'vue-property-decorator'
+import { Eject } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
 import AfcMixin from '@/components/mixins/afc'
-import { mdiEject } from '@mdi/js'
+import SsButton from '@/components/ss/SsButton.vue'
 
-@Component
+@Component({ components: { SsButton } })
 export default class AfcPanelUnitLaneEmpty extends Mixins(BaseMixin, AfcMixin) {
-    mdiEject = mdiEject
+    @Prop({ type: String, required: true }) declare readonly name: string
 
-    @Prop({ type: String, required: true }) readonly name!: string
+    icons = { Eject }
 
     get lane() {
         return this.getAfcLaneObject(this.name)
@@ -55,3 +49,27 @@ export default class AfcPanelUnitLaneEmpty extends Mixins(BaseMixin, AfcMixin) {
     }
 }
 </script>
+
+<style scoped>
+.afc-le {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 8px;
+}
+.afc-le__text {
+    display: grid;
+    flex: 1;
+    place-items: center;
+    min-height: 64px;
+    margin: 0;
+    padding: 0 4px;
+    color: var(--ss-text-faint);
+    font-size: 12px;
+    line-height: 1.4;
+    text-align: center;
+}
+.afc-le .afc-le__eject {
+    width: 100%;
+}
+</style>

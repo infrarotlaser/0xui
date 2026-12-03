@@ -1,68 +1,78 @@
 <template>
-    <v-dialog v-model="showDialog" width="400">
-        <panel
-            :title="$t('Panels.AfcPanel.FilamentForLane', { name })"
-            :icon="afcIconLogo"
-            card-class="afc-unit-lane-filament-dialog"
-            :margin-bottom="false">
-            <template #buttons>
-                <v-btn icon tile @click="closeDialog">
-                    <v-icon>{{ mdiCloseThick }}</v-icon>
-                </v-btn>
-            </template>
-            <v-card-text class="pb-0">
-                <settings-row
-                    :title="$t('Panels.AfcPanel.Material')"
-                    :sub-title="$t('Panels.AfcPanel.MaterialSubtitle')">
-                    <v-text-field v-model="material" placeholder="ABS" dense outlined hide-details />
-                </settings-row>
-                <v-divider class="my-3" />
-                <settings-row :title="$t('Panels.AfcPanel.Weight')" :sub-title="$t('Panels.AfcPanel.WeightSubtitle')">
-                    <v-text-field
-                        v-model="weight"
-                        placeholder="1000"
-                        dense
-                        outlined
-                        type="number"
-                        :min="0"
-                        :step="1"
-                        hide-details />
-                </settings-row>
-                <v-divider class="my-3" />
-                <v-color-picker hide-mode-switch mode="hexa" :value="color" class="mx-auto" @update:color="setColor" />
-            </v-card-text>
-            <v-card-actions>
-                <v-spacer />
-                <v-btn text color="disabled" @click="closeDialog">{{ $t('Buttons.Cancel') }}</v-btn>
-                <v-btn :disabled="disableSetBtn" color="primary" text @click="setSpool">
-                    {{ $t('Panels.AfcPanel.SetSpool') }}
-                </v-btn>
-            </v-card-actions>
-        </panel>
-    </v-dialog>
+    <ss-dialog
+        v-model="showDialog"
+        :title="$t('Panels.AfcPanel.FilamentForLane', { name })"
+        :width="420"
+        card-class="afc-unit-lane-filament-dialog">
+        <settings-row :title="$t('Panels.AfcPanel.Material')" :sub-title="$t('Panels.AfcPanel.MaterialSubtitle')">
+            <ss-text-field v-model="material" placeholder="ABS" class="set-ctl" />
+        </settings-row>
+        <div class="afcf-sep" />
+        <settings-row :title="$t('Panels.AfcPanel.Weight')" :sub-title="$t('Panels.AfcPanel.WeightSubtitle')">
+            <ss-text-field
+                :value="weight"
+                type="number"
+                placeholder="1000"
+                :min="0"
+                :step="1"
+                inputmode="numeric"
+                class="set-ctl"
+                @input="weight = toNumber($event)" />
+        </settings-row>
+        <div class="afcf-sep" />
+        <div class="afcf-color">
+            <ss-color-wheel
+                :value="wheelValue"
+                :size="200"
+                :label="$t('Panels.AfcPanel.Color')"
+                @input="hex = $event.toUpperCase()"
+                @change="setColor" />
+            <div class="afcf-color__row">
+                <span class="afcf-color__chip" :style="{ background: color }" aria-hidden="true" />
+                <ss-text-field
+                    v-model="hex"
+                    mono
+                    :label="$t('Ss.Settings.HexColor')"
+                    :error="hexError"
+                    class="afcf-color__hex"
+                    @enter="submitHex"
+                    @blur="submitHex" />
+            </div>
+        </div>
+        <template #actions>
+            <ss-button variant="ghost" @click="closeDialog">{{ $t('Buttons.Cancel') }}</ss-button>
+            <ss-button variant="primary" :disabled="disableSetBtn" @click="setSpool">
+                {{ $t('Panels.AfcPanel.SetSpool') }}
+            </ss-button>
+        </template>
+    </ss-dialog>
 </template>
 
 <script lang="ts">
+/**
+ * A lane's filament without Spoolman (Mainsail AfcUnitLaneFilamentDialog):
+ * material, weight and color, sent as SET_MATERIAL / SET_WEIGHT / SET_COLOR
+ * for what changed. The color comes from the kit wheel or a hex field (so
+ * dark filament stays possible), as #RRGGBB like Vuetify's picker gave it.
+ */
 import { Component, Mixins, Prop, VModel, Watch } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
-import Panel from '@/components/ui/Panel.vue'
-import { mdiCloseThick } from '@mdi/js'
 import AfcMixin from '@/components/mixins/afc'
-import { afcIconLogo } from '@/plugins/afcIcons'
-import { VColorPickerColor } from '@/types/vuetify'
-import { Debounce } from 'vue-debounce-decorator'
+import SettingsRow from '@/components/settings/SettingsRow.vue'
+import SsButton from '@/components/ss/SsButton.vue'
+import SsColorWheel from '@/components/ss/SsColorWheel.vue'
+import SsDialog from '@/components/ss/SsDialog.vue'
+import SsTextField from '@/components/ss/SsTextField.vue'
 
-@Component({
-    components: { Panel },
-})
+import { filamentChanges, HEX_COLOR as HEX, normalizeHex } from '@/components/panels/Afc/afcHelpers'
+
+@Component({ components: { SettingsRow, SsButton, SsColorWheel, SsDialog, SsTextField } })
 export default class AfcUnitLaneFilamentDialog extends Mixins(BaseMixin, AfcMixin) {
-    afcIconLogo = afcIconLogo
-    mdiCloseThick = mdiCloseThick
-
     @VModel({ type: Boolean }) showDialog!: boolean
-    @Prop({ type: String, required: true }) readonly name!: string
+    @Prop({ type: String, required: true }) declare readonly name: string
 
     color = '#000000'
+    hex = '#000000'
     material = ''
     weight = 0
 
@@ -82,30 +92,40 @@ export default class AfcUnitLaneFilamentDialog extends Mixins(BaseMixin, AfcMixi
         return Math.round(this.lane.weight ?? 0)
     }
 
+    get wheelValue(): string {
+        return HEX.test(this.color) ? normalizeHex(this.color).toLowerCase() : '#ffffff'
+    }
+
+    get hexError(): string {
+        return this.hex && !HEX.test(this.hex.trim()) ? this.$t('Ss.Settings.InvalidHex').toString() : ''
+    }
+
     get disableSetBtn() {
         return !this.material || !this.weight || !this.color
     }
 
-    @Debounce(500)
-    setColor(newColor: VColorPickerColor) {
-        this.color = newColor.hex
+    toNumber(value: string): number {
+        const n = Number(value)
+        return Number.isFinite(n) ? n : 0
+    }
+
+    setColor(newColor: string) {
+        this.color = normalizeHex(newColor)
+        this.hex = this.color
+    }
+
+    submitHex() {
+        if (HEX.test(this.hex.trim())) this.setColor(this.hex)
     }
 
     setSpool() {
-        const gcode = []
+        const gcode = filamentChanges(
+            this.name,
+            { color: this.color, material: this.material, weight: this.weight },
+            { color: this.currentColor, material: this.currentMaterial, weight: this.currentWeight }
+        )
 
-        if (this.color !== this.currentColor) {
-            const cleanedColor = this.color.replace('#', '')
-            gcode.push(`SET_COLOR LANE=${this.name} COLOR=${cleanedColor}`)
-        }
-        if (this.material !== this.currentMaterial) {
-            gcode.push(`SET_MATERIAL LANE=${this.name} MATERIAL=${this.material}`)
-        }
-        if (this.weight !== this.currentWeight) {
-            gcode.push(`SET_WEIGHT LANE=${this.name} WEIGHT=${this.weight}`)
-        }
-
-        this.doSend(gcode.join('\n'))
+        if (gcode.length) this.doSend(gcode.join('\n'))
         this.closeDialog()
     }
 
@@ -123,8 +143,40 @@ export default class AfcUnitLaneFilamentDialog extends Mixins(BaseMixin, AfcMixi
         if (!newValue) return
 
         this.color = this.currentColor
+        this.hex = HEX.test(this.currentColor) ? normalizeHex(this.currentColor) : this.currentColor
         this.material = this.currentMaterial
         this.weight = this.currentWeight
     }
 }
 </script>
+
+<style scoped>
+.afcf-sep {
+    height: 1px;
+    background: var(--ss-line-faint);
+}
+.afcf-color {
+    display: grid;
+    justify-items: center;
+    gap: 14px;
+    padding: 16px 0 4px;
+}
+.afcf-color__row {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    width: 100%;
+    max-width: 260px;
+}
+.afcf-color__chip {
+    flex: none;
+    width: 34px;
+    height: var(--ss-control);
+    border-radius: var(--ss-r-md);
+    box-shadow: inset 0 0 0 1px var(--ss-ink-4);
+}
+.afcf-color__hex {
+    flex: 1;
+    min-width: 0;
+}
+</style>
