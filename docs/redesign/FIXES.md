@@ -171,7 +171,7 @@ Parity checked against the mock: macro button (`G32`), parameters popover (`HEAT
 | Area                       | Mainsail                                                                                               | Stageshow                                                                                                         | Why           |
 | -------------------------- | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- | ------------- |
 | Machine settings fields    | One shared 500 ms debounce, so a quick second edit dropped the first (e.g. velocity then acceleration) | Debounced per field                                                                                               | Bug fix       |
-| Webcam, Spoolman, MMU, AFC | Vuetify panel and header menus                                                                         | Kit panel frame and header menus (same items, conditions and card-class); internals unchanged until a later phase | User decision |
+| Webcam, Spoolman, MMU, AFC | Vuetify panel and header menus                                                                         | Kit panel frame and header menus (same items, conditions and card-class); webcam internals unchanged; AFC, MMU and Spoolman rebuilt later (rows below) | User decision |
 | MMU header menu            | Items kept the menu open and showed a spinner                                                          | The menu closes on choose; the command is the same                                                                | Kit menu      |
 
 Parity checked against the mock: `SET_VELOCITY_LIMIT VELOCITY=305` and `ACCEL=3100` sent within half a second, both arrive.
@@ -333,7 +333,7 @@ Checked against the mock: viewer renders with its controls; the all-printers pag
 | Select printer: optional fields                      | Checkbox with inverted true/false values and cog icons                                                                | "More options" toggle button                                                                               | Clarity     |
 | Fullscreen upload drop zone                          | Hid on every dragleave (also over child elements), so it flickered while dragging                                     | Counts dragenter/dragleave, hides only when the drag leaves the window                                     | Bug fix     |
 | Update log                                           | Vuetify table with a "descending" sort that ran ascending                                                             | Plain log, oldest first, scrolled to the newest line                                                       | Kit         |
-| Old Panel (still used by AFC/MMU/Spoolman internals) | Vuetify toolbar with chevron                                                                                          | SsPanel look: title toggles collapse, buttons right, toolbar colors mapped to tones; same props/slots      | Consistency |
+| Old Panel (no longer rendered; kept for parity) | Vuetify toolbar with chevron                                                                                          | SsPanel look: title toggles collapse, buttons right, toolbar colors mapped to tones; same props/slots      | Consistency |
 
 Checked against the mock: editor opens a config file; manual probe Accept sends `ACCEPT`.
 
