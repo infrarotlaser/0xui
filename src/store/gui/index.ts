@@ -37,6 +37,12 @@ export const getDefaultState = (): GuiState => {
             calcEtaTime: ['file', 'filament', 'slicer'],
             welcomeSeen: null,
         },
+        glance: {
+            dimNight: true,
+            dimFrom: 22,
+            dimTo: 7,
+            dimIdleMinutes: 10,
+        },
         control: {
             style: 'bars',
             actionButton: null,

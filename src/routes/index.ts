@@ -128,6 +128,15 @@ const routes: AppRoute[] = [
         position: 90,
     },
     {
+        // full-screen view for a tablet next to the printer; it covers the shell itself
+        name: 'glance',
+        title: 'Glance',
+        path: '/glance',
+        component: () => import('../pages/Glance.vue'),
+        alwaysShow: true,
+        showInNavi: false,
+    },
+    {
         title: null,
         component: null,
         alwaysShow: false,

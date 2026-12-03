@@ -65,8 +65,9 @@ export default class TheWelcomeDialog extends Mixins(BaseMixin) {
         return this.$store.state.gui.general.welcomeSeen ?? null
     }
 
+    /** Not over glance mode: a tablet showing only that may have nobody there to dismiss it. */
     get open(): boolean {
-        return !this.dismissed && this.seen !== WELCOME_VERSION
+        return !this.dismissed && this.seen !== WELCOME_VERSION && this.$route.name !== 'glance'
     }
 
     set open(value: boolean) {

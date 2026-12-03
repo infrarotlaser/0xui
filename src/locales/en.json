@@ -1630,6 +1630,50 @@
             "Selected": "{count} selected",
             "Upload": "Upload"
         },
+        "Glance": {
+            "DimAtNight": "Dim at night",
+            "DimFrom": "From",
+            "DimIdle": "Dim when idle after",
+            "DimNote": "A tap or a paused, finished or failed print brightens the screen. 0 minutes turns idle dimming off.",
+            "DimTo": "Until",
+            "DismissHint": "Dismiss",
+            "Eta": "Done at",
+            "KlipperNotReady": "Klipper is not ready",
+            "LastPrint": "Last print {status} · {duration} · {when}",
+            "LastStatus": {
+                "cancelled": "cancelled",
+                "completed": "completed",
+                "error": "failed",
+                "klippy_disconnect": "interrupted",
+                "klippy_shutdown": "interrupted",
+                "other": "ended",
+                "server_exit": "interrupted"
+            },
+            "Layer": "Layer",
+            "Leave": "Leave glance mode",
+            "Open": "Glance mode",
+            "Preparing": "Preparing",
+            "PreparingGeneric": "Heating and homing",
+            "PrintTime": "Print time",
+            "ScreenTimeoutHint": "Set this device's screen timeout to never, so the screen stays on.",
+            "Settings": "Dimming",
+            "State": {
+                "cancelled": "Cancelled",
+                "complete": "Complete",
+                "error": "Error",
+                "paused": "Paused",
+                "printing": "Printing",
+                "standby": "Ready"
+            },
+            "Temp": {
+                "bed": "Bed",
+                "chamber": "Chamber",
+                "extruder": "Extruder"
+            },
+            "TimeLeft": "Time left",
+            "Today": "today {time}",
+            "Yesterday": "yesterday {time}"
+        },
         "Heightmap": {
             "FlatReference": "Flat reference",
             "Load": "Load",

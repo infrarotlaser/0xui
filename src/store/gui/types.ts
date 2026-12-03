@@ -19,6 +19,12 @@ export interface GuiState {
         /** The welcome dialog version this printer has seen (TheWelcomeDialog). */
         welcomeSeen?: string | null
     }
+    glance?: {
+        dimNight: boolean
+        dimFrom: number // hour, 0-23
+        dimTo: number // hour, 0-23
+        dimIdleMinutes: number // 0 = off
+    }
     console?: GuiConsoleState
     control: {
         style: 'bars' | 'circle' | 'cross'
