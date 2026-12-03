@@ -139,6 +139,12 @@ Same Moonraker API, same database, same features. Bugs found along the way are f
 </tr>
 </table>
 
+### Next to Mainsail
+
+The same printer, the same print, the same moment: Mainsail 2.19 and 0xUI.
+
+![Mainsail and 0xUI showing the same print, with a slider wiping from one to the other](docs/img/compare.gif)
+
 ## Install
 
 0xUI takes Mainsail's place: nginx keeps serving `~/mainsail`, which then holds 0xUI. Keep your Mainsail folder and
