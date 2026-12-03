@@ -35,6 +35,7 @@ export const getDefaultState = (): GuiState => {
             calcPrintProgress: 'file-relative',
             calcEstimateTime: ['file', 'filament'],
             calcEtaTime: ['file', 'filament', 'slicer'],
+            welcomeSeen: null,
         },
         control: {
             style: 'bars',

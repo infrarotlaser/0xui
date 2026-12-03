@@ -1788,6 +1788,21 @@
             "Rendering": "Rendering",
             "ResetCamera": "Reset camera",
             "ToEnd": "Jump to the end"
+        },
+        "Welcome": {
+            "Back": "Mainsail is kept on the printer, so you can switch back any time.",
+            "BackLink": "How to switch back",
+            "ConfigHistoryText": "Every SAVE_CONFIG backup, with what changed, and a restore that can be undone.",
+            "ConfigHistoryTitle": "Config history",
+            "GlanceText": "A full-screen view for a tablet next to the printer, readable from across the room.",
+            "GlanceTitle": "Glance mode",
+            "HeaterHealthText": "0xUI notices when a heater can't hold its temperature and walks you through PID tuning.",
+            "HeaterHealthTitle": "Heater health",
+            "Lead": "A new interface for your printer, built on Mainsail. Everything you set up there came along: dashboard layouts, presets, macros and settings.",
+            "PrintStartText": "The print card shows each step of your start macro, with temperatures and leveling passes as they happen.",
+            "PrintStartTitle": "See what PRINT_START is doing",
+            "Start": "Get started",
+            "Title": "Welcome to 0xUI"
         }
     },
     "Timelapse": {

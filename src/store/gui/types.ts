@@ -16,6 +16,8 @@ export interface GuiState {
         calcPrintProgress: 'file-relative' | 'file-absolute' | 'slicer' | 'filament'
         calcEstimateTime: string[] // file, filament are possible values
         calcEtaTime: string[] // file, filament, slicer are possible values
+        /** The welcome dialog version this printer has seen (TheWelcomeDialog). */
+        welcomeSeen?: string | null
     }
     console?: GuiConsoleState
     control: {
