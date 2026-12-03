@@ -7,6 +7,10 @@
  * trend across the window. It then reports either a sustained oscillation (several cycles around
  * the window mean, each with a peak-to-peak swing above a threshold) or a sustained offset from
  * the target. A heat-up, a cool-down, one disturbance (a fan kick) or a slow drift give no verdict.
+ *
+ * Only big trouble counts: a PID that wobbles a degree or two around its target is normal, so an
+ * oscillation needs a 5 °C swing and an offset 5 °C, the same margin as Klipper's own
+ * verify_heater hysteresis.
  */
 
 /** One history sample; `time` in seconds, oldest first. */
@@ -63,7 +67,7 @@ export interface HeaterHealthOptions {
     minPeakToPeak: number
     /** Largest spread of the cycle lengths (standard deviation / mean) for an oscillation. */
     maxCycleSpread: number
-    /** Largest net trend across the window for an oscillation, °C. */
+    /** Largest net trend across the window for an oscillation, °C (or a quarter of the swing, if more). */
     maxTrendOscillation: number
     /** Mean offset from the target that counts, °C. */
     minOffset: number
@@ -81,10 +85,10 @@ export const HEATER_HEALTH_DEFAULTS: HeaterHealthOptions = {
     arriveBand: 1,
     hysteresis: 0.4,
     minCycles: 3,
-    minPeakToPeak: 1.2,
+    minPeakToPeak: 5,
     maxCycleSpread: 0.5,
     maxTrendOscillation: 1,
-    minOffset: 2,
+    minOffset: 5,
     maxTrendOffset: 0.4,
 }
 
@@ -229,7 +233,8 @@ export function analyzeHeater(samples: HeaterSample[], options: Partial<HeaterHe
         cycles.count >= o.minCycles &&
         cycles.peakToPeak >= o.minPeakToPeak &&
         cycles.spread <= o.maxCycleSpread &&
-        Math.abs(trend) <= o.maxTrendOscillation
+        // a big swing makes the fitted trend noisier, so the allowance grows with it
+        Math.abs(trend) <= Math.max(o.maxTrendOscillation, cycles.peakToPeak * 0.25)
     )
         return result('oscillating', target, stats)
 

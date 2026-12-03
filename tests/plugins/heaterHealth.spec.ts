@@ -46,6 +46,13 @@ function everyPrefix(samples: HeaterSample[], from = 1) {
 
 const firing = (status: string) => status === 'oscillating' || status === 'offset'
 
+/** The fixture with its swing around 150 °C made four times larger (about ±3 °C) once the heater arrives (74 s). */
+function bigSwingSamples(): HeaterSample[] {
+    return fixtureSamples().map((s) =>
+        s.time >= 74 && s.temperature !== null ? { ...s, temperature: 150 + 4 * (s.temperature - 150) } : s
+    )
+}
+
 function fixtureSamples(): HeaterSample[] {
     return fixture.temperatures.map((temperature: number, i: number) => ({
         time: i,
@@ -56,10 +63,10 @@ function fixtureSamples(): HeaterSample[] {
 }
 
 describe('analyzeHeater', () => {
-    it('flags the real M109 S150 hang as an oscillation', () => {
+    it('measures the real ±1 °C swing at 150 °C but calls it normal', () => {
         const health = analyzeHeater(fixtureSamples().slice(-300))
 
-        expect(health.status).toBe('oscillating')
+        expect(health.status).toBe('ok')
         expect(health.target).toBe(150)
         expect(health.amplitude).toBeGreaterThanOrEqual(0.7)
         expect(health.amplitude).toBeLessThanOrEqual(1.1)
@@ -70,14 +77,25 @@ describe('analyzeHeater', () => {
         expect(health.offset).toBeLessThan(1)
     })
 
-    it('stays quiet through the fixture heat-up and first overshoot, then fires', () => {
-        const samples = fixtureSamples()
+    it('never fires anywhere in the real ±1 °C fixture', () => {
+        expect(everyPrefix(fixtureSamples()).some((r) => firing(r.status))).toBe(false)
+    })
+
+    it('flags a ±3 °C swing on the real heater', () => {
+        const health = analyzeHeater(bigSwingSamples().slice(-300))
+
+        expect(health.status).toBe('oscillating')
+        expect(health.peakToPeak).toBeGreaterThanOrEqual(5)
+    })
+
+    it('stays quiet through a big-swing heat-up and first overshoot, then fires', () => {
+        const samples = bigSwingSamples()
         const results = everyPrefix(samples)
         // the target is set at 60 s and first reached at about 74 s
         const firstFire = results.findIndex((r) => firing(r.status)) + 1
 
         expect(firstFire).toBeGreaterThan(74 + 15 + 90 - 1)
-        expect(firstFire).toBeLessThan(200)
+        expect(firstFire).toBeLessThan(240)
         expect(results.slice(firstFire).every((r) => r.status === 'oscillating')).toBe(true)
     })
 
@@ -107,18 +125,29 @@ describe('analyzeHeater', () => {
         expect(everyPrefix(samples).some((r) => firing(r.status))).toBe(false)
     })
 
-    it('flags a slow ±1 °C swing with a 20 s period', () => {
+    it('never fires on an ordinary ±1.5 °C PID swing', () => {
         const random = rng(8)
         const samples = build(
             400,
-            (t) => 150 + Math.sin((2 * Math.PI * t) / 20) + noise(random, 0.1),
+            (t) => 150 + 1.5 * Math.sin((2 * Math.PI * t) / 20) + noise(random, 0.1),
+            () => 150
+        )
+
+        expect(everyPrefix(samples).some((r) => firing(r.status))).toBe(false)
+    })
+
+    it('flags a slow ±3 °C swing with a 20 s period', () => {
+        const random = rng(8)
+        const samples = build(
+            400,
+            (t) => 150 + 3 * Math.sin((2 * Math.PI * t) / 20) + noise(random, 0.1),
             () => 150
         )
         const health = analyzeHeater(samples)
 
         expect(health.status).toBe('oscillating')
-        expect(health.amplitude).toBeGreaterThan(0.8)
-        expect(health.amplitude).toBeLessThan(1.2)
+        expect(health.amplitude).toBeGreaterThan(2.6)
+        expect(health.amplitude).toBeLessThan(3.4)
         expect(health.period).toBeGreaterThan(17)
         expect(health.period).toBeLessThan(23)
     })
@@ -128,7 +157,7 @@ describe('analyzeHeater', () => {
         // swings for 5 minutes, then holds cleanly (as after a calibration and SAVE_CONFIG)
         const samples = build(
             700,
-            (t) => 150 + (t < 300 ? Math.sin((2 * Math.PI * t) / 20) : 0) + noise(random, 0.1),
+            (t) => 150 + (t < 300 ? 3 * Math.sin((2 * Math.PI * t) / 20) : 0) + noise(random, 0.1),
             () => 150
         )
         const results = everyPrefix(samples)
@@ -208,17 +237,28 @@ describe('analyzeHeater', () => {
         expect(everyPrefix(samples).some((r) => firing(r.status))).toBe(false)
     })
 
-    it('calls a drift that stopped 4 °C off target an offset', () => {
+    it('does not count a drift that stopped 4 °C off target', () => {
         const random = rng(13)
         const samples = build(
             600,
             (t) => 60 + Math.min(4, Math.max(0, (t - 120) * 0.012)) + noise(random),
             () => 60
         )
+
+        expect(everyPrefix(samples).some((r) => firing(r.status))).toBe(false)
+    })
+
+    it('calls a drift that stopped 6 °C off target an offset', () => {
+        const random = rng(13)
+        const samples = build(
+            700,
+            (t) => 60 + Math.min(6, Math.max(0, (t - 120) * 0.012)) + noise(random),
+            () => 60
+        )
         const results = everyPrefix(samples)
 
-        // the drift ends at 453 s; the window needs to be flat before it counts
-        expect(results.slice(0, 453).some((r) => firing(r.status))).toBe(false)
+        // the drift ends at 620 s; the window needs to be flat before it counts
+        expect(results.slice(0, 620).some((r) => firing(r.status))).toBe(false)
         expect(results[results.length - 1].status).toBe('offset')
     })
 
@@ -241,13 +281,13 @@ describe('analyzeHeater', () => {
         const random = rng(14)
         const samples = build(
             400,
-            (t) => (t < 60 ? 25 + 1.4 * t : 107 + noise(random)),
+            (t) => (t < 60 ? 25 + 1.3 * t : 104 + noise(random)),
             () => 110
         ).map((s) => ({ ...s, power: 1 }))
         const health = analyzeHeater(samples)
 
         expect(health.status).toBe('offset')
-        expect(health.offset).toBeCloseTo(-3, 0)
+        expect(health.offset).toBeCloseTo(-6, 0)
         expect(health.meanPower).toBe(1)
     })
 
@@ -255,7 +295,7 @@ describe('analyzeHeater', () => {
         const random = rng(15)
         const samples = build(
             400,
-            (t) => (t >= 340 ? 107 : 110) + noise(random),
+            (t) => (t >= 340 ? 104 : 110) + noise(random),
             () => 110
         )
 

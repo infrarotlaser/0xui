@@ -1,8 +1,8 @@
 // A badly tuned hotend and a working PID_CALIBRATE, to develop the heater health warning and the
 // PID calibration dialog against. With the flag on:
 //
-// - once the extruder is at its target it swings about ±1 °C with a 20 s period (the PRINT_START
-//   hang where M109 S150 never returns), until it has been calibrated;
+// - once the extruder is at its target it swings about ±3 °C with a 20 s period (a badly tuned PID
+//   that M109 waits never get past), until it has been calibrated;
 // - PID_CALIBRATE HEATER=extruder|heater_bed TARGET=<t> runs Klipper's relay test: full power up to
 //   the target, off down to target - 5 (Klipper's TUNE_PID_DELTA), 12 switches, about 60-90 s for
 //   the hotend here (minutes on a real printer). It ends with Klipper's result message, turns the
@@ -13,7 +13,7 @@
 //   curl "http://127.0.0.1:7125/mock/scenario?name=oscillating"   # extruder holding 150 °C, untuned
 
 const HEATERS = ['extruder', 'heater_bed']
-const SWING = 1.0 // °C
+const SWING = 3.0 // °C, a clearly bad tune (a ±1 °C wobble counts as normal)
 const SWING_PERIOD = 20 // s
 const TUNE_DELTA = 5 // Klipper's TUNE_PID_DELTA
 const TUNE_SWITCHES = 12 // Klipper ends after 12 peaks
