@@ -816,7 +816,12 @@ function fileOp(action, source, dest) {
     if (action === 'move_file') fs.renameSync(from, to)
     else fs.cpSync(from, to, { recursive: true })
     const item = fileItem(dr, drel)
-    const result = { item, source_item: { root: sr, path: srel }, action }
+    // Moonraker announces a copy as a new file
+    const result = {
+        item,
+        source_item: { root: sr, path: srel },
+        action: action === 'move_file' ? 'move_file' : 'create_file',
+    }
     broadcast('notify_filelist_changed', [result])
     return result
 }
