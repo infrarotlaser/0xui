@@ -59,74 +59,78 @@
 
                 <!-- Printing, paused, error, cancelled -->
                 <template v-if="current_filename && printer_state !== 'complete' && printer_state !== 'standby'">
-                    <div class="st__stats">
-                        <ss-tooltip :text="requestedSpeedText" :disabled="live_velocity === null">
-                            <template #activator="{ on, attrs }">
-                                <div class="st__stat" tabindex="0" v-bind="attrs" v-on="on">
-                                    <span class="st__label">{{ $t('Panels.StatusPanel.Speed') }}</span>
-                                    <span class="st__val"><ss-roll :value="speedText" /></span>
-                                </div>
-                            </template>
-                        </ss-tooltip>
-                        <ss-tooltip :text="`${$t('Panels.StatusPanel.Max')}: ${outputMaxFlow}`">
-                            <template #activator="{ on, attrs }">
-                                <div class="st__stat" tabindex="0" v-bind="attrs" v-on="on">
-                                    <span class="st__label">{{ $t('Panels.StatusPanel.Flow') }}</span>
-                                    <span class="st__val"><ss-roll :value="flowText" /></span>
-                                </div>
-                            </template>
-                        </ss-tooltip>
-                        <ss-tooltip :text="filamentTooltip" :disabled="!filamentTooltip">
-                            <template #activator="{ on, attrs }">
-                                <div class="st__stat" tabindex="0" v-bind="attrs" v-on="on">
-                                    <span class="st__label">{{ outputFilamentTitle }}</span>
-                                    <span class="st__val"><ss-roll :value="outputFilamentUsed" /></span>
-                                </div>
-                            </template>
-                        </ss-tooltip>
-                        <ss-tooltip :text="objectHeightText" :disabled="!objectHeightText">
-                            <template #activator="{ on, attrs }">
-                                <div class="st__stat" tabindex="0" v-bind="attrs" v-on="on">
-                                    <span class="st__label">{{ $t('Panels.StatusPanel.Layer') }}</span>
-                                    <span class="st__val">
-                                        {{ $t('Ss.Status.LayerOf', { current: current_layer, max: max_layers }) }}
-                                    </span>
-                                </div>
-                            </template>
-                        </ss-tooltip>
-                    </div>
-                    <div class="st__stats">
-                        <ss-tooltip :text="estimateTooltip">
-                            <template #activator="{ on, attrs }">
-                                <div class="st__stat" tabindex="0" v-bind="attrs" v-on="on">
-                                    <span class="st__label">{{ $t('Panels.StatusPanel.Estimate') }}</span>
-                                    <span class="st__val">
-                                        <ss-roll :value="formatDurationOrDash(estimated_time_avg)" />
-                                    </span>
-                                </div>
-                            </template>
-                        </ss-tooltip>
-                        <div class="st__stat">
-                            <span class="st__label">{{ $t('Panels.StatusPanel.Slicer') }}</span>
-                            <span class="st__val">
-                                <ss-roll :value="formatDurationOrDash(estimated_time_slicer)" />
-                            </span>
+                    <!-- Before the first extrusion the stats are all zero: show what PRINT_START is doing -->
+                    <status-panel-print-start v-if="preparing" />
+                    <template v-else>
+                        <div class="st__stats">
+                            <ss-tooltip :text="requestedSpeedText" :disabled="live_velocity === null">
+                                <template #activator="{ on, attrs }">
+                                    <div class="st__stat" tabindex="0" v-bind="attrs" v-on="on">
+                                        <span class="st__label">{{ $t('Panels.StatusPanel.Speed') }}</span>
+                                        <span class="st__val"><ss-roll :value="speedText" /></span>
+                                    </div>
+                                </template>
+                            </ss-tooltip>
+                            <ss-tooltip :text="`${$t('Panels.StatusPanel.Max')}: ${outputMaxFlow}`">
+                                <template #activator="{ on, attrs }">
+                                    <div class="st__stat" tabindex="0" v-bind="attrs" v-on="on">
+                                        <span class="st__label">{{ $t('Panels.StatusPanel.Flow') }}</span>
+                                        <span class="st__val"><ss-roll :value="flowText" /></span>
+                                    </div>
+                                </template>
+                            </ss-tooltip>
+                            <ss-tooltip :text="filamentTooltip" :disabled="!filamentTooltip">
+                                <template #activator="{ on, attrs }">
+                                    <div class="st__stat" tabindex="0" v-bind="attrs" v-on="on">
+                                        <span class="st__label">{{ outputFilamentTitle }}</span>
+                                        <span class="st__val"><ss-roll :value="outputFilamentUsed" /></span>
+                                    </div>
+                                </template>
+                            </ss-tooltip>
+                            <ss-tooltip :text="objectHeightText" :disabled="!objectHeightText">
+                                <template #activator="{ on, attrs }">
+                                    <div class="st__stat" tabindex="0" v-bind="attrs" v-on="on">
+                                        <span class="st__label">{{ $t('Panels.StatusPanel.Layer') }}</span>
+                                        <span class="st__val">
+                                            {{ $t('Ss.Status.LayerOf', { current: current_layer, max: max_layers }) }}
+                                        </span>
+                                    </div>
+                                </template>
+                            </ss-tooltip>
                         </div>
-                        <ss-tooltip :text="totalTooltip">
-                            <template #activator="{ on, attrs }">
-                                <div class="st__stat" tabindex="0" v-bind="attrs" v-on="on">
-                                    <span class="st__label">{{ $t('Panels.StatusPanel.Total') }}</span>
-                                    <span class="st__val">
-                                        <ss-roll :value="formatDurationOrDash(print_time_total)" />
-                                    </span>
-                                </div>
-                            </template>
-                        </ss-tooltip>
-                        <div class="st__stat">
-                            <span class="st__label">{{ $t('Panels.StatusPanel.ETA') }}</span>
-                            <span class="st__val">{{ eta }}</span>
+                        <div class="st__stats">
+                            <ss-tooltip :text="estimateTooltip">
+                                <template #activator="{ on, attrs }">
+                                    <div class="st__stat" tabindex="0" v-bind="attrs" v-on="on">
+                                        <span class="st__label">{{ $t('Panels.StatusPanel.Estimate') }}</span>
+                                        <span class="st__val">
+                                            <ss-roll :value="formatDurationOrDash(estimated_time_avg)" />
+                                        </span>
+                                    </div>
+                                </template>
+                            </ss-tooltip>
+                            <div class="st__stat">
+                                <span class="st__label">{{ $t('Panels.StatusPanel.Slicer') }}</span>
+                                <span class="st__val">
+                                    <ss-roll :value="formatDurationOrDash(estimated_time_slicer)" />
+                                </span>
+                            </div>
+                            <ss-tooltip :text="totalTooltip">
+                                <template #activator="{ on, attrs }">
+                                    <div class="st__stat" tabindex="0" v-bind="attrs" v-on="on">
+                                        <span class="st__label">{{ $t('Panels.StatusPanel.Total') }}</span>
+                                        <span class="st__val">
+                                            <ss-roll :value="formatDurationOrDash(print_time_total)" />
+                                        </span>
+                                    </div>
+                                </template>
+                            </ss-tooltip>
+                            <div class="st__stat">
+                                <span class="st__label">{{ $t('Panels.StatusPanel.ETA') }}</span>
+                                <span class="st__val">{{ eta }}</span>
+                            </div>
                         </div>
-                    </div>
+                    </template>
                 </template>
 
                 <!-- Complete -->
@@ -153,7 +157,8 @@
                     <ss-icon :icon="icons.TriangleAlert" :size="16" />
                     <span>{{ print_stats_message }}</span>
                 </div>
-                <div v-if="display_message" class="st__msg">
+                <!-- while preparing, the print-start status shows this message as its current step -->
+                <div v-if="display_message && !preparing" class="st__msg">
                     <ss-icon :icon="icons.MessageSquareText" :size="16" />
                     <span>{{ display_message }}</span>
                     <ss-button
@@ -166,6 +171,7 @@
                 </div>
 
                 <status-panel-exclude-object
+                    v-if="!preparing"
                     :show-dialog.sync="boolShowObjects"
                     @update:showDialog="updateShowDialog" />
 
@@ -241,6 +247,8 @@ import StatusPanelJobqueue from '@/components/panels/Status/Jobqueue.vue'
 import StatusPanelExcludeObject from '@/components/panels/Status/ExcludeObject.vue'
 import StatusPanelPauseAtLayerDialog from '@/components/panels/Status/PauseAtLayerDialog.vue'
 import StatusPanelTune from '@/components/panels/Status/StatusPanelTune.vue'
+import StatusPanelPrintStart from '@/components/panels/Status/StatusPanelPrintStart.vue'
+import { isPreparing } from '@/components/panels/Status/printStart'
 import SsBadge, { SsTone } from '@/components/ss/SsBadge.vue'
 import SsButton, { SsButtonVariant } from '@/components/ss/SsButton.vue'
 import SsConfirmDialog from '@/components/ss/SsConfirmDialog.vue'
@@ -289,6 +297,7 @@ interface StatusAction {
         StatusPanelExcludeObject,
         StatusPanelPauseAtLayerDialog,
         StatusPanelTune,
+        StatusPanelPrintStart,
         SsBadge,
         SsButton,
         SsConfirmDialog,
@@ -323,6 +332,12 @@ export default class StatusPanel extends Mixins(BaseMixin, AfcMixin) {
 
     get isActive(): boolean {
         return ['printing', 'paused'].includes(this.printer_state)
+    }
+
+    /** PRINT_START still running: printing, but nothing extruded yet. */
+    get preparing(): boolean {
+        const ps = this.$store.state.printer.print_stats ?? {}
+        return isPreparing(this.printer_state, ps.print_duration ?? 0, ps.filament_used ?? 0)
     }
 
     get printPercentRaw(): number {

@@ -1684,6 +1684,28 @@
         },
         "Off": "Off",
         "PanelMenu": "{title} options",
+        "PrintStart": {
+            "Bed": "Bed",
+            "Homing": "Homing the axes",
+            "Kinds": {
+                "bed": "Heating the bed",
+                "dwell": "Waiting",
+                "home": "Homing",
+                "hotend": "Heating the nozzle",
+                "level": "Leveling",
+                "mesh": "Bed mesh",
+                "other": "Running the start macro",
+                "sensor": "Waiting for temperature"
+            },
+            "Left": "{left} left",
+            "LevelPass": "Pass {pass} of up to {max} · {range} mm, needs {tolerance} mm",
+            "Nozzle": "Nozzle",
+            "Probing": "Probing",
+            "Skipped": "Skipped: not part of this start",
+            "StepOf": "Step {n} of {total}",
+            "TempOf": "{name} {value} °C of {goal} °C",
+            "Title": "Preparing the print"
+        },
         "Reset": "Reset to default",
         "Settings": {
             "Animations": "Animations",
