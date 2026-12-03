@@ -33,6 +33,54 @@
 <tr>
 <td width="50%" valign="top">
 
+**Know what PRINT_START is doing**<br>
+Between pressing print and the first layer, the print card reads your start macro and shows each step as it
+happens: heating the bed to 98 of 105 °C, leveling pass 2, meshing, purging, with how far along it is.
+
+</td>
+<td width="50%" valign="top">
+
+**Heaters that tell you when they're unsteady**<br>
+A heater that swings around its target gets a badge. One click runs a guided PID calibration at the temperature you
+print at, shows the new values next to the old ones and saves them only when you say so.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+**Config history with undo**<br>
+Every config save keeps the old file. See what changed between any two versions as a diff, and restore one
+(the version you replace is kept too, so a restore can be undone).
+
+</td>
+<td valign="top">
+
+**Glance mode**<br>
+A full-screen view for the tablet next to the printer: progress, temperatures and time left in large type,
+dimmed at night and when idle. Open it from the top bar.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+**AFC, MMU and Spoolman, restyled**<br>
+Box Turtle lanes, Happy Hare gates and the tool-to-gate map, and your active spool, all rebuilt in the same style,
+sending exactly the same commands as before.
+
+</td>
+<td valign="top">
+
+**In your language**<br>
+Everything new is translated into all 21 languages Mainsail ships with, and switching from Mainsail greets you
+with what came along, what is new and how to switch back.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
 **A print card that has it all**<br>
 Progress, times, flow and layers at a glance. While printing, every live adjustment sits right there: speed and
 extrusion factor, Z offset, pressure advance and smooth time.
@@ -41,7 +89,7 @@ extrusion factor, Z offset, pressure advance and smooth time.
 <td width="50%" valign="top">
 
 **Motion that feels right**<br>
-Menus grow out of the button you pressed, panels fold away smoothly, numbers roll, and sliders glide on springs.
+Menus grow out of the button you pressed, panels fold away smoothly, numbers count up and down, and sliders glide on springs.
 Settings > Animations follows your system, or keeps it always on or reduced.
 
 </td>
@@ -159,8 +207,9 @@ Then remove `[update_manager 0xui]`, uncomment `[update_manager mainsail]` and r
 ## Status
 
 0xUI runs every day on a Voron 2.4 (Klipper on a BTT CB1, Cartographer probe), and every page is tested against a
-simulated printer in all print states at phone, tablet and desktop sizes. The AFC, MMU (Happy Hare), Spoolman and
-webcam panels are still mostly Mainsail's inside. If you run those, [reports](https://github.com/infrarotlaser/0xui/issues)
+simulated printer in all print states at phone, tablet and desktop sizes. The AFC (Box Turtle), MMU (Happy Hare) and
+Spoolman panels are tested against an emulation in the simulated printer, not real hardware, and the webcam panels
+are still mostly Mainsail's inside. If you run any of those, [reports](https://github.com/infrarotlaser/0xui/issues)
 are very welcome.
 
 ## Development
@@ -170,6 +219,9 @@ npm ci
 npm run mock      # a simulated Voron 2.4 on 127.0.0.1:7125, see tools/mock-moonraker
 npm run serve     # http://localhost:8080
 ```
+
+The mock can add optional hardware: `npm run mock -- --flags afc,spoolman,mmu` (see
+[the add-ons](tools/mock-moonraker/addons/README.md) for every flag and scenario).
 
 Point the dev server at the mock (or a printer) with an untracked `.env.development.local`:
 

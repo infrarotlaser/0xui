@@ -67,7 +67,8 @@ needs explaining.
 
 See [Development](README.md#development) in the README to run the dev server against the mock printer. Please don't
 develop against a real printer: the mock logs every command the interface sends, so you can check a change sends
-exactly what Mainsail sends.
+exactly what Mainsail sends. Hardware you don't own (AFC, MMU, Spoolman and more) can be switched on in the mock
+with flags; [its add-ons](tools/mock-moonraker/addons/README.md) list them and show how to add one.
 
 - Components are Vue 2.7 class components (`vue-property-decorator`) in TypeScript. [AGENTS.md](AGENTS.md) and
   [agent_docs/](agent_docs/) describe the conventions (written for Mainsail, they still apply).
@@ -77,11 +78,13 @@ exactly what Mainsail sends.
 - Use the motion tokens (`--ss-d-*` / `--ss-e-*`) for anything that moves, and make sure the interface still works
   with Settings > UI-Settings > Animations set to Reduced.
 - Icons come from [Lucide](https://lucide.dev/).
-- Interface text goes through `$t()`. New strings go into `src/locales/en.json` (keys sorted); other languages can
-  follow later.
+- Interface text goes through `$t()`. New strings go into `src/locales/en.json` (keys sorted). Other languages can
+  follow in a later pull request; `npm run i18n:check` shows which are missing.
 
 ## <a name="translations"></a> Translations
 
 Most strings are still Mainsail's and translated by the Mainsail community. Strings added by 0xUI live under the
-`Ss` key in `src/locales/en.json`. To translate them, add the same keys to your language's file and open a pull
-request (a sign-off isn't required for translations).
+`Ss` key in `src/locales/en.json` and are translated into every language Mainsail ships with. Better wording from
+native speakers is very welcome: edit the `Ss` section of your language's file, run `npm run i18n:check` (it checks
+that every string is there with the same placeholders and plural forms) and open a pull request (a sign-off isn't
+required for translations).
