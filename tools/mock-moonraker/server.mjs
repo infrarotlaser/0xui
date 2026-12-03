@@ -422,6 +422,7 @@ const METHODS = {
             job_queue: { load_on_startup: false },
             announcements: { subscriptions: [] },
             update_manager: { refresh_interval: 672, enable_system_updates: true },
+            ...Object.assign({}, ...liveAddons().map((a) => a.config?.() ?? {})),
         },
         orig: {},
         files: [],

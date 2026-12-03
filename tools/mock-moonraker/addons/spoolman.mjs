@@ -165,6 +165,8 @@ function spoolmanRequest(method, path, body) {
 export default {
     flag: 'spoolman',
     components: ['spoolman'],
+    /** Lets the UI show its Open Spool Manager links. */
+    config: () => ({ spoolman: { server: 'http://127.0.0.1:7912', sync_rate: 5 } }),
 
     init(api) {
         state.api = api

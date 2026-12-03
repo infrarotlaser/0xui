@@ -27,6 +27,7 @@ export default {
 
   // Server side (tools/mock-moonraker/server.mjs)
   components: ['spoolman'], // added to server.info components
+  config: () => ({ spoolman: { server: 'http://127.0.0.1:7912' } }), // merged into server.config
   rpc: {
     // JSON-RPC methods, looked up before the built-in ones
     'server.spoolman.get_spool_id': (params, ctx, api) => ({ spool_id: 1 }),
@@ -40,5 +41,17 @@ export default {
 `printer.set(objectName, patch)` changes an object and pushes the change to subscribed clients;
 `printer.respond(line)` writes a console line. `api` holds `printer`, `broadcast`, `respond`, `record`, `db`,
 `saveDb`, `now`, `startPrint` and the data folder `DATA`.
+
+## The add-ons here
+
+| File | Flag | What it adds | Scenarios |
+| --- | --- | --- | --- |
+| `print-start.mjs` | `print_start` (on) | a PRINT_START macro that heats, homes, levels and meshes step by step | `starting` |
+| `heater-faults.mjs` | `heater_faults` | an extruder that oscillates around its target | `oscillating` |
+| `config-history.mjs` | `config_history` (on) | six earlier backups of the config files | |
+| `afc.mjs` | `afc` | a Box Turtle with 4 lanes, hub, buffer and the AFC macros; `/mock/afc/insert` | `afc-error`, `afc-bypass` |
+| `spoolman.mjs` | `spoolman` | 8 spools from 5 vendors; the active spool loses weight while printing | `spoolman-reset`, `spoolman-none` |
+| `spoolman-tools.mjs` | `spoolman_tools` | T0 and T1 macros with a `spool_id` | |
+| `mmu.mjs` | `mmu` | a Happy Hare ERCF with 8 gates, a bypass, TTG remaps and a 4-colour job | `mmu-printing`, `mmu-locked`, `mmu-bypass`, `mmu-disabled`, `mmu-rotary`, `mmu-toolchange` |
 
 Derive object shapes from what the UI actually reads (its mixins, components and store types), not from memory.

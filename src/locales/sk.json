@@ -27,7 +27,6 @@
             }
         }
     },
-    "title": "Slovenský",
     "Ss": {
         "Collapse": "Zbaliť: {title}",
         "ConfigHistory": {
@@ -54,14 +53,14 @@
             "Removed": "odobrané",
             "RestartKlipper": "Reštartovať Klipper",
             "Restore": "Obnoviť",
+            "Restored": "printer.cfg bol obnovený zo súboru {file}. Nahradená verzia je uložená ako {backup}.",
+            "RestoredHint": "Klipper beží s predchádzajúcimi nastaveniami, kým sa nereštartuje.",
+            "RestoredToast": "printer.cfg obnovený zo súboru {file}",
             "RestoreFailed": "printer.cfg sa nepodarilo obnoviť",
             "RestoreText": "printer.cfg bude nahradený verziou z {date} ({file}).\n\nAktuálny printer.cfg sa najprv uloží ako {backup}, takže to môžete v histórii vrátiť späť.\n\nKlipper pobeží s aktuálnymi nastaveniami, kým ho nereštartujete.",
             "RestoreTitle": "Obnoviť túto verziu?",
             "RestoreUnsaved": "Neuložené zmeny printer.cfg v editore sa stratia.",
             "RestoreWhilePrinting": "Obnovenie nie je možné, keď tlač beží alebo je pozastavená.",
-            "Restored": "printer.cfg bol obnovený zo súboru {file}. Nahradená verzia je uložená ako {backup}.",
-            "RestoredHint": "Klipper beží s predchádzajúcimi nastaveniami, kým sa nereštartuje.",
-            "RestoredToast": "printer.cfg obnovený zo súboru {file}",
             "SaveConfigHint": "Zapísané cez SAVE_CONFIG na koniec printer.cfg",
             "Summary": {
                 "Added": "pridané: {name}",
@@ -192,10 +191,10 @@
             "Power": "Výkon",
             "RunningNote": "Klipper nehlási priebeh a skončí sám. Toto okno môžete zavrieť, kalibrácia pobeží ďalej. Predčasne ju ukončí len núdzové zastavenie.",
             "RunningText": "Kalibrácia: {name} pri {target} °C",
+            "SavedText": "Uložené. Klipper používa nové hodnoty.",
             "SaveFailed": "Klipper neuložil: {error}",
             "SaveRestart": "Uložiť a reštartovať",
             "SaveWarning": "Klipper ponechá aktuálne hodnoty, kým ich neuložíte. Uloženie spustí SAVE_CONFIG, ktorý zapíše printer.cfg a reštartuje Klipper.",
-            "SavedText": "Uložené. Klipper používa nové hodnoty.",
             "SavingText": "Ukladá sa. Klipper sa reštartuje…",
             "Start": "Spustiť kalibráciu",
             "Swing": "Kolísanie",
@@ -382,5 +381,6 @@
             "Start": "Začať",
             "Title": "Vitajte v 0xUI"
         }
-    }
+    },
+    "title": "Slovenský"
 }
