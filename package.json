@@ -40,7 +40,8 @@
         "test:ui": "cypress open",
         "test:unit": "vitest run",
         "changelog": "git cliff v0.0.4..$(git describe --tags $(git rev-list --tags --max-count=1)) --output CHANGELOG.md",
-        "icons": "node tools/brand/icons.mjs"
+        "icons": "node tools/brand/icons.mjs",
+        "i18n:check": "node tools/i18n/check-locales.mjs"
     },
     "dependencies": {
         "@codemirror/commands": "^6.0.1",
