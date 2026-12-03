@@ -249,9 +249,18 @@ export default class StatusPanelPrintStart extends Mixins(BaseMixin) {
         if (this.timer) clearInterval(this.timer)
     }
 
+    /** The first step watched here; the ones before it ran before the page opened. */
+    get firstSeen(): number {
+        const seen = Object.keys(this.seen).map(Number)
+        return seen.length ? Math.min(...seen) : -1
+    }
+
     stepState(i: number): 'done' | 'current' | 'skipped' | 'next' {
         if (i === this.current) return 'current'
-        if (this.current >= 0 && i < this.current) return i in this.seen ? 'done' : 'skipped'
+        if (this.current >= 0 && i < this.current) {
+            // only a step passed over while watching is known to be skipped (an if/else branch)
+            return i in this.seen || i < this.firstSeen ? 'done' : 'skipped'
+        }
         return 'next'
     }
 
