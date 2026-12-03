@@ -1,5 +1,10 @@
 <template>
-    <div class="shell-upload" :data-open="upload.status ? '' : null" role="status" aria-live="polite">
+    <div
+        class="shell-upload"
+        :data-open="upload.status ? '' : null"
+        :inert="upload.status ? null : ''"
+        role="status"
+        aria-live="polite">
         <div class="shell-upload__card">
             <div class="shell-upload__row">
                 <ss-icon :icon="icons.Upload" :size="16" />

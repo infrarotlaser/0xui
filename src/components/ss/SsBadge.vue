@@ -54,6 +54,7 @@ export default class SsBadge extends Vue {
 }
 .ss-badge__dot[data-pulse] {
     animation: ss-badge-pulse 1.6s ease-in-out infinite;
+    will-change: opacity;
 }
 @keyframes ss-badge-pulse {
     50% {

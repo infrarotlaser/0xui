@@ -39,6 +39,8 @@
 }
 .frow__icon--spin :deep(.ss-icon) {
     animation: frow-spin var(--spin, 1s) linear infinite;
+    /* its own layer, so the spin runs on the compositor instead of restyling every frame */
+    will-change: transform;
 }
 @keyframes frow-spin {
     to {

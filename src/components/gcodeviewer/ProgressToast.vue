@@ -2,6 +2,7 @@
     <div
         class="ptoast"
         :data-open="open ? '' : null"
+        :inert="open ? null : ''"
         :style="{ '--ptoast-stack': stack }"
         role="status"
         aria-live="polite">
@@ -22,7 +23,9 @@
                     @click="$emit('cancel')" />
             </div>
             <ss-meter v-if="percent !== null && percent !== undefined" :value="percent / 100" :label="title" />
-            <div v-else-if="busy" class="ptoast__indeterminate" role="progressbar" :aria-label="title"><i /></div>
+            <div v-else-if="busy && open" class="ptoast__indeterminate" role="progressbar" :aria-label="title">
+                <i />
+            </div>
             <div v-if="stats" class="ptoast__stats">{{ stats }}</div>
         </div>
     </div>

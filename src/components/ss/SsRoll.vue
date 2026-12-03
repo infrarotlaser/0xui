@@ -15,7 +15,15 @@
  */
 import Vue from 'vue'
 import { Component, Prop, Watch } from 'vue-property-decorator'
-import { COUNT_MS, countable, countParts, countText, easeOutCubic, isClock } from '@/components/ss/utils/count'
+import {
+    COUNT_FRAME_MS,
+    COUNT_MS,
+    countable,
+    countParts,
+    countText,
+    easeOutCubic,
+    isClock,
+} from '@/components/ss/utils/count'
 import { prefersReducedMotion } from '@/plugins/stageshow'
 
 @Component
@@ -49,9 +57,14 @@ export default class SsRoll extends Vue {
     count(from: ReturnType<typeof countParts>, to: ReturnType<typeof countParts>): void {
         this.stop()
         const start = performance.now()
+        let painted = start
         const step = (now: number) => {
             const k = Math.min(1, (now - start) / COUNT_MS)
-            this.shown = k >= 1 ? this.text : countText(from, to, easeOutCubic(k))
+            if (k >= 1) this.shown = this.text
+            else if (now - painted >= COUNT_FRAME_MS) {
+                painted = now
+                this.shown = countText(from, to, easeOutCubic(k))
+            }
             this.frame = k < 1 ? requestAnimationFrame(step) : null
         }
         this.frame = requestAnimationFrame(step)

@@ -9,6 +9,13 @@
 /** How long one count takes. A value that changes again mid-count continues from where it is. */
 export const COUNT_MS = 450
 
+/**
+ * The shortest time between two in-between values. Several numbers count at once (speed, flow,
+ * temperatures), and a new text every frame for each of them keeps slow devices busy; 20 per
+ * second still reads as counting.
+ */
+export const COUNT_FRAME_MS = 50
+
 export interface CountPart {
     /** The literal text, for parts that are not numbers. */
     text: string
