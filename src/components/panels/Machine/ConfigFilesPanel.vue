@@ -125,7 +125,20 @@
                         <td class="cf__icon">
                             <ss-icon :icon="item.isDirectory ? icons.Folder : icons.File" :size="18" />
                         </td>
-                        <td class="cf__name" :title="item.filename">{{ item.filename }}</td>
+                        <td class="cf__name" :title="item.filename">
+                            <span class="cf__name-in">
+                                <span class="cf__name-text">{{ item.filename }}</span>
+                                <button
+                                    v-if="item.filename === 'printer.cfg' && hasHistory(item)"
+                                    type="button"
+                                    class="cf__history"
+                                    :aria-label="$t('Ss.ConfigHistory.Title')"
+                                    :title="$t('Ss.ConfigHistory.Title')"
+                                    @click.stop="openHistory()">
+                                    <ss-icon :icon="icons.History" :size="15" />
+                                </button>
+                            </span>
+                        </td>
                         <td class="cf__num">{{ item.isDirectory ? '--' : formatFilesize(item.size) }}</td>
                         <td class="cf__num">{{ formatDateTime(item.modified) }}</td>
                     </tr>
@@ -190,6 +203,8 @@
             card-class="maschine-configfiles-rename-directory-dialog"
             @submit="renameDirectoryAction" />
 
+        <config-history-dialog v-model="dialogHistory.show" :initial-file="dialogHistory.file" />
+
         <ss-confirm-dialog
             v-model="dialogDeleteDirectory.show"
             :title="$t('Machine.ConfigFilesPanel.DeleteDirectory')"
@@ -228,7 +243,9 @@
  * or hide backup files. Same RPCs, loading keys and view.configfiles
  * settings as upstream. Fixes: uploads go to the selected root (upstream
  * always used config), Enter in the name dialogs checks the name, SVGs are
- * shown as images instead of injected markup.
+ * shown as images instead of injected markup. Added: the config history
+ * (printer.cfg and its SAVE_CONFIG backups) from the menu, the printer.cfg
+ * row and the context menu of printer.cfg and its backups.
  */
 import { Component, Mixins, Ref } from 'vue-property-decorator'
 import axios from 'axios'
@@ -241,6 +258,7 @@ import {
     Folder,
     FolderPlus,
     FolderUp,
+    History,
     Lock,
     PenLine,
     RefreshCw,
@@ -252,6 +270,8 @@ import { escapePath, formatFilesize, generateTimestamp, sortFiles } from '@/plug
 import { FileStateFile, FileStateGcodefile } from '@/store/files/types'
 import { hiddenRootDirectories } from '@/store/variables'
 import type { LongpressEvent } from '@/directives/longpress'
+import { parseBackupName } from '@/plugins/configHistory'
+import ConfigHistoryDialog from '@/components/dialogs/ConfigHistoryDialog.vue'
 import MachineNameDialog from '@/components/panels/Machine/MachineNameDialog.vue'
 import SsButton from '@/components/ss/SsButton.vue'
 import SsCheckbox from '@/components/ss/SsCheckbox.vue'
@@ -280,6 +300,7 @@ interface DialogItemState {
 
 @Component({
     components: {
+        ConfigHistoryDialog,
         MachineNameDialog,
         SsButton,
         SsCheckbox,
@@ -296,7 +317,7 @@ interface DialogItemState {
 export default class ConfigFilesPanel extends Mixins(BaseMixin) {
     @Ref() readonly fileUpload!: HTMLInputElement
 
-    icons = { Download, File, Folder, FolderUp, Lock, Trash2, Upload }
+    icons = { Download, File, Folder, FolderUp, History, Lock, Trash2, Upload }
     sortFiles = sortFiles
     formatFilesize = formatFilesize
 
@@ -308,6 +329,7 @@ export default class ConfigFilesPanel extends Mixins(BaseMixin) {
     dialogDuplicateFile: DialogItemState = { show: false, item: { ...EMPTY_FILE } }
     dialogRenameDirectory: DialogItemState = { show: false, item: { ...EMPTY_FILE } }
     dialogDeleteDirectory: DialogItemState = { show: false, item: { ...EMPTY_FILE } }
+    dialogHistory = { show: false, file: '' }
     draggingFile: { item: FileStateFile } = { item: { ...EMPTY_FILE } }
     dragOverName: string | null = null
     deleteDialog = false
@@ -495,6 +517,8 @@ export default class ConfigFilesPanel extends Mixins(BaseMixin) {
                 { label: t('Machine.ConfigFilesPanel.CreateFile'), icon: FilePlus, action: this.createFile },
                 { label: t('Machine.ConfigFilesPanel.CreateDirectory'), icon: FolderPlus, action: this.createDirectory }
             )
+        if (this.existConfigRoot)
+            items.push({ label: t('Ss.ConfigHistory.Title'), icon: History, action: () => this.openHistory() })
         items.push(
             { label: t('Machine.ConfigFilesPanel.RefreshDirectory'), icon: RefreshCw, action: this.refreshFileList },
             { divider: true },
@@ -541,6 +565,12 @@ export default class ConfigFilesPanel extends Mixins(BaseMixin) {
                 icon: Copy,
                 action: () => this.duplicateFile(item),
             })
+            if (this.hasHistory(item))
+                items.push({
+                    label: t('Ss.ConfigHistory.Title'),
+                    icon: History,
+                    action: () => this.openHistory(item.filename),
+                })
             if (canWrite)
                 items.push(
                     { divider: true },
@@ -569,6 +599,17 @@ export default class ConfigFilesPanel extends Mixins(BaseMixin) {
 
     beforeDestroy(): void {
         this.closeImage()
+    }
+
+    /** printer.cfg and its SAVE_CONFIG backups, in the top level of the config root. */
+    hasHistory(item: FileStateFile): boolean {
+        if (item.isDirectory || this.root !== 'config' || this.currentPath !== '') return false
+        return item.filename === 'printer.cfg' || parseBackupName(item.filename) !== null
+    }
+
+    openHistory(filename = ''): void {
+        this.contextMenu.shown = false
+        this.dialogHistory = { show: true, file: filename === 'printer.cfg' ? '' : filename }
     }
 
     refreshFileList(): void {
@@ -951,6 +992,41 @@ export default class ConfigFilesPanel extends Mixins(BaseMixin) {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+.cf__name-in {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+.cf__name-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.cf__history {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    margin: -4px 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--ss-r-sm);
+    background: none;
+    color: var(--ss-icon);
+    cursor: pointer;
+}
+@media (hover: hover) {
+    .cf__history:hover {
+        background: var(--ss-ink-2);
+        color: var(--ss-text-strong);
+    }
+}
+.cf__history:focus-visible {
+    outline: 2px solid var(--ss-accent);
+    outline-offset: -2px;
 }
 .cf__num {
     color: var(--ss-text);

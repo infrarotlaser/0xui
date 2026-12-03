@@ -48,6 +48,24 @@
                     class="ted__md-up">
                     {{ $t('Editor.ConfigReference') }}
                 </ss-button>
+                <template v-if="isPrinterCfg">
+                    <ss-button
+                        variant="ghost"
+                        size="sm"
+                        :icon="icons.History"
+                        class="ted__md-up"
+                        @click="dialogHistory = true">
+                        {{ $t('Ss.ConfigHistory.Title') }}
+                    </ss-button>
+                    <ss-button
+                        variant="ghost"
+                        size="sm"
+                        icon-only
+                        :icon="icons.History"
+                        :label="$t('Ss.ConfigHistory.Title')"
+                        class="ted__md-down"
+                        @click="dialogHistory = true" />
+                </template>
                 <ss-button
                     v-if="existsFileStructure"
                     variant="ghost"
@@ -196,6 +214,11 @@
             </template>
         </ss-dialog>
         <devices-dialog v-model="dialogDevices" />
+        <config-history-dialog
+            v-if="isPrinterCfg"
+            v-model="dialogHistory"
+            :unsaved-changes="changed"
+            @restored="reloadFile" />
     </div>
 </template>
 
@@ -206,15 +229,29 @@
  * dialog, config reference, save (Ctrl/⌘+S), save & restart the matching
  * service (Ctrl/⌘+Shift+S), close with the unsaved changes prompt, Escape to
  * close when enabled, download/upload progress with cancel, and the
- * remembered cursor position for config files.
+ * remembered cursor position for config files. For printer.cfg it also
+ * opens the config history; a restore from there reloads the file.
  */
 import { Component, Mixins, Ref, Watch } from 'vue-property-decorator'
-import { BookOpen, ChevronRight, CircleHelp, FilePen, FileText, ListTree, RotateCw, Save, Usb, X } from 'lucide'
+import {
+    BookOpen,
+    ChevronRight,
+    CircleHelp,
+    FilePen,
+    FileText,
+    History,
+    ListTree,
+    RotateCw,
+    Save,
+    Usb,
+    X,
+} from 'lucide'
 import type { EditorView } from '@codemirror/view'
 import BaseMixin from '@/components/mixins/base'
 import { capitalize, escapePath, formatFilesize, windowBeforeUnloadFunction } from '@/plugins/helpers'
 import CodemirrorAsync from '@/components/inputs/CodemirrorAsync'
 import type Codemirror from '@/components/inputs/Codemirror.vue'
+import ConfigHistoryDialog from '@/components/dialogs/ConfigHistoryDialog.vue'
 import DevicesDialog from '@/components/dialogs/DevicesDialog.vue'
 import { ConfigFileSection } from '@/store/files/types'
 import { EditorPositionMemory } from '@/plugins/codemirror/EditorPositionMemory'
@@ -228,6 +265,7 @@ const editorPositions = new EditorPositionMemory()
 @Component({
     components: {
         CodemirrorAsync,
+        ConfigHistoryDialog,
         DevicesDialog,
         MarkdownPreviewAsync: () => import('@/components/inputs/MarkdownPreview.vue'),
         SsButton,
@@ -239,10 +277,11 @@ const editorPositions = new EditorPositionMemory()
 export default class TheEditor extends Mixins(BaseMixin) {
     @Ref() readonly editor!: typeof Codemirror
 
-    icons = { BookOpen, ChevronRight, CircleHelp, ListTree, RotateCw, Save, Usb, X }
+    icons = { BookOpen, ChevronRight, CircleHelp, History, ListTree, RotateCw, Save, Usb, X }
 
     dialogConfirmChange = false
     dialogDevices = false
+    dialogHistory = false
     markdownEditing = false
     structureActive: number[] = []
     structureOpen: number[] = []
@@ -276,6 +315,11 @@ export default class TheEditor extends Mixins(BaseMixin) {
 
     get fileroot(): string {
         return this.$store.state.editor.fileroot ?? 'gcodes'
+    }
+
+    /** Klipper's main config, whose SAVE_CONFIG backups the config history shows. */
+    get isPrinterCfg(): boolean {
+        return this.fileroot === 'config' && this.filepath === '' && this.filename === 'printer.cfg'
     }
 
     get isMarkdown(): boolean {
@@ -457,7 +501,7 @@ export default class TheEditor extends Mixins(BaseMixin) {
 
     escClose(): void {
         // an open dialog above the editor handles Escape itself
-        if (this.dialogConfirmChange || this.dialogDevices) return
+        if (this.dialogConfirmChange || this.dialogDevices || this.dialogHistory) return
         if (this.escToClose) this.close()
     }
 
@@ -483,6 +527,17 @@ export default class TheEditor extends Mixins(BaseMixin) {
         this.$store.dispatch('editor/saveFile', {
             content: this.sourcecode,
             restartServiceName: restartServiceName,
+        })
+    }
+
+    /** printer.cfg was restored from a backup: show what is on disk now, so a save can't undo it. */
+    reloadFile(): void {
+        this.$store.dispatch('editor/openFile', {
+            root: this.fileroot,
+            path: this.filepath,
+            filename: this.filename,
+            size: null,
+            permissions: this.permissions,
         })
     }
 
@@ -521,6 +576,8 @@ export default class TheEditor extends Mixins(BaseMixin) {
     inset: 0;
     z-index: 199;
     display: grid;
+    /* the column stays the screen's width, so long lines scroll instead of widening the header */
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
     background: var(--ss-canvas);
     color: var(--ss-text-strong);
@@ -792,10 +849,16 @@ export default class TheEditor extends Mixins(BaseMixin) {
     color: var(--ss-text);
     font-size: 12.5px;
 }
+.ted__md-down {
+    display: none !important;
+}
 @media (max-width: 959px) {
     .ted__md-up,
     .ted__tree {
         display: none !important;
+    }
+    .ted__md-down {
+        display: inline-flex !important;
     }
 }
 @media (max-width: 599px) {
