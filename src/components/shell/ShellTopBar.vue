@@ -60,12 +60,19 @@
             </button>
             <shell-notifications />
             <ss-button
+                v-if="variant !== 'mobile'"
+                icon-only
+                variant="ghost"
+                :icon="icons.Expand"
+                :label="$t('Ss.Glance.Open')"
+                @click="btnOpenGlance" />
+            <ss-button
                 icon-only
                 variant="ghost"
                 :icon="icons.Settings"
                 :label="$t('Settings.InterfaceSettings')"
                 @click="openSettings" />
-            <shell-power-menu />
+            <shell-power-menu :glance-entry="variant === 'mobile'" />
         </div>
 
         <the-settings-menu ref="settings" :show-activator="false" />
@@ -87,12 +94,12 @@
  * The top bar (Mainsail TheTopbar): page title, or the printer name on
  * phones; Save config when a SAVE_CONFIG is pending; Upload & print with a
  * progress card; the emergency stop (asks first when confirmOnEmergencyStop
- * is set); notifications, interface settings and the power menu.
+ * is set); notifications, glance mode, interface settings and the power menu.
  * Commands, loading keys and visibility rules match Mainsail.
  */
 import { resolveLogoColor } from '@/components/ui/zeroxLogo'
 import { Component, Mixins, Prop, Ref } from 'vue-property-decorator'
-import { OctagonX, PanelLeft, Save, Settings, Upload } from 'lucide'
+import { Expand, OctagonX, PanelLeft, Save, Settings, Upload } from 'lucide'
 import axios, { AxiosProgressEvent, CancelTokenSource } from 'axios'
 import BaseMixin from '@/components/mixins/base'
 import routes from '@/routes'
@@ -106,6 +113,7 @@ import ShellNotifications from '@/components/shell/ShellNotifications.vue'
 import ShellPowerMenu from '@/components/shell/ShellPowerMenu.vue'
 import ShellPrinterSelector from '@/components/shell/ShellPrinterSelector.vue'
 import ShellUploadProgress, { UploadState } from '@/components/shell/ShellUploadProgress.vue'
+import { openGlance } from '@/components/glance/glanceEntry'
 
 /** Below Mainsail's `md` breakpoint the text buttons collapse to icons. */
 const WIDE_MIN = 960
@@ -127,7 +135,7 @@ export default class ShellTopBar extends Mixins(BaseMixin) {
     @Prop({ type: String, required: true }) declare readonly variant: 'desktop' | 'tablet' | 'mobile'
     @Ref() readonly fileUploadAndStart!: HTMLInputElement
 
-    icons = { OctagonX, PanelLeft, Save, Settings, Upload }
+    icons = { Expand, OctagonX, PanelLeft, Save, Settings, Upload }
     showEmergencyStopDialog = false
     uploadSnackbar: UploadState = { status: false, filename: '', percent: 0, speed: 0, total: 0 }
     cancelTokenSource: CancelTokenSource | null = null
@@ -183,6 +191,11 @@ export default class ShellTopBar extends Mixins(BaseMixin) {
             ['standby', 'complete', 'cancelled'].includes(this.printer_state) &&
             !(this.$store.state.gui.uiSettings.boolHideUploadAndPrintButton ?? false)
         )
+    }
+
+    /** Fullscreen is requested inside this click: browsers allow it only from a user gesture. */
+    btnOpenGlance(): void {
+        openGlance(this.$router, this.$route.fullPath)
     }
 
     openSettings(): void {

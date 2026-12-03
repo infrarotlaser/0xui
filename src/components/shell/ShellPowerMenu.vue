@@ -12,6 +12,13 @@
                     v-on="on" />
             </template>
             <div class="shell-power__body">
+                <template v-if="glanceEntry">
+                    <button type="button" class="shell-power__item" @click="btnOpenGlance">
+                        <span>{{ $t('Ss.Glance.Open') }}</span>
+                        <ss-icon :icon="icons.Expand" />
+                    </button>
+                    <div class="shell-power__sep" />
+                </template>
                 <template v-if="klipperState !== 'disconnected'">
                     <div class="shell-power__head">{{ $t('App.TopCornerMenu.KlipperControl') }}</div>
                     <button
@@ -113,11 +120,12 @@
 /**
  * The power menu (Mainsail's TheTopCornerMenu): restart Klipper or its
  * firmware, start/restart/stop services, switch power devices, reboot or
- * shut down the host. Actions ask first only while printing; power devices
- * ask when confirmOnPowerDeviceChange is set. Same RPCs and G-code as Mainsail.
+ * shut down the host; on phones it also opens glance mode. Actions ask first
+ * only while printing; power devices ask when confirmOnPowerDeviceChange is
+ * set. Same RPCs and G-code as Mainsail.
  */
-import { Component, Mixins } from 'vue-property-decorator'
-import { Play, Power, RotateCw, Square } from 'lucide'
+import { Component, Mixins, Prop } from 'vue-property-decorator'
+import { Expand, Play, Power, RotateCw, Square } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
 import ServiceMixins from '@/components/mixins/services'
 import { capitalize } from '@/plugins/helpers'
@@ -127,6 +135,7 @@ import SsButton from '@/components/ss/SsButton.vue'
 import SsIcon from '@/components/ss/SsIcon.vue'
 import SsToggle from '@/components/ss/SsToggle.vue'
 import SsConfirmDialog from '@/components/ss/SsConfirmDialog.vue'
+import { openGlance } from '@/components/glance/glanceEntry'
 
 interface PendingConfirm {
     show: boolean
@@ -138,7 +147,10 @@ interface PendingConfirm {
 
 @Component({ components: { SsPopover, SsButton, SsIcon, SsToggle, SsConfirmDialog } })
 export default class ShellPowerMenu extends Mixins(BaseMixin, ServiceMixins) {
-    icons = { Play, Power, RotateCw, Square }
+    /** Lists glance mode first; on phones the top bar has no room for its own button. */
+    @Prop({ type: Boolean, default: false }) declare readonly glanceEntry: boolean
+
+    icons = { Expand, Play, Power, RotateCw, Square }
     open = false
     confirm: PendingConfirm = { show: false, title: '', text: '', actionLabel: '', run: null }
     powerConfirm = { show: false, device: '', value: '' }
@@ -236,6 +248,11 @@ export default class ShellPowerMenu extends Mixins(BaseMixin, ServiceMixins) {
             actionLabel: this.$t(buttonKey) as string,
             run,
         }
+    }
+
+    btnOpenGlance(): void {
+        this.open = false
+        openGlance(this.$router, this.$route.fullPath)
     }
 
     klipperRestart(): void {
