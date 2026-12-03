@@ -1,111 +1,116 @@
 <template>
-    <v-tooltip :disabled="!showDetails" :open-delay="500" top>
-        <template #activator="{ on, attrs }">
-            <svg
-                ref="mmuSpoolSvg"
-                viewBox="0 0 248 500"
-                preserveAspectRatio="xMidYMid meet"
-                :width="spoolWidth"
-                v-bind="attrs"
-                :class="svgClasses"
-                v-on="on">
-                <defs>
-                    <path
-                        id="oval"
-                        d="M 0 -63 C 35 -63 63 -35 63 0 C 63 35 35 63 0 63 C -35 63 -63 35 -63 0 C -63 -35 -35 -63 0 -63 z"
-                        vector-effect="non-scaling-stroke" />
-                    <path
-                        id="center"
-                        d="M 0 -63 C 35 -63 63 -35 63 0 C 63 35 35 63 0 63 L -624 63 L -624 -63 z"
-                        vector-effect="non-scaling-stroke" />
-                    <path
-                        id="espool"
-                        d="M 89.561 35.5 L 60.333 15.734 c -0.308 -0.208 -0.704 -0.229 -1.029 -0.055 c -0.327 0.173 -0.531 0.513 -0.531 0.883 v 7.987 c -12.038 0.262 -26.306 5.201 -37.501 13.023 C 7.554 47.155 0 59.894 0 73.438 c 0 0.471 0.329 0.878 0.79 0.978 C 0.86 74.432 0.931 74.438 1 74.438 c 0.386 0 0.747 -0.225 0.911 -0.588 c 7.823 -17.312 26.952 -26.183 56.861 -26.376 v 8.62 c 0 0.37 0.204 0.71 0.531 0.883 c 0.325 0.173 0.722 0.153 1.029 -0.055 l 29.228 -19.766 C 89.835 36.971 90 36.661 90 36.329 S 89.835 35.686 89.561 35.5 z"
-                        stroke-width="3"
-                        stroke="#CCCCCC"
-                        fill="#808080"
-                        opacity="0.7" />
-                    <radialGradient id="spotlight" cx="50%" cy="70%" r="50%" fx="50%" fy="100%">
-                        <stop offset="0%" style="stop-color: rgba(255, 255, 255, 0.9); stop-opacity: 1" />
-                        <stop offset="100%" style="stop-color: rgba(255, 255, 0, 0); stop-opacity: 0" />
-                    </radialGradient>
-                </defs>
+    <span class="mmu-spool">
+        <ss-tooltip :disabled="!showDetails" :max-width="200">
+            <template #activator="{ on, attrs }">
+                <svg
+                    ref="mmuSpoolSvg"
+                    viewBox="0 0 248 500"
+                    preserveAspectRatio="xMidYMid meet"
+                    :width="spoolWidth"
+                    v-bind="attrs"
+                    :class="svgClasses"
+                    v-on="on">
+                    <defs>
+                        <path
+                            id="oval"
+                            d="M 0 -63 C 35 -63 63 -35 63 0 C 63 35 35 63 0 63 C -35 63 -63 35 -63 0 C -63 -35 -35 -63 0 -63 z"
+                            vector-effect="non-scaling-stroke" />
+                        <path
+                            id="center"
+                            d="M 0 -63 C 35 -63 63 -35 63 0 C 63 35 35 63 0 63 L -624 63 L -624 -63 z"
+                            vector-effect="non-scaling-stroke" />
+                        <path
+                            id="espool"
+                            d="M 89.561 35.5 L 60.333 15.734 c -0.308 -0.208 -0.704 -0.229 -1.029 -0.055 c -0.327 0.173 -0.531 0.513 -0.531 0.883 v 7.987 c -12.038 0.262 -26.306 5.201 -37.501 13.023 C 7.554 47.155 0 59.894 0 73.438 c 0 0.471 0.329 0.878 0.79 0.978 C 0.86 74.432 0.931 74.438 1 74.438 c 0.386 0 0.747 -0.225 0.911 -0.588 c 7.823 -17.312 26.952 -26.183 56.861 -26.376 v 8.62 c 0 0.37 0.204 0.71 0.531 0.883 c 0.325 0.173 0.722 0.153 1.029 -0.055 l 29.228 -19.766 C 89.835 36.971 90 36.661 90 36.329 S 89.835 35.686 89.561 35.5 z"
+                            stroke-width="3"
+                            stroke="#d4d4d8"
+                            fill="#6c6c70"
+                            opacity="0.8" />
+                        <radialGradient id="spotlight" cx="50%" cy="70%" r="50%" fx="50%" fy="100%">
+                            <stop offset="0%" style="stop-color: rgba(255, 255, 255, 0.85); stop-opacity: 1" />
+                            <stop offset="100%" style="stop-color: rgba(255, 255, 255, 0); stop-opacity: 0" />
+                        </radialGradient>
+                    </defs>
 
-                <filter id="blur_wheel2" width="1.3" height="1.16">
-                    <feGaussianBlur in="SourceAlpha" stdDeviation="3" />
-                    <feOffset dx="18" dy="0" result="oBlur" />
-                    <feFlood flood-color="#000" flood-opacity=".67" />
-                    <feComposite in2="oBlur" operator="in" />
-                    <feMerge>
-                        <feMergeNode />
-                        <feMergeNode in="SourceGraphic" />
-                    </feMerge>
-                </filter>
-                <g transform="matrix(0.59,0,0,3.95,197,250)">
-                    <use href="#oval" style="filter: url(#blur_wheel2)" :fill="spoolWheelColor" />
-                    <use
-                        href="#oval"
-                        transform="scale(0.41)"
-                        style="filter: url(#blur_wheel2)"
-                        :fill="spoolWheelColor" />
-                    <use href="#center" transform="scale(0.41)" :fill="spoolWheelColor" />
-                </g>
-                <path
-                    v-if="isNotEmpty"
-                    ref="filament"
-                    d="M 0 -63 C 35 -63 63 -35 63 0 C 63 35 35 63 0 63 L -424 63 L -424 -63 z"
-                    vector-effect="non-scaling-stroke"
-                    :fill="filamentColor"
-                    :transform="filamentTransform" />
-                <g transform="matrix(0.59,0,0,3.95,37,250)">
-                    <use href="#oval" style="filter: url(#blur_wheel2)" :fill="spoolWheelColor" />
-                    <use href="#oval" transform="scale(0.41)" fill="#111111" />
-                </g>
-                <rect v-if="isSelected" x="0" y="260" width="258" height="186" fill="url(#spotlight)" />
+                    <filter id="blur_wheel2" width="1.3" height="1.16">
+                        <feGaussianBlur in="SourceAlpha" stdDeviation="3" />
+                        <feOffset dx="18" dy="0" result="oBlur" />
+                        <feFlood flood-color="#000" flood-opacity=".67" />
+                        <feComposite in2="oBlur" operator="in" />
+                        <feMerge>
+                            <feMergeNode />
+                            <feMergeNode in="SourceGraphic" />
+                        </feMerge>
+                    </filter>
+                    <g transform="matrix(0.59,0,0,3.95,197,250)">
+                        <use href="#oval" style="filter: url(#blur_wheel2)" :fill="spoolWheelColor" />
+                        <use
+                            href="#oval"
+                            transform="scale(0.41)"
+                            style="filter: url(#blur_wheel2)"
+                            :fill="spoolWheelColor" />
+                        <use href="#center" transform="scale(0.41)" :fill="spoolWheelColor" />
+                    </g>
+                    <path
+                        v-if="isNotEmpty"
+                        ref="filament"
+                        d="M 0 -63 C 35 -63 63 -35 63 0 C 63 35 35 63 0 63 L -424 63 L -424 -63 z"
+                        vector-effect="non-scaling-stroke"
+                        :fill="filamentColor"
+                        :transform="filamentTransform" />
+                    <g transform="matrix(0.59,0,0,3.95,37,250)">
+                        <use href="#oval" style="filter: url(#blur_wheel2)" :fill="spoolWheelColor" />
+                        <use href="#oval" transform="scale(0.41)" fill="#0c0c0e" />
+                    </g>
+                    <rect v-if="isSelected" x="0" y="260" width="258" height="186" fill="url(#spotlight)" />
 
-                <g v-if="showDetails">
-                    <text
-                        v-if="filamentAmount > 0"
-                        x="152"
-                        y="270"
-                        text-anchor="middle"
-                        font-weight="bold"
-                        font-size="56px"
-                        :fill="contrastColor">
-                        {{ filamentAmount }}%
-                    </text>
-                    <text
-                        v-else-if="filamentAmount === 0 && status !== GATE_EMPTY"
-                        x="140"
-                        y="310"
-                        text-anchor="middle"
-                        font-weight="bold"
-                        font-size="160px"
-                        style="
-                            fill: red;
-                            stroke: #111111;
-                            stroke-width: 6;
-                            stroke-linecap: round;
-                            stroke-linejoin: round;
-                        ">
-                        !
-                    </text>
-                    <use v-if="isEspoolerRewind" href="#espool" transform="translate(225,0) rotate(90) scale(2,2)" />
-                    <use
-                        v-if="isEspoolerAssist"
-                        href="#espool"
-                        transform="translate(225,480) rotate(270) scale(2,-2)" />
-                </g>
-            </svg>
-        </template>
-        <div class="spool-tooltip">
-            <div v-if="tooltipTitle" class="d-block font-weight-bold">{{ tooltipTitle }}</div>
-            <div>{{ tooltipText }}</div>
-        </div>
-    </v-tooltip>
+                    <g v-if="showDetails">
+                        <text
+                            v-if="filamentAmount > 0"
+                            x="152"
+                            y="270"
+                            text-anchor="middle"
+                            font-weight="bold"
+                            font-size="56px"
+                            :fill="contrastColor">
+                            {{ filamentAmount }}%
+                        </text>
+                        <text
+                            v-else-if="filamentAmount === 0 && status !== GATE_EMPTY"
+                            x="140"
+                            y="310"
+                            text-anchor="middle"
+                            font-weight="bold"
+                            font-size="160px"
+                            class="mmu-spool__alert">
+                            !
+                        </text>
+                        <use
+                            v-if="isEspoolerRewind"
+                            href="#espool"
+                            transform="translate(225,0) rotate(90) scale(2,2)" />
+                        <use
+                            v-if="isEspoolerAssist"
+                            href="#espool"
+                            transform="translate(225,480) rotate(270) scale(2,-2)" />
+                    </g>
+                </svg>
+            </template>
+            <div class="mmu-spool__tip">
+                <strong v-if="tooltipTitle" class="mmu-spool__tip-title">{{ tooltipTitle }}</strong>
+                <span>{{ tooltipText }}</span>
+            </div>
+        </ss-tooltip>
+    </span>
 </template>
 
 <script lang="ts">
+/**
+ * A spool drawing (Mainsail MmuUnitGateSpool): flanges, the filament in the
+ * gate's color (its fill follows Spoolman's remaining weight), the remaining
+ * percent or a "!" for an empty spool still marked present, eSpooler arrows,
+ * a spotlight when selected, and a tooltip with name, material, color and spool.
+ */
 import Component from 'vue-class-component'
 import { Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
@@ -118,12 +123,15 @@ import MmuMixin, {
 } from '@/components/mixins/mmu'
 import { filamentTextColor } from '@/plugins/helpers'
 import { ServerSpoolmanStateSpool } from '@/store/server/spoolman/types'
+import SsTooltip from '@/components/ss/SsTooltip.vue'
+import { mmuSpoolPercent } from '@/components/panels/Mmu/mmuHelpers'
 
-@Component
+@Component({ components: { SsTooltip } })
 export default class MmuUnitGateSpool extends Mixins(BaseMixin, MmuMixin) {
     GATE_EMPTY = GATE_EMPTY
 
-    @Prop({ default: '#AD8762' }) readonly spoolWheelColor!: string
+    /** Spool flanges: a neutral graphite, so the filament's color is what stands out. */
+    @Prop({ default: '#55555c' }) readonly spoolWheelColor!: string
     @Prop({ required: true }) readonly gateIndex!: number
     @Prop({ default: false }) readonly showDetails!: boolean
     @Prop({ default: false }) readonly isSelected!: boolean
@@ -155,9 +163,8 @@ export default class MmuUnitGateSpool extends Mixins(BaseMixin, MmuMixin) {
         // Pull live from spoolman and calculate percentage
         const remaining = this.spool.remaining_weight ?? null
         const total = this.spool.initial_weight ?? this.spool.filament?.weight ?? null
-        if (remaining === null || total === null) return -1
 
-        return Math.ceil(Math.max(0, Math.min(100, (remaining / total) * 100)))
+        return mmuSpoolPercent(remaining, total)
     }
 
     get spoolId() {
@@ -227,13 +234,6 @@ export default class MmuUnitGateSpool extends Mixins(BaseMixin, MmuMixin) {
         return this.gateIndex === this.mmu?.gate && this.mmu?.espooler_active === 'assist'
     }
 
-    get spoolWidth() {
-        if (this.mmuNumGates <= 8) return 56
-        if (this.mmuNumGates <= 16) return 48
-
-        return 40
-    }
-
     get tooltipTitle() {
         if (this.status === GATE_EMPTY) return null
 
@@ -269,9 +269,9 @@ export default class MmuUnitGateSpool extends Mixins(BaseMixin, MmuMixin) {
     }
 
     get svgClasses() {
-        const classes = [this.svgClass]
-        if (this.isSelected) classes.push('isSelected')
-        if (!this.isSelected && this.unhighlightSpools) classes.push('unhighlighted')
+        const classes = ['mmu-spool__svg', this.svgClass]
+        if (this.isSelected) classes.push('is-selected')
+        if (!this.isSelected && this.unhighlightSpools) classes.push('is-unhighlighted')
 
         return classes
     }
@@ -279,30 +279,45 @@ export default class MmuUnitGateSpool extends Mixins(BaseMixin, MmuMixin) {
 </script>
 
 <style scoped>
-svg {
+.mmu-spool {
+    display: flex;
+    justify-content: center;
+    min-width: 0;
+}
+.mmu-spool__svg {
+    display: block;
+    max-width: 100%;
+    height: auto;
     outline: none;
     transition:
-        transform 0.2s,
-        opacity 0.2s;
+        transform var(--ss-d-snappy) var(--ss-e-snappy),
+        opacity 0.2s ease;
 }
-
-svg.unhighlighted {
+.mmu-spool__svg.is-unhighlighted {
     opacity: 0.4;
 }
-
-svg.isSelected {
-    transform: translateY(-8px) !important;
-    opacity: 1 !important;
+.mmu-spool__svg.is-selected {
+    transform: translateY(-8px);
+    opacity: 1;
 }
-
-svg:hover {
-    transform: translateY(-4px);
+@media (hover: hover) {
+    .mmu-spool__svg:not(.is-selected):hover {
+        transform: translateY(-4px);
+    }
 }
-
-.spool-tooltip {
-    white-space: pre;
-    max-width: 180px;
-    overflow: hidden;
-    text-overflow: ellipsis;
+.mmu-spool__alert {
+    fill: var(--ss-danger);
+    stroke: var(--ss-well);
+    stroke-width: 6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.mmu-spool__tip {
+    display: grid;
+    gap: 2px;
+    white-space: pre-line;
+}
+.mmu-spool__tip-title {
+    font-weight: 600;
 }
 </style>

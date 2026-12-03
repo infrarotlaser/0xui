@@ -3,8 +3,12 @@
         ref="ttgMap"
         :viewBox="viewbox"
         preserveAspectRatio="xMidYMid meet"
-        class="cursor-pointer"
-        @click="$emit('click')">
+        class="mmu-ttg"
+        role="button"
+        tabindex="0"
+        :aria-label="$t('Panels.MmuPanel.EditTtgMap')"
+        @click="$emit('click')"
+        @keydown.enter.prevent="$emit('click')">
         <defs>
             <marker
                 id="squareStart"
@@ -49,6 +53,7 @@
 </template>
 
 <script lang="ts">
+/** The tool-to-gate map (Mainsail MmuTtgMap): a line from each tool to its gate, endless spool groups on the right. */
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import MmuMixin, {
@@ -63,9 +68,11 @@ import MmuMixin, {
 } from '@/components/mixins/mmu'
 import MmuTtgMapGate from '@/components/panels/Mmu/MmuTtgMapGate.vue'
 import MmuTtgMapGroup from '@/components/panels/Mmu/MmuTtgMapGroup.vue'
+import MmuTtgMapLine from '@/components/panels/Mmu/MmuTtgMapLine.vue'
+import MmuTtgMapTool from '@/components/panels/Mmu/MmuTtgMapTool.vue'
 
 @Component({
-    components: { MmuTtgMapGroup, MmuTtgMapGate },
+    components: { MmuTtgMapGroup, MmuTtgMapGate, MmuTtgMapLine, MmuTtgMapTool },
 })
 export default class MmuTtgMap extends Mixins(BaseMixin, MmuMixin) {
     @Prop({ default: TOOL_GATE_UNKNOWN }) readonly selectedTool!: number
@@ -152,3 +159,19 @@ export default class MmuTtgMap extends Mixins(BaseMixin, MmuMixin) {
     }
 }
 </script>
+
+<style scoped>
+.mmu-ttg {
+    display: block;
+    height: auto;
+    color: var(--ss-text);
+    font-family: var(--ss-font);
+    cursor: pointer;
+    outline: none;
+    border-radius: var(--ss-r-sm);
+}
+.mmu-ttg:focus-visible {
+    outline: 2px solid var(--ss-accent);
+    outline-offset: 4px;
+}
+</style>

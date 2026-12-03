@@ -1,33 +1,37 @@
 <template>
-    <v-tooltip :disabled="!showPerGateReport" top open-delay="500">
+    <ss-tooltip :disabled="!showPerGateReport" :max-width="260">
         <template #activator="{ on, attrs }">
-            <div class="d-flex" v-bind="attrs" v-on="on">
-                <span v-if="unitClimateHumidity" class="d-inline-flex align-center mr-1">
-                    <v-icon v-if="showClimateIcons" size="18" class="blue--text ml-n1">{{ mdiWater }}</v-icon>
+            <div class="mmu-climate" v-bind="attrs" :tabindex="showPerGateReport ? 0 : null" v-on="on">
+                <span v-if="unitClimateHumidity" class="mmu-climate__item">
+                    <ss-icon v-if="showClimateIcons" :icon="icons.Droplet" :size="13" class="mmu-climate__humidity" />
                     {{ unitClimateHumidity }}
                 </span>
-                <span v-if="unitClimateTemp" class="d-inline-flex align-center mr-2">
-                    <v-icon v-if="showClimateIcons" size="18" class="deep-orange--text">{{ mdiThermometer }}</v-icon>
+                <span v-if="unitClimateTemp" class="mmu-climate__item">
+                    <ss-icon v-if="showClimateIcons" :icon="icons.Thermometer" :size="13" class="mmu-climate__temp" />
                     {{ unitClimateTemp }}
                 </span>
-                <span v-if="unitHeaterIcon" class="d-inline-flex align-center ml-auto">
-                    <v-icon size="22" class="red--text">{{ unitHeaterIcon }}</v-icon>
+                <span v-if="unitHeaterIcon" class="mmu-climate__item mmu-climate__item--end">
+                    <ss-icon :icon="unitHeaterIcon" :size="15" class="mmu-climate__heater" />
                     {{ unitHeaterTemp }}
                 </span>
             </div>
         </template>
-        <div>
+        <div class="mmu-climate__report">
             <div v-for="row in perGateReport" :key="row.gate">
                 {{ $t('Panels.MmuPanel.Gate') }} {{ row.gate }}: {{ row.parts.join(', ') }}
             </div>
         </div>
-    </v-tooltip>
+    </ss-tooltip>
 </template>
+
 <script lang="ts">
+/** A unit's climate (Mainsail MmuUnitFooterClimate): humidity, temperature, heater or drying state; per-gate details in the tooltip. */
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import MmuMixin, { MmuEnvironmentSensor, MmuFilamentHeater, MmuMachineUnit } from '@/components/mixins/mmu'
-import { mdiWater, mdiThermometer, mdiHeatingCoil, mdiRotateOrbit } from '@mdi/js'
+import { Droplet, Heater, RotateCw, Thermometer } from 'lucide'
+import SsIcon from '@/components/ss/SsIcon.vue'
+import SsTooltip from '@/components/ss/SsTooltip.vue'
 import { additionalSensors } from '@/store/variables'
 
 // A filament heater and an environment sensor share the same numeric metrics we read for display.
@@ -38,10 +42,9 @@ interface MmuGateReportRow {
     parts: string[]
 }
 
-@Component
+@Component({ components: { SsIcon, SsTooltip } })
 export default class MmuUnitFooterClimate extends Mixins(BaseMixin, MmuMixin) {
-    mdiWater = mdiWater
-    mdiThermometer = mdiThermometer
+    icons = { Droplet, Thermometer }
 
     @Prop({ required: true }) readonly mmuMachineUnit!: MmuMachineUnit
 
@@ -128,16 +131,16 @@ export default class MmuUnitFooterClimate extends Mixins(BaseMixin, MmuMixin) {
     }
 
     get unitHeaterIcon() {
-        if (this.unitDryingCycle) return mdiRotateOrbit
+        if (this.unitDryingCycle) return RotateCw
 
         if (this.hasPerGateHeaters) {
             // Check all heaters on unit
             const heaters = this.mmuMachineUnit?.filament_heaters
             for (let i = 0; i < this.numGates; i++) {
                 const target = this.heaterObj(this.stripQuotes(heaters?.[i]))?.target
-                if (typeof target === 'number' && target > 0) return mdiHeatingCoil
+                if (typeof target === 'number' && target > 0) return Heater
             }
-        } else if (this.unitHeaterTemp) return mdiHeatingCoil
+        } else if (this.unitHeaterTemp) return Heater
 
         return undefined
     }
@@ -236,3 +239,37 @@ export default class MmuUnitFooterClimate extends Mixins(BaseMixin, MmuMixin) {
     }
 }
 </script>
+
+<style scoped>
+.mmu-climate {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    color: var(--ss-text);
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+    outline: none;
+}
+.mmu-climate__item {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    white-space: nowrap;
+}
+.mmu-climate__item--end {
+    margin-left: auto;
+}
+.mmu-climate__humidity {
+    color: var(--ss-heat-bed);
+}
+.mmu-climate__temp,
+.mmu-climate__heater {
+    color: var(--ss-heat-hotend);
+}
+.mmu-climate__report {
+    display: grid;
+    gap: 2px;
+    font-variant-numeric: tabular-nums;
+}
+</style>

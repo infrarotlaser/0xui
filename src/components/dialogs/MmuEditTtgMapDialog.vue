@@ -1,100 +1,107 @@
 <template>
-    <v-dialog v-model="showDialog" width="800" persistent :fullscreen="isMobile">
-        <panel
-            :title="$t('Panels.MmuPanel.EditTtgMapTitle')"
-            :icon="mdiStateMachine"
-            card-class="mmu-edit-ttg-map-dialog"
-            :margin-bottom="false">
-            <template #buttons>
-                <v-btn text tile @click="showResetDialog = true">
-                    {{ $t('Panels.MmuPanel.TtgMapDialog.Reset') }}
-                </v-btn>
-                <v-btn icon tile @click="showDialog = false">
-                    <v-icon>{{ mdiCloseThick }}</v-icon>
-                </v-btn>
-            </template>
+    <ss-dialog
+        v-model="showDialog"
+        :title="$t('Panels.MmuPanel.EditTtgMapTitle')"
+        :width="800"
+        persistent
+        card-class="mmu-edit-ttg-map-dialog">
+        <template #icon><ss-icon :icon="icons.Route" :size="18" class="mmu-dlg__icon" /></template>
+        <template #header-actions>
+            <ss-button variant="ghost" size="sm" @click="showResetDialog = true">
+                {{ $t('Panels.MmuPanel.TtgMapDialog.Reset') }}
+            </ss-button>
+        </template>
 
-            <!-- UPPER SECTION -->
-            <v-card-text>
-                <v-row>
-                    <v-col cols="8">
-                        <v-row>
-                            <v-col class="pb-0">{{ titleHeader }}</v-col>
-                        </v-row>
-                        <v-row>
-                            <v-col class="d-flex flex-wrap gap-6">
-                                <mmu-edit-ttg-map-dialog-tool
-                                    v-for="map in filteredTtgMap"
-                                    :key="map.tool"
-                                    :gate="map.gate"
-                                    :tool="map.tool"
-                                    :is-selected="selectedTool === map.tool"
-                                    :is-disabled="selectedTool > -1 && selectedTool !== map.tool"
-                                    @select-tool="selectTool" />
-                            </v-col>
-                        </v-row>
-                    </v-col>
-                    <v-col cols="4">
-                        <v-row>
-                            <v-col class="">
-                                <div class="d-flex align-center justify-end pr-8">
-                                    <span class="mr-4">{{ $t('Panels.MmuPanel.TtgMapDialog.AllTools') }}</span>
-                                    <v-switch
-                                        v-model="allTools"
-                                        :disabled="allToolsDisabled"
-                                        hide-details
-                                        class="mt-0 pt-0" />
-                                </div>
-                                <div v-if="showSkipAutomap" class="d-flex align-center justify-end pr-8">
-                                    <span class="mr-4">{{ $t('Panels.MmuPanel.TtgMapDialog.SkipAutomap') }}</span>
-                                    <v-switch v-model="skipAutomap" hide-details class="mt-0 pt-0" />
-                                </div>
-                                <mmu-ttg-map :selected-tool="selectedTool" :selected-gate="selectedGate" />
-                            </v-col>
-                        </v-row>
-                    </v-col>
-                </v-row>
-            </v-card-text>
-
-            <v-divider />
-
-            <v-card-text class="min-height-300 position-relative py-3 pr-3">
-                <transition name="fade">
-                    <div v-if="selectedTool === -1" class="overlay-text">
-                        {{ $t('Panels.MmuPanel.TtgMapDialog.SelectTool') }}
+        <div class="ttg">
+            <div class="ttg__top">
+                <div class="ttg__tools-col">
+                    <p class="ttg__title">{{ titleHeader }}</p>
+                    <div class="ttg__tools">
+                        <mmu-edit-ttg-map-dialog-tool
+                            v-for="map in filteredTtgMap"
+                            :key="map.tool"
+                            :gate="map.gate"
+                            :tool="map.tool"
+                            :is-selected="selectedTool === map.tool"
+                            :is-disabled="selectedTool > -1 && selectedTool !== map.tool"
+                            @select-tool="selectTool" />
                     </div>
-                    <mmu-edit-ttg-map-dialog-details v-else :tool="selectedTool" :file="file" />
-                </transition>
-            </v-card-text>
+                </div>
+                <div class="ttg__map-col">
+                    <label class="ttg__switch">
+                        <span>{{ $t('Panels.MmuPanel.TtgMapDialog.AllTools') }}</span>
+                        <ss-toggle
+                            v-model="allTools"
+                            :disabled="allToolsDisabled"
+                            :label="$t('Panels.MmuPanel.TtgMapDialog.AllTools')" />
+                    </label>
+                    <label v-if="showSkipAutomap" class="ttg__switch">
+                        <span>{{ $t('Panels.MmuPanel.TtgMapDialog.SkipAutomap') }}</span>
+                        <ss-toggle
+                            :value="skipAutomap"
+                            :label="$t('Panels.MmuPanel.TtgMapDialog.SkipAutomap')"
+                            @input="skipAutomap = $event" />
+                    </label>
+                    <mmu-ttg-map class="ttg__map" :selected-tool="selectedTool" :selected-gate="selectedGate" />
+                </div>
+            </div>
 
-            <!-- CONFIRMATION FOR RESET ACTION -->
-            <confirmation-dialog
-                v-model="showResetDialog"
-                :title="$t('Panels.MmuPanel.Dialog.AreYouSure')"
-                :text="$t('Panels.MmuPanel.TtgMapDialog.ResetConfirmation')"
-                :action-button-text="$t('Panels.MmuPanel.TtgMapDialog.Reset')"
-                @action="resetTtgMap" />
-        </panel>
-    </v-dialog>
+            <div class="ttg__details">
+                <transition name="mmu-fade" mode="out-in">
+                    <p v-if="selectedTool === -1" key="none" class="ttg__empty">
+                        {{ $t('Panels.MmuPanel.TtgMapDialog.SelectTool') }}
+                    </p>
+                    <mmu-edit-ttg-map-dialog-details v-else key="details" :tool="selectedTool" :file="file" />
+                </transition>
+            </div>
+        </div>
+
+        <ss-confirm-dialog
+            v-model="showResetDialog"
+            :title="$t('Panels.MmuPanel.Dialog.AreYouSure')"
+            :text="$t('Panels.MmuPanel.TtgMapDialog.ResetConfirmation')"
+            :action-label="$t('Panels.MmuPanel.TtgMapDialog.Reset')"
+            danger
+            @action="resetTtgMap" />
+    </ss-dialog>
 </template>
 
 <script lang="ts">
+/**
+ * Map tools to gates (Mainsail MmuEditTtgMapDialog): pick a tool card, then a
+ * gate (and its endless spool group) in the list below. With a print's file
+ * it can show only the slicer's tools and offers Skip Automap. Escape clears
+ * the selection; Reset sends `MMU_TTG_MAP RESET=1` and `MMU_ENDLESS_SPOOL RESET=1`.
+ */
 import Component from 'vue-class-component'
 import { Mixins, Prop, VModel, Watch } from 'vue-property-decorator'
+import { Route } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
 import MmuMixin, { TOOL_GATE_UNKNOWN } from '@/components/mixins/mmu'
-import Panel from '@/components/ui/Panel.vue'
 import type { FileStateGcodefile } from '@/store/files/types'
-import ConfirmationDialog from '@/components/dialogs/ConfirmationDialog.vue'
-import { mdiCloseThick, mdiStateMachine } from '@mdi/js'
+import SsButton from '@/components/ss/SsButton.vue'
+import SsConfirmDialog from '@/components/ss/SsConfirmDialog.vue'
+import SsDialog from '@/components/ss/SsDialog.vue'
+import SsIcon from '@/components/ss/SsIcon.vue'
+import SsToggle from '@/components/ss/SsToggle.vue'
+import MmuTtgMap from '@/components/panels/Mmu/MmuTtgMap.vue'
 import MmuEditTtgMapDialogDetails from '@/components/dialogs/MmuEditTtgMapDialogDetails.vue'
+import MmuEditTtgMapDialogTool from '@/components/dialogs/MmuEditTtgMapDialogTool.vue'
 
 @Component({
-    components: { MmuEditTtgMapDialogDetails, Panel, ConfirmationDialog },
+    components: {
+        SsButton,
+        SsConfirmDialog,
+        SsDialog,
+        SsIcon,
+        SsToggle,
+        MmuTtgMap,
+        MmuEditTtgMapDialogDetails,
+        MmuEditTtgMapDialogTool,
+    },
 })
 export default class MmuEditTtgMapDialog extends Mixins(BaseMixin, MmuMixin) {
-    mdiCloseThick = mdiCloseThick
-    mdiStateMachine = mdiStateMachine
+    icons = { Route }
 
     @VModel({ type: Boolean }) showDialog!: boolean
     @Prop({ default: null }) readonly file!: FileStateGcodefile | null
@@ -122,7 +129,7 @@ export default class MmuEditTtgMapDialog extends Mixins(BaseMixin, MmuMixin) {
     }
 
     get showSkipAutomap() {
-        const automapStrategy = this.mmuSoftwareVars.automap_strategy ?? 'none'
+        const automapStrategy = this.mmuSoftwareVars?.automap_strategy ?? 'none'
 
         return this.file !== null && automapStrategy !== 'none'
     }
@@ -173,18 +180,20 @@ export default class MmuEditTtgMapDialog extends Mixins(BaseMixin, MmuMixin) {
         this.doSend('MMU_TTG_MAP RESET=1\nMMU_ENDLESS_SPOOL RESET=1')
     }
 
+    /** Escape clears the selected tool; a capture listener, since the dialog keeps Escape to itself. */
     handleEscapePress(event: KeyboardEvent) {
+        if (!this.showDialog || this.showResetDialog) return
         if (event.key === 'Escape' || event.code === 'Escape') {
             this.selectedTool = -1
         }
     }
 
     mounted() {
-        document.addEventListener('keydown', this.handleEscapePress)
+        document.addEventListener('keydown', this.handleEscapePress, true)
     }
 
     beforeDestroy() {
-        document.removeEventListener('keydown', this.handleEscapePress)
+        document.removeEventListener('keydown', this.handleEscapePress, true)
     }
 
     @Watch('showDialog')
@@ -197,23 +206,76 @@ export default class MmuEditTtgMapDialog extends Mixins(BaseMixin, MmuMixin) {
 </script>
 
 <style scoped>
-.gap-6 {
+.mmu-dlg__icon {
+    color: var(--ss-icon);
+}
+.ttg {
+    display: grid;
+    gap: 14px;
+    font-family: var(--ss-font);
+}
+.ttg__top {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+}
+.ttg__title {
+    margin: 0 0 10px;
+    color: var(--ss-text);
+    font-size: 12.5px;
+}
+.ttg__tools {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
     gap: 6px;
 }
-
-.min-height-300 {
-    min-height: 300px;
+.ttg__map-col {
+    display: grid;
+    gap: 6px;
+    justify-items: end;
 }
-
-.overlay-text {
-    position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    display: flex;
+.ttg__switch {
+    display: inline-flex;
     align-items: center;
-    justify-content: center;
-    z-index: 100;
+    gap: 10px;
+    color: var(--ss-text-strong);
+    font-size: 13px;
+    cursor: pointer;
+}
+.ttg__map {
+    width: 100%;
+    max-width: 240px;
+    margin-top: 6px;
+}
+.ttg__details {
+    position: relative;
+    display: grid;
+    min-height: 300px;
+    padding-top: 12px;
+    border-top: 1px solid var(--ss-line-faint);
+}
+.ttg__empty {
+    align-self: center;
+    margin: 0;
+    color: var(--ss-text-faint);
+    font-size: 13px;
+    text-align: center;
+}
+.mmu-fade-enter-active,
+.mmu-fade-leave-active {
+    transition: opacity 0.18s ease;
+}
+.mmu-fade-enter,
+.mmu-fade-leave-to {
+    opacity: 0;
+}
+@media (max-width: 767px) {
+    .ttg__top {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .ttg__map-col {
+        justify-items: center;
+    }
 }
 </style>

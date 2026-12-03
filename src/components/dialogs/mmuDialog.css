@@ -1,0 +1,69 @@
+/* Shared by the MMU maintenance and recover dialogs: a setting row (title and hint left, control right) and section titles */
+.mrow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+    align-items: center;
+    gap: 6px 16px;
+    padding: 12px 0;
+    font-family: var(--ss-font);
+}
+.mrow + .mrow {
+    border-top: 1px solid var(--ss-line-faint);
+}
+.mrow__text {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+}
+.mrow__title {
+    color: var(--ss-text-strong);
+    font-size: 13px;
+    font-weight: 500;
+}
+.mrow__sub {
+    color: var(--ss-text-faint);
+    font-size: 12px;
+    line-height: 1.4;
+}
+.mrow__ctl {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+.mrow__ctl--wide {
+    min-width: 200px;
+}
+.mrow__ctl--wide > * {
+    flex: 1;
+}
+.msec {
+    padding-top: 14px;
+    border-top: 1px solid var(--ss-line-faint);
+}
+.msec__title {
+    margin: 0 0 2px;
+    color: var(--ss-text-strong);
+    font: 600 14px var(--ss-font);
+}
+.mswitch {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--ss-text);
+    font: 13px var(--ss-font);
+    cursor: pointer;
+}
+@media (max-width: 599px) {
+    .mrow {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .mrow__ctl {
+        justify-content: flex-start;
+    }
+    .mrow__ctl--wide {
+        min-width: 0;
+    }
+}

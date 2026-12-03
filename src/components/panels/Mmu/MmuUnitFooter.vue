@@ -1,22 +1,24 @@
 <template>
-    <div class="mmu-unit-footer zindex-4 d-flex flex-row align-center px-2 pb-1">
-        <v-icon
+    <div class="mmu-foot" :class="{ 'mmu-foot--empty': !showFooter }">
+        <ss-icon
             v-if="showFooter && showLogos"
-            class="mr-4 flex-grow-0 flex-shrink-0 opacity-70"
-            :class="logoClasses"
-            :size="logoHeight">
-            {{ logo }}
-        </v-icon>
-        <div v-if="showFooter" class="flex-grow-1 flex-shrink-1 min-width-0 text-caption">
-            <div v-if="showName" class="text-truncate">{{ unitDisplayName }}</div>
+            :icon="logo"
+            :size="logoHeight"
+            class="mmu-foot__logo"
+            :class="logoClasses" />
+        <div v-if="showFooter" class="mmu-foot__text">
+            <div v-if="showName" class="mmu-foot__name">{{ unitDisplayName }}</div>
             <mmu-unit-footer-climate v-if="showDetails && showClimate" :mmu-machine-unit="mmuMachineUnit" />
         </div>
     </div>
 </template>
+
 <script lang="ts">
+/** The foot of a unit housing (Mainsail MmuUnitFooter): vendor logo, "#1 name" and the climate line. */
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import MmuMixin, { MmuMachineUnit } from '@/components/mixins/mmu'
+import SsIcon from '@/components/ss/SsIcon.vue'
 import MmuUnitFooterClimate from '@/components/panels/Mmu/MmuUnitFooterClimate.vue'
 import {
     mmuIcon3MS,
@@ -36,9 +38,7 @@ import {
 
 const squareLogoVendors = ['3MS', 'AngryBeaver', 'EMU', 'ERCF', 'KMS']
 
-@Component({
-    components: { MmuUnitFooterClimate },
-})
+@Component({ components: { SsIcon, MmuUnitFooterClimate } })
 export default class MmuUnitFooter extends Mixins(BaseMixin, MmuMixin) {
     @Prop({ required: true }) readonly unitIndex!: number
     @Prop({ required: true }) readonly mmuMachineUnit!: MmuMachineUnit
@@ -74,21 +74,16 @@ export default class MmuUnitFooter extends Mixins(BaseMixin, MmuMixin) {
     }
 
     get logoClasses() {
-        if (squareLogoVendors.includes(this.mmuVendor)) return ['my-1']
+        if (squareLogoVendors.includes(this.mmuVendor)) return ['mmu-foot__logo--square']
 
         return []
     }
 
+    /** 0xUI is dark only, so a vendor's dark variant wins. */
     get logo() {
         const baseIcon = this.getBaseIcon(this.mmuVendor)
-        const themeVariants = mmuThemeIcons[this.mmuVendor]
 
-        if (!themeVariants) return baseIcon
-
-        const isDark = this.$vuetify.theme.dark
-        const themeIcon = isDark ? themeVariants.dark : themeVariants.light
-
-        return themeIcon ?? baseIcon
+        return mmuThemeIcons[this.mmuVendor]?.dark ?? baseIcon
     }
 
     private getBaseIcon(vendor: string) {
@@ -134,20 +129,38 @@ export default class MmuUnitFooter extends Mixins(BaseMixin, MmuMixin) {
 </script>
 
 <style scoped>
-.mmu-unit-footer {
-    background: #2c2c2c;
-    border-radius: 0 0 8px 8px;
-}
-
-html.theme--light .mmu-unit-footer {
-    background: #f0f0f0;
-}
-
-.opacity-70 {
-    opacity: 0.7;
-}
-
-.zindex-4 {
+.mmu-foot {
+    position: relative;
     z-index: 4;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 8px;
+    padding: 2px 4px 8px;
+    font-family: var(--ss-font);
+}
+.mmu-foot--empty {
+    padding: 0;
+}
+.mmu-foot__logo {
+    color: var(--ss-text);
+    opacity: 0.75;
+}
+.mmu-foot__logo--square {
+    margin: 4px 0;
+}
+.mmu-foot__text {
+    display: grid;
+    flex: 1;
+    gap: 2px;
+    min-width: 0;
+    font-size: 12px;
+}
+.mmu-foot__name {
+    overflow: hidden;
+    color: var(--ss-text-strong);
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 </style>

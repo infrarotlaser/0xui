@@ -1,54 +1,78 @@
 <template>
-    <div>
-        <h3 class="text-h5 mb-3 mt-5">{{ title }}</h3>
+    <section class="msec">
+        <h3 class="msec__title">{{ title }}</h3>
 
-        <settings-row :title="$t('Panels.MmuPanel.MmuMaintenanceDialog.Enable')" dense>
-            <v-switch v-model="ledsEnable" :label="$t('Panels.MmuPanel.MmuMaintenanceDialog.Enable')" hide-details />
-            <v-switch
-                v-model="ledsAnimation"
-                :label="$t('Panels.MmuPanel.MmuMaintenanceDialog.Animation')"
-                hide-details
-                class="ml-5" />
-        </settings-row>
-        <settings-row
-            v-if="existsEntryLed"
-            :title="$t('Panels.MmuPanel.MmuMaintenanceDialog.EntryLeds')"
-            :sub-title="$t('Panels.MmuPanel.MmuMaintenanceDialog.EntryLedsDescription')"
-            dense>
-            <v-select v-model="entryEffect" :items="options" hide-details outlined dense />
-        </settings-row>
-        <settings-row
-            v-if="existsExitLed"
-            :title="$t('Panels.MmuPanel.MmuMaintenanceDialog.ExitLeds')"
-            :sub-title="$t('Panels.MmuPanel.MmuMaintenanceDialog.ExitLedsDescription')"
-            dense>
-            <v-select v-model="exitEffect" :items="options" hide-details outlined dense />
-        </settings-row>
-        <settings-row
-            v-if="existsStatusLed"
-            :title="$t('Panels.MmuPanel.MmuMaintenanceDialog.StatusLeds')"
-            :sub-title="$t('Panels.MmuPanel.MmuMaintenanceDialog.StatusLedsDescription')"
-            dense>
-            <v-select v-model="statusEffect" :items="statusOptions" hide-details outlined dense />
-        </settings-row>
-
-        <v-divider class="my-6" />
-    </div>
+        <div class="mrow">
+            <div class="mrow__text">
+                <span class="mrow__title">{{ $t('Panels.MmuPanel.MmuMaintenanceDialog.Enable') }}</span>
+            </div>
+            <div class="mrow__ctl">
+                <label class="mswitch">
+                    <ss-toggle
+                        :value="ledsEnable"
+                        :label="$t('Panels.MmuPanel.MmuMaintenanceDialog.Enable')"
+                        @input="ledsEnable = $event" />
+                    {{ $t('Panels.MmuPanel.MmuMaintenanceDialog.Enable') }}
+                </label>
+                <label class="mswitch mswitch--gap">
+                    <ss-toggle
+                        :value="ledsAnimation"
+                        :label="$t('Panels.MmuPanel.MmuMaintenanceDialog.Animation')"
+                        @input="ledsAnimation = $event" />
+                    {{ $t('Panels.MmuPanel.MmuMaintenanceDialog.Animation') }}
+                </label>
+            </div>
+        </div>
+        <div v-if="existsEntryLed" class="mrow">
+            <div class="mrow__text">
+                <span class="mrow__title">{{ $t('Panels.MmuPanel.MmuMaintenanceDialog.EntryLeds') }}</span>
+                <span class="mrow__sub">{{ $t('Panels.MmuPanel.MmuMaintenanceDialog.EntryLedsDescription') }}</span>
+            </div>
+            <div class="mrow__ctl mrow__ctl--wide">
+                <ss-select :value="entryEffect" :items="options" @input="entryEffect = $event" />
+            </div>
+        </div>
+        <div v-if="existsExitLed" class="mrow">
+            <div class="mrow__text">
+                <span class="mrow__title">{{ $t('Panels.MmuPanel.MmuMaintenanceDialog.ExitLeds') }}</span>
+                <span class="mrow__sub">{{ $t('Panels.MmuPanel.MmuMaintenanceDialog.ExitLedsDescription') }}</span>
+            </div>
+            <div class="mrow__ctl mrow__ctl--wide">
+                <ss-select :value="exitEffect" :items="options" @input="exitEffect = $event" />
+            </div>
+        </div>
+        <div v-if="existsStatusLed" class="mrow">
+            <div class="mrow__text">
+                <span class="mrow__title">{{ $t('Panels.MmuPanel.MmuMaintenanceDialog.StatusLeds') }}</span>
+                <span class="mrow__sub">{{ $t('Panels.MmuPanel.MmuMaintenanceDialog.StatusLedsDescription') }}</span>
+            </div>
+            <div class="mrow__ctl mrow__ctl--wide">
+                <ss-select :value="statusEffect" :items="statusOptions" @input="statusEffect = $event" />
+            </div>
+        </div>
+    </section>
 </template>
 
 <script lang="ts">
+/**
+ * One unit's LEDs (Mainsail MmuMaintenanceDialogLeds): enable, animation and
+ * the entry, exit and status effects, each sent as `MMU_LED QUIET=1 <ATTR>=<value>`.
+ * Reads exactly where upstream reads (exit and status effects from the config).
+ */
 import Component from 'vue-class-component'
 import { Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import MmuMixin from '@/components/mixins/mmu'
 import { convertName, toBoolean } from '@/plugins/helpers'
+import SsSelect from '@/components/ss/SsSelect.vue'
+import SsToggle from '@/components/ss/SsToggle.vue'
 
-@Component
+@Component({ components: { SsSelect, SsToggle } })
 export default class MmuMaintenanceStateDialogLeds extends Mixins(BaseMixin, MmuMixin) {
     @Prop({ required: true }) readonly unitName!: string
 
     get title() {
-        return `MMU Leds - ${convertName(this.unitName)}`
+        return this.$t('Ss.Mmu.LedsTitle', { name: convertName(this.unitName) }).toString()
     }
 
     get mmuLeds() {
@@ -142,3 +166,10 @@ export default class MmuMaintenanceStateDialogLeds extends Mixins(BaseMixin, Mmu
     }
 }
 </script>
+
+<style scoped src="@/components/dialogs/mmuDialog.css"></style>
+<style scoped>
+.mswitch--gap {
+    margin-left: 12px;
+}
+</style>

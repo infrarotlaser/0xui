@@ -1,174 +1,204 @@
 <template>
-    <v-container>
-        <v-row>
-            <v-col class="pt-0 text-subtitle-2 text--secondary">
-                {{ spoolmanSupportOutput }}
-            </v-col>
-        </v-row>
+    <div class="gd">
+        <p class="gd__note">{{ spoolmanSupportOutput }}</p>
 
-        <!-- GATE DETAILS-->
-        <v-row>
-            <v-col cols="12" md="6">
-                <v-row>
-                    <v-col v-if="!hideSpoolmanSwitch" cols="6" class="d-flex align-center">
-                        <v-switch
-                            v-model="useSpoolman"
+        <div class="gd__grid">
+            <div class="gd__fields">
+                <div class="gd__row">
+                    <label v-if="!hideSpoolmanSwitch" class="gd__switch">
+                        <ss-toggle
+                            :value="useSpoolman"
                             :label="$t('Panels.MmuPanel.GateMapDialog.Spoolman')"
-                            hide-details
-                            class="pt-0 mt-0"
-                            @change="resetSpoolId" />
-                    </v-col>
-                    <v-col :cols="hideSpoolmanSwitch ? 12 : 6">
-                        <v-text-field
-                            v-model="spoolId"
-                            type="number"
-                            :label="$t('Panels.MmuPanel.GateMapDialog.SpoolmanId')"
-                            :rules="spoolIdRules"
-                            :disabled="disableSpoolId"
-                            hide-spin-buttons
-                            outlined
-                            dense
-                            hide-details />
-                    </v-col>
-                </v-row>
-                <v-row>
-                    <v-col cols="12">
-                        <v-text-field
-                            v-model.trim="filamentName"
-                            :label="$t('Panels.MmuPanel.GateMapDialog.FilamentName')"
-                            :disabled="disableFilamentFields"
-                            outlined
-                            dense
-                            clearable
-                            hide-details />
-                    </v-col>
-                </v-row>
-                <v-row>
-                    <v-col cols="6">
-                        <v-text-field
-                            v-model.trim="filamentMaterial"
-                            :label="$t('Panels.MmuPanel.GateMapDialog.Material')"
-                            :disabled="disableFilamentFields"
-                            outlined
-                            dense
-                            clearable
-                            hide-details />
-                    </v-col>
-                    <v-col cols="4" class="offset-2">
-                        <v-text-field
-                            v-model="filamentTemperature"
-                            type="number"
-                            :label="$t('Panels.MmuPanel.GateMapDialog.Temperature')"
-                            :disabled="disableFilamentFields"
-                            :hide-spin-buttons="disableFilamentFields"
-                            suffix="°C"
-                            :rules="temperatureRules"
-                            outlined
-                            dense
-                            hide-details />
-                    </v-col>
-                </v-row>
-                <v-divider class="my-6" />
-                <v-row>
-                    <v-col>
-                        <v-switch v-model="gateStatusSwitch" :label="gateStatusLabel" hide-details class="pt-0 mt-0" />
-                    </v-col>
-                </v-row>
+                            @input="onUseSpoolman" />
+                        <span>{{ $t('Panels.MmuPanel.GateMapDialog.Spoolman') }}</span>
+                    </label>
+                    <ss-text-field
+                        class="gd__grow"
+                        :value="spoolIdInput !== null ? spoolIdInput : spoolId"
+                        type="number"
+                        inputmode="numeric"
+                        :label="$t('Panels.MmuPanel.GateMapDialog.SpoolmanId')"
+                        :error="spoolIdError"
+                        :disabled="disableSpoolId"
+                        @input="onSpoolIdInput" />
+                </div>
 
-                <v-row>
-                    <v-col>
-                        <v-subheader class="px-0 height-auto">
-                            <v-icon small class="mr-2">{{ mdiSpeedometer }}</v-icon>
-                            <span>{{ $t('Panels.MmuPanel.GateMapDialog.LoadSpeed') }}</span>
-                            <v-spacer />
-                            <v-text-field
-                                v-model="speedOverride"
-                                type="number"
-                                suffix="%"
-                                hide-spin-buttons
-                                hide-details
-                                outlined
-                                dense
-                                readonly
-                                class="_slider-input d-flex align-center pt-1">
-                                <template v-if="speedOverride !== 100" #append>
-                                    <v-icon small @click="resetSpeed">{{ mdiRestart }}</v-icon>
-                                </template>
-                            </v-text-field>
-                        </v-subheader>
+                <ss-text-field
+                    :value="filamentName"
+                    :label="$t('Panels.MmuPanel.GateMapDialog.FilamentName')"
+                    :disabled="disableFilamentFields"
+                    @input="filamentName = $event.trim()">
+                    <template v-if="!disableFilamentFields && filamentName" #append>
+                        <ss-button
+                            variant="ghost"
+                            size="sm"
+                            icon-only
+                            :icon="icons.X"
+                            :label="$t('Ss.Mmu.Clear')"
+                            @click="filamentName = null" />
+                    </template>
+                </ss-text-field>
 
-                        <v-slider
-                            v-model="speedOverride"
-                            class="px-0 pt-2 pb-0"
+                <div class="gd__row">
+                    <ss-text-field
+                        class="gd__grow"
+                        :value="filamentMaterial"
+                        :label="$t('Panels.MmuPanel.GateMapDialog.Material')"
+                        :disabled="disableFilamentFields"
+                        @input="filamentMaterial = $event.trim()">
+                        <template v-if="!disableFilamentFields && filamentMaterial" #append>
+                            <ss-button
+                                variant="ghost"
+                                size="sm"
+                                icon-only
+                                :icon="icons.X"
+                                :label="$t('Ss.Mmu.Clear')"
+                                @click="filamentMaterial = null" />
+                        </template>
+                    </ss-text-field>
+                    <ss-text-field
+                        class="gd__temp"
+                        :value="tempInput !== null ? tempInput : filamentTemperature"
+                        type="number"
+                        inputmode="numeric"
+                        :label="$t('Panels.MmuPanel.GateMapDialog.Temperature')"
+                        :error="temperatureError"
+                        :disabled="disableFilamentFields"
+                        @input="onTemperatureInput">
+                        <template #append><span class="gd__unit">°C</span></template>
+                    </ss-text-field>
+                </div>
+
+                <div class="gd__sep" />
+
+                <label class="gd__switch">
+                    <ss-toggle :value="gateStatusSwitch" :label="gateStatusLabel" @input="gateStatusSwitch = $event" />
+                    <span>{{ gateStatusLabel }}</span>
+                </label>
+
+                <div class="gd__speed">
+                    <div class="gd__speed-head">
+                        <ss-icon :icon="icons.Gauge" :size="15" class="gd__speed-icon" />
+                        <span class="gd__speed-label">{{ $t('Panels.MmuPanel.GateMapDialog.LoadSpeed') }}</span>
+                        <span class="gd__speed-value">{{ speedOverride }} %</span>
+                        <ss-button
+                            v-if="speedOverride !== 100"
+                            variant="ghost"
+                            size="sm"
+                            icon-only
+                            :icon="icons.RotateCcw"
+                            :label="$t('Ss.Reset')"
+                            @click="resetSpeed" />
+                    </div>
+                    <div class="gd__speed-ctl">
+                        <ss-button
+                            variant="ghost"
+                            size="sm"
+                            icon-only
+                            :icon="icons.Minus"
+                            :label="$t('Ss.Decrease', { label: $t('Panels.MmuPanel.GateMapDialog.LoadSpeed') })"
+                            :disabled="speedOverride <= FILAMENT_SPEED_OVERRIDE_MIN"
+                            @click="decrementSpeed" />
+                        <ss-slider
+                            class="gd__slider"
+                            :value="speedOverride"
                             :min="FILAMENT_SPEED_OVERRIDE_MIN"
                             :max="FILAMENT_SPEED_OVERRIDE_MAX"
-                            hide-details>
-                            <template #prepend>
-                                <v-icon
-                                    :disabled="speedOverride <= FILAMENT_SPEED_OVERRIDE_MIN"
-                                    @click="decrementSpeed">
-                                    {{ mdiMinus }}
-                                </v-icon>
-                            </template>
-                            <template #append>
-                                <v-icon
-                                    :disabled="speedOverride >= FILAMENT_SPEED_OVERRIDE_MAX"
-                                    @click="incrementSpeed">
-                                    {{ mdiPlus }}
-                                </v-icon>
-                            </template>
-                        </v-slider>
-                    </v-col>
-                </v-row>
-            </v-col>
+                            :label="$t('Panels.MmuPanel.GateMapDialog.LoadSpeed')"
+                            @input="speedOverride = $event" />
+                        <ss-button
+                            variant="ghost"
+                            size="sm"
+                            icon-only
+                            :icon="icons.Plus"
+                            :label="$t('Ss.Increase', { label: $t('Panels.MmuPanel.GateMapDialog.LoadSpeed') })"
+                            :disabled="speedOverride >= FILAMENT_SPEED_OVERRIDE_MAX"
+                            @click="incrementSpeed" />
+                    </div>
+                </div>
+            </div>
 
-            <v-col cols="12" md="6" class="d-flex justify-center align-center">
-                <v-color-picker
-                    v-if="!useSpoolman"
-                    :value="filamentColor"
-                    hide-inputs
-                    swatches-max-height="120px"
-                    show-swatches
-                    mode="hexa"
-                    show-alpha
-                    hide-opacity="false"
-                    @update:color="selectFilamentColor" />
-                <div v-else>
-                    <div :class="!spoolIdExists ? 'no-spool' : ''">
+            <div class="gd__side">
+                <div v-if="!useSpoolman" class="gd__picker">
+                    <ss-color-wheel
+                        :value="picker.hex"
+                        :size="168"
+                        :label="$t('Ss.CustomColor')"
+                        @input="onPicker({ hex: $event })" />
+                    <label class="gd__slider-row">
+                        <span class="gd__label">{{ $t('Ss.Misc.BrightnessLabel') }}</span>
+                        <ss-slider
+                            :value="Math.round(picker.value * 100)"
+                            :min="0"
+                            :max="100"
+                            :label="$t('Ss.Misc.BrightnessLabel')"
+                            @input="onPicker({ value: $event / 100 })" />
+                    </label>
+                    <label class="gd__slider-row">
+                        <span class="gd__label">{{ $t('Ss.Mmu.Opacity') }}</span>
+                        <ss-slider
+                            :value="Math.round(picker.alpha * 100)"
+                            :min="0"
+                            :max="100"
+                            :label="$t('Ss.Mmu.Opacity')"
+                            @input="onPicker({ alpha: $event / 100 })" />
+                    </label>
+                    <ss-swatches
+                        :colors="swatches"
+                        :value="pickerHexa.slice(0, 7)"
+                        :off-option="false"
+                        :custom-option="false"
+                        :label="$t('Ss.Misc.Presets')"
+                        @input="onSwatch" />
+                    <div class="gd__color">
+                        <span class="gd__chip" :style="{ '--c': pickerHexa }" />
+                        <code class="gd__hexa">{{ pickerHexa }}</code>
+                    </div>
+                </div>
+                <div v-else class="gd__spool">
+                    <div :class="{ 'gd__spool--none': !spoolIdExists }">
                         <spool-icon
-                            class="w-100"
+                            class="gd__spool-icon"
                             height="120"
                             :color="spoolmanColor"
                             :multi-color-hexes="spoolmanSpool?.filament?.multi_color_hexes"
                             :multi-color-direction="spoolmanSpool?.filament?.multi_color_direction"
                             @click-spool="showSpoolmanSpoolChooserDialog = true" />
-                        <div class="pt-4">{{ $t('Panels.SpoolmanPanel.LastUsed') }}: {{ spoolmanLastUsed }}</div>
-                        <div>
+                        <div class="gd__spool-used">
+                            {{ $t('Panels.SpoolmanPanel.LastUsed') }}: {{ spoolmanLastUsed }}
+                        </div>
+                        <div class="gd__spool-weight">
                             <strong>{{ spoolmanRemainingWeight }}</strong>
-                            <small class="ml-1">/ {{ spoolmanTotalWeight }}</small>
+                            <small>/ {{ spoolmanTotalWeight }}</small>
                         </div>
                     </div>
-                    <div class="mt-3">
-                        <v-btn color="secondary" @click="showSpoolmanSpoolChooserDialog = true">
-                            <v-icon left>{{ mdiAdjust }}</v-icon>
-                            {{ $t('Panels.MmuPanel.GateMapDialog.ChooseSpool') }}
-                        </v-btn>
-                    </div>
+                    <ss-button :icon="icons.Disc3" @click="showSpoolmanSpoolChooserDialog = true">
+                        {{ $t('Panels.MmuPanel.GateMapDialog.ChooseSpool') }}
+                    </ss-button>
                 </div>
-            </v-col>
-        </v-row>
+            </div>
+        </div>
 
         <!-- SPOOLMAN (ADAPTED) SPOOL SELECTOR -->
         <spoolman-change-spool-dialog
             v-model="showSpoolmanSpoolChooserDialog"
             :set-active-spool="false"
             @select-spool="selectSpoolmanSpool" />
-    </v-container>
+    </div>
 </template>
 
 <script lang="ts">
+/**
+ * One gate's filament (Mainsail MmuEditGateMapDialogGateDetails): Spoolman
+ * spool id, name, material, temperature, availability, load speed override,
+ * and its color (wheel with brightness and opacity, presets) or the Spoolman
+ * spool. Every change sends `MMU_GATE_MAP GATE=<n> <ATTR>=<value> QUIET=1`,
+ * typing and dragging debounced 500 ms like upstream.
+ */
 import Component from 'vue-class-component'
 import { Mixins, Prop, Watch } from 'vue-property-decorator'
+import { Debounce } from 'vue-debounce-decorator'
+import { Disc3, Gauge, Minus, Plus, RotateCcw, X } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
 import MmuMixin, {
     GATE_EMPTY,
@@ -179,29 +209,95 @@ import MmuMixin, {
     FILAMENT_SPEED_OVERRIDE_MAX,
 } from '@/components/mixins/mmu'
 import type { ServerSpoolmanStateSpool } from '@/store/server/spoolman/types'
-import { mdiSpeedometer, mdiRestart, mdiMinus, mdiPlus, mdiAdjust } from '@mdi/js'
-import { Debounce } from 'vue-debounce-decorator'
-import { VColorPickerColor } from '@/types/vuetify'
+import SsButton from '@/components/ss/SsButton.vue'
+import SsColorWheel from '@/components/ss/SsColorWheel.vue'
+import SsIcon from '@/components/ss/SsIcon.vue'
+import SsSlider from '@/components/ss/SsSlider.vue'
+import SsSwatches, { SsSwatch } from '@/components/ss/SsSwatches.vue'
+import SsTextField from '@/components/ss/SsTextField.vue'
+import SsToggle from '@/components/ss/SsToggle.vue'
+import SpoolIcon from '@/components/ui/SpoolIcon.vue'
+import { joinHexa, MmuHexaParts, splitHexa } from '@/components/panels/Mmu/mmuHelpers'
 
-@Component
+/** Filament colors people load most, as presets. */
+const SWATCHES: [string, string][] = [
+    ['#000000', 'Black'],
+    ['#FFFFFF', 'White'],
+    ['#808080', 'Grey'],
+    ['#E53935', 'Red'],
+    ['#FB8C00', 'Orange'],
+    ['#FDD835', 'Yellow'],
+    ['#43A047', 'Green'],
+    ['#00ACC1', 'Teal'],
+    ['#1E88E5', 'Blue'],
+    ['#8E24AA', 'Purple'],
+    ['#EC407A', 'Pink'],
+    ['#795548', 'Brown'],
+]
+
+/** After a local color change, the printer's value takes over again only after this long (ms). */
+const PICKER_HOLD_MS = 1500
+
+@Component({
+    components: { SsButton, SsColorWheel, SsIcon, SsSlider, SsSwatches, SsTextField, SsToggle, SpoolIcon },
+})
 export default class MmuEditGateMapDialogGateDetails extends Mixins(BaseMixin, MmuMixin) {
     FILAMENT_SPEED_OVERRIDE_MIN = FILAMENT_SPEED_OVERRIDE_MIN
     FILAMENT_SPEED_OVERRIDE_MAX = FILAMENT_SPEED_OVERRIDE_MAX
 
-    mdiSpeedometer = mdiSpeedometer
-    mdiRestart = mdiRestart
-    mdiMinus = mdiMinus
-    mdiPlus = mdiPlus
-    mdiAdjust = mdiAdjust
+    icons = { Disc3, Gauge, Minus, Plus, RotateCcw, X }
 
     @Prop({ required: true }) readonly selectedGate!: number
 
     useSpoolman = false
     showSpoolmanSpoolChooserDialog = false
 
+    /** What was typed into the number fields (they show the printer's value otherwise). */
+    spoolIdInput: string | null = null
+    tempInput: string | null = null
+
+    /** The color picker's state while the user picks; follows the gate's color otherwise. */
+    picker: MmuHexaParts = { hex: '#ffffff', value: 1, alpha: 1 }
+    pickerTouched = 0
+
     @Watch('selectedGate', { immediate: true })
     onSelectedGateChanged() {
         this.useSpoolman = this.spoolId === null || this.spoolId > 0
+        this.spoolIdInput = null
+        this.tempInput = null
+        this.pickerTouched = 0
+        this.syncPicker()
+    }
+
+    /** The printer's value changed (a reset, the console): the fields show it again instead of what was typed. */
+    @Watch('filamentTemperature')
+    onFilamentTemperatureChanged() {
+        this.tempInput = null
+    }
+
+    @Watch('spoolId')
+    onSpoolIdChanged() {
+        this.spoolIdInput = null
+    }
+
+    @Watch('filamentColor')
+    onFilamentColorChanged() {
+        if (Date.now() - this.pickerTouched > PICKER_HOLD_MS) this.syncPicker()
+    }
+
+    syncPicker() {
+        this.picker = splitHexa(this.filamentColor)
+    }
+
+    get swatches(): SsSwatch[] {
+        return SWATCHES.map(([value, name]) => ({
+            value: value.toLowerCase(),
+            label: this.$t(`Ss.Mmu.Colors.${name}`).toString(),
+        }))
+    }
+
+    get pickerHexa() {
+        return joinHexa(this.picker.hex, this.picker.value, this.picker.alpha)
     }
 
     get extruderSettings() {
@@ -238,6 +334,13 @@ export default class MmuEditGateMapDialogGateDetails extends Mixins(BaseMixin, M
         ]
     }
 
+    get spoolIdError(): string {
+        if (this.disableSpoolId) return ''
+        const value = this.spoolIdInput !== null ? this.spoolIdInput : this.spoolId
+        const failed = this.spoolIdRules.map((rule) => rule(value)).find((result) => result !== true)
+        return failed ? failed.toString() : ''
+    }
+
     get spoolId() {
         return this.mmu?.gate_spool_id[this.selectedGate] ?? -1
     }
@@ -264,6 +367,16 @@ export default class MmuEditGateMapDialogGateDetails extends Mixins(BaseMixin, M
 
         const gcode = `MMU_GATE_MAP GATE=${this.selectedGate} SPOOLID=${spool_id} NAME="${name}" MATERIAL="${material}" COLOR="${color}" TEMP=${temperature} QUIET=1`
         this.doSend(gcode)
+    }
+
+    onSpoolIdInput(value: string) {
+        this.spoolIdInput = value
+        this.spoolId = value
+    }
+
+    onUseSpoolman(value: boolean) {
+        this.useSpoolman = value
+        this.resetSpoolId()
     }
 
     get spoolIdExists() {
@@ -312,6 +425,11 @@ export default class MmuEditGateMapDialogGateDetails extends Mixins(BaseMixin, M
         this.debounceSetMmuGateMap('temp', newValue)
     }
 
+    onTemperatureInput(value: string) {
+        this.tempInput = value
+        this.filamentTemperature = value as unknown as number
+    }
+
     get temperatureRules() {
         return [
             (v: string | number) => {
@@ -321,6 +439,13 @@ export default class MmuEditGateMapDialogGateDetails extends Mixins(BaseMixin, M
                     : this.$t('Panels.MmuPanel.GateMapDialog.BadTemperature')
             },
         ]
+    }
+
+    /** Shown only for a typed value; an unset gate temperature isn't an error until it is edited. */
+    get temperatureError(): string {
+        if (this.tempInput === null || this.disableFilamentFields) return ''
+        const failed = this.temperatureRules.map((rule) => rule(this.tempInput as string)).find((r) => r !== true)
+        return failed ? failed.toString() : ''
     }
 
     get filamentColor() {
@@ -348,11 +473,11 @@ export default class MmuEditGateMapDialogGateDetails extends Mixins(BaseMixin, M
     get gateStatusLabel() {
         switch (this.gateStatus) {
             case GATE_EMPTY:
-                return this.$t('Panels.MmuPanel.GateMapDialog.FilamentEmpty')
+                return this.$t('Panels.MmuPanel.GateMapDialog.FilamentEmpty').toString()
             case GATE_UNKNOWN:
-                return this.$t('Panels.MmuPanel.GateMapDialog.FilamentUnknown')
+                return this.$t('Panels.MmuPanel.GateMapDialog.FilamentUnknown').toString()
             default:
-                return this.$t('Panels.MmuPanel.GateMapDialog.FilamentAvailable')
+                return this.$t('Panels.MmuPanel.GateMapDialog.FilamentAvailable').toString()
         }
     }
 
@@ -418,9 +543,23 @@ export default class MmuEditGateMapDialogGateDetails extends Mixins(BaseMixin, M
         return date.toLocaleDateString()
     }
 
+    /** A change of wheel, brightness or opacity: shown at once, sent like upstream's picker (500 ms debounce). */
+    onPicker(patch: Partial<MmuHexaParts>) {
+        this.picker = { ...this.picker, ...patch }
+        this.pickerTouched = Date.now()
+        this.selectFilamentColor(this.pickerHexa)
+    }
+
+    onSwatch(hex: string) {
+        this.picker = { ...splitHexa(hex), alpha: 1 }
+        this.pickerTouched = Date.now()
+        this.selectFilamentColor(this.pickerHexa)
+    }
+
+    /** Takes the picker's '#RRGGBBAA' (upstream: the color picker's `hexa`). */
     @Debounce(500)
-    selectFilamentColor(newColor: VColorPickerColor) {
-        this.filamentColor = newColor.hexa
+    selectFilamentColor(hexa: string) {
+        this.filamentColor = hexa
     }
 
     selectSpoolmanSpool(newSpool: ServerSpoolmanStateSpool) {
@@ -465,30 +604,163 @@ export default class MmuEditGateMapDialogGateDetails extends Mixins(BaseMixin, M
 </script>
 
 <style scoped>
-.height-auto {
-    height: auto !important;
+.gd {
+    display: grid;
+    gap: 14px;
+    font-family: var(--ss-font);
 }
-
-.no-spool {
+.gd__note {
+    margin: 0;
+    color: var(--ss-text);
+    font-size: 12.5px;
+    line-height: 1.45;
+}
+.gd__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+}
+.gd__fields {
+    display: grid;
+    gap: 12px;
+    min-width: 0;
+}
+.gd__row {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    min-width: 0;
+}
+.gd__grow {
+    flex: 1;
+    min-width: 0;
+}
+.gd__temp {
+    width: 112px;
+    flex: none;
+}
+.gd__unit {
+    padding-right: 8px;
+    color: var(--ss-text-faint);
+    font-size: 12px;
+}
+.gd__switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: var(--ss-control);
+    color: var(--ss-text-strong);
+    font-size: 13px;
+    cursor: pointer;
+}
+.gd__sep {
+    height: 1px;
+    margin: 4px 0;
+    background: var(--ss-line-faint);
+}
+.gd__speed {
+    display: grid;
+    gap: 6px;
+}
+.gd__speed-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 28px;
+}
+.gd__speed-icon {
+    color: var(--ss-icon);
+}
+.gd__speed-label {
+    flex: 1;
+    min-width: 0;
+    color: var(--ss-text-strong);
+    font-size: 13px;
+}
+.gd__speed-value {
+    color: var(--ss-text-strong);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+}
+.gd__speed-ctl {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.gd__slider {
+    flex: 1;
+    min-width: 0;
+}
+.gd__side {
+    display: grid;
+    justify-items: center;
+    min-width: 0;
+}
+.gd__picker {
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+    width: 100%;
+    max-width: 280px;
+}
+.gd__slider-row {
+    display: grid;
+    gap: 6px;
+    width: 100%;
+}
+.gd__label {
+    color: var(--ss-text);
+    font-size: 12px;
+    font-weight: 500;
+}
+.gd__color {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.gd__chip {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background:
+        linear-gradient(var(--c), var(--c)),
+        repeating-conic-gradient(var(--ss-raised-2) 0 25%, var(--ss-fill) 0 50%) 0 0 / 8px 8px;
+    box-shadow: inset 0 0 0 1px var(--ss-line);
+}
+.gd__hexa {
+    padding: 0;
+    background: none;
+    color: var(--ss-text);
+    font: 500 12px var(--ss-mono);
+}
+.gd__spool {
+    display: grid;
+    justify-items: center;
+    gap: 14px;
+    color: var(--ss-text);
+    font-size: 12.5px;
+    text-align: center;
+}
+.gd__spool--none {
     opacity: 0.3;
 }
-
-._slider-input {
-    min-width: 5.2rem;
-    max-width: 5.2rem;
-    margin-left: 12px;
+.gd__spool-icon {
+    width: 100%;
 }
-
-._slider-input >>> .v-input__slot {
-    min-height: 1rem !important;
+.gd__spool-used {
+    padding-top: 12px;
 }
-
-._slider-input >>> .v-text-field__slot input {
-    padding-top: 4px;
-    padding-bottom: 4px;
+.gd__spool-weight strong {
+    color: var(--ss-text-strong);
 }
-
-._slider-input >>> .v-input__append-inner {
-    margin: auto -5px auto 0 !important;
+.gd__spool-weight small {
+    margin-left: 4px;
+}
+@media (max-width: 767px) {
+    .gd__grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
 </style>

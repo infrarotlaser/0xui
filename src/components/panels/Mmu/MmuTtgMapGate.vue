@@ -24,11 +24,11 @@ export default class MmuTtgMapGate extends Mixins(BaseMixin, MmuMixin) {
     }
 
     get fill() {
-        return this.gate === this.selectedGate ? 'var(--v-primary-lighten1, #2CA9BC)' : 'currentColor'
+        return this.gate === this.selectedGate ? 'var(--ss-accent-text)' : 'currentColor'
     }
 
     get fontWeight() {
-        return this.gate === this.selectedGate ? 'bold' : 'inherit'
+        return this.gate === this.selectedGate ? '700' : '500'
     }
 }
 </script>

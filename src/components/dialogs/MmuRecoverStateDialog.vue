@@ -1,68 +1,67 @@
 <template>
-    <v-dialog v-model="showDialog" width="600" persistent :fullscreen="isMobile">
-        <panel
-            :title="$t('Panels.MmuPanel.RecoverState')"
-            :icon="mdiCogRefresh"
-            card-class="mmu-recover-state-dialog"
-            :margin-bottom="false">
-            <template #buttons>
-                <v-btn icon tile @click="close">
-                    <v-icon>{{ mdiCloseThick }}</v-icon>
-                </v-btn>
-            </template>
-
-            <v-card-text>
-                <p>{{ $t('Panels.MmuPanel.MmuRecoverDialog.Intro') }}</p>
-                <v-divider class="my-2" />
-                <settings-row
-                    :title="$t('Panels.MmuPanel.MmuRecoverDialog.Tool')"
-                    :sub-title="$t('Panels.MmuPanel.MmuRecoverDialog.ToolDescription')">
-                    <v-select
-                        v-model="localTool"
-                        :items="toolsList"
-                        :error-messages="toolErrorMessage"
-                        outlined
-                        :hide-details="toolErrorMessage.length === 0"
-                        dense />
-                </settings-row>
-                <v-divider class="my-2" />
-                <settings-row
-                    :title="$t('Panels.MmuPanel.MmuRecoverDialog.Gate')"
-                    :sub-title="$t('Panels.MmuPanel.MmuRecoverDialog.GateDescription')">
-                    <v-select
-                        v-model="localGate"
-                        :items="gatesList"
-                        :error-messages="gateErrorMessage"
-                        outlined
-                        :hide-details="gateErrorMessage.length === 0"
-                        dense />
-                </settings-row>
-                <v-divider class="my-2" />
-                <settings-row
-                    :title="$t('Panels.MmuPanel.MmuRecoverDialog.FilamentPosition')"
-                    :sub-title="$t('Panels.MmuPanel.MmuRecoverDialog.FilamentPositionDescription')">
-                    <v-select
-                        v-model="localFilamentPos"
-                        :items="posList"
-                        :error-messages="posErrorMessage"
-                        outlined
-                        :hide-details="posErrorMessage.length === 0"
-                        dense />
-                </settings-row>
-            </v-card-text>
-
-            <v-card-actions>
-                <v-spacer />
-                <v-btn text @click="close">{{ $t('Buttons.Cancel') }}</v-btn>
-                <v-btn color="primary" :disabled="okDisabled" text @click="commit">
-                    {{ $t('Panels.MmuPanel.Ok') }}
-                </v-btn>
-            </v-card-actions>
-        </panel>
-    </v-dialog>
+    <ss-dialog
+        v-model="showDialog"
+        :title="$t('Panels.MmuPanel.RecoverState')"
+        :width="600"
+        persistent
+        card-class="mmu-recover-state-dialog">
+        <template #icon><ss-icon :icon="icons.LifeBuoy" :size="18" class="mmu-dlg__icon" /></template>
+        <div class="mr">
+            <p class="mr__intro">{{ $t('Panels.MmuPanel.MmuRecoverDialog.Intro') }}</p>
+            <div class="mrow">
+                <div class="mrow__text">
+                    <span class="mrow__title">{{ $t('Panels.MmuPanel.MmuRecoverDialog.Tool') }}</span>
+                    <span class="mrow__sub">{{ $t('Panels.MmuPanel.MmuRecoverDialog.ToolDescription') }}</span>
+                </div>
+                <div class="mrow__ctl mrow__ctl--wide">
+                    <ss-select v-model="localTool" :items="toolsList" :menu-width="200" />
+                </div>
+                <ul v-if="toolErrorMessage.length" class="mr__msgs">
+                    <li v-for="msg in toolErrorMessage" :key="msg" :class="messageClass(msg)">{{ msg }}</li>
+                </ul>
+            </div>
+            <div class="mrow">
+                <div class="mrow__text">
+                    <span class="mrow__title">{{ $t('Panels.MmuPanel.MmuRecoverDialog.Gate') }}</span>
+                    <span class="mrow__sub">{{ $t('Panels.MmuPanel.MmuRecoverDialog.GateDescription') }}</span>
+                </div>
+                <div class="mrow__ctl mrow__ctl--wide">
+                    <ss-select v-model="localGate" :items="gatesList" :menu-width="200" />
+                </div>
+                <ul v-if="gateErrorMessage.length" class="mr__msgs">
+                    <li v-for="msg in gateErrorMessage" :key="msg" :class="messageClass(msg)">{{ msg }}</li>
+                </ul>
+            </div>
+            <div class="mrow">
+                <div class="mrow__text">
+                    <span class="mrow__title">{{ $t('Panels.MmuPanel.MmuRecoverDialog.FilamentPosition') }}</span>
+                    <span class="mrow__sub">
+                        {{ $t('Panels.MmuPanel.MmuRecoverDialog.FilamentPositionDescription') }}
+                    </span>
+                </div>
+                <div class="mrow__ctl mrow__ctl--wide">
+                    <ss-select v-model="localFilamentPos" :items="posList" :menu-width="200" />
+                </div>
+                <ul v-if="posErrorMessage" class="mr__msgs">
+                    <li :class="messageClass(posErrorMessage)">{{ posErrorMessage }}</li>
+                </ul>
+            </div>
+        </div>
+        <template #actions>
+            <ss-button variant="ghost" @click="close">{{ $t('Buttons.Cancel') }}</ss-button>
+            <ss-button variant="primary" :disabled="okDisabled" @click="commit">
+                {{ $t('Panels.MmuPanel.Ok') }}
+            </ss-button>
+        </template>
+    </ss-dialog>
 </template>
 
 <script lang="ts">
+/**
+ * Low-level recovery (Mainsail MmuRecoverStateDialog): set tool, gate and
+ * filament position by hand and send `MMU_RECOVER TOOL= GATE= [LOADED=]`.
+ * Errors block Ok; "Warning:" messages only warn.
+ */
 import Component from 'vue-class-component'
 import { Mixins, VModel, Watch } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
@@ -74,12 +73,15 @@ import MmuMixin, {
     TOOL_GATE_BYPASS,
     TOOL_GATE_UNKNOWN,
 } from '@/components/mixins/mmu'
-import { mdiCloseThick, mdiCogRefresh } from '@mdi/js'
+import { LifeBuoy } from 'lucide'
+import SsButton from '@/components/ss/SsButton.vue'
+import SsDialog from '@/components/ss/SsDialog.vue'
+import SsIcon from '@/components/ss/SsIcon.vue'
+import SsSelect from '@/components/ss/SsSelect.vue'
 
-@Component
+@Component({ components: { SsButton, SsDialog, SsIcon, SsSelect } })
 export default class MmuRecoverStateDialog extends Mixins(BaseMixin, MmuMixin) {
-    mdiCloseThick = mdiCloseThick
-    mdiCogRefresh = mdiCogRefresh
+    icons = { LifeBuoy }
 
     @VModel({ type: Boolean }) showDialog!: boolean
 
@@ -182,11 +184,17 @@ export default class MmuRecoverStateDialog extends Mixins(BaseMixin, MmuMixin) {
             if (!unit) continue
 
             if (i > 0 && gateIndex >= unit.first_gate && gateIndex < unit.first_gate + unit.num_gates) {
-                return `${gateIndex} (unit #${i + 1})`
+                return this.$t('Ss.Mmu.GateOfUnit', { gate: gateIndex, unit: i + 1 }).toString()
             }
         }
 
         return `${gateIndex}`
+    }
+
+    messageClass(msg: string) {
+        const warningPrefix = this.$t('Panels.MmuPanel.MmuRecoverDialog.WarningPrefix').toString()
+
+        return msg.startsWith(warningPrefix) ? 'mr__msg--warn' : 'mr__msg--error'
     }
 
     close() {
@@ -221,3 +229,33 @@ export default class MmuRecoverStateDialog extends Mixins(BaseMixin, MmuMixin) {
     }
 }
 </script>
+
+<style scoped src="@/components/dialogs/mmuDialog.css"></style>
+<style scoped>
+.mmu-dlg__icon {
+    color: var(--ss-icon);
+}
+.mr {
+    display: grid;
+    font-family: var(--ss-font);
+}
+.mr__intro {
+    margin: 0 0 4px;
+    color: var(--ss-text);
+    font-size: 12.5px;
+    line-height: 1.45;
+}
+.mr__msgs {
+    grid-column: 1 / -1;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 12px;
+}
+.mr__msg--error {
+    color: var(--ss-danger-text);
+}
+.mr__msg--warn {
+    color: var(--ss-warning-text);
+}
+</style>

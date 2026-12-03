@@ -1,76 +1,76 @@
 <template>
-    <v-dialog v-model="showDialog" width="800" persistent :fullscreen="isMobile">
-        <panel
-            :title="$t('Panels.MmuPanel.EditGateMapTitle')"
-            :icon="mdiDatabaseEdit"
-            card-class="mmu-edit-ttg-map-dialog"
-            :margin-bottom="false">
-            <template #buttons>
-                <v-btn text tile @click="showResetConfirmationDialog = true">
-                    {{ $t('Panels.MmuPanel.GateMapDialog.Reset') }}
-                </v-btn>
-                <v-btn icon tile @click="close">
-                    <v-icon>{{ mdiCloseThick }}</v-icon>
-                </v-btn>
-            </template>
+    <ss-dialog
+        v-model="showDialog"
+        :title="$t('Panels.MmuPanel.EditGateMapTitle')"
+        :width="800"
+        persistent
+        card-class="mmu-edit-ttg-map-dialog"
+        @close="$emit('close')">
+        <template #icon><ss-icon :icon="icons.SquarePen" :size="18" class="mmu-dlg__icon" /></template>
+        <template #header-actions>
+            <ss-button variant="ghost" size="sm" @click="showResetConfirmationDialog = true">
+                {{ $t('Panels.MmuPanel.GateMapDialog.Reset') }}
+            </ss-button>
+        </template>
 
-            <v-card-text>
-                <v-card-subtitle class="pt-0 px-1 text--secondary">
-                    {{ $t('Panels.MmuPanel.GateMapDialog.SelectGate') }}
-                </v-card-subtitle>
-                <v-row>
-                    <v-col class="pb-0">
-                        <mmu-unit
-                            v-for="i in mmuNumUnits"
-                            :key="i"
-                            :selected-gate="selectedGate"
-                            :unit-index="i - 1"
-                            :hide-bypass="true"
-                            :show-context-menu="false"
-                            :unhighlight-spools="true"
-                            @select-gate="selectGate" />
-                    </v-col>
-                </v-row>
-            </v-card-text>
-
-            <v-divider />
-
-            <v-card-text class="min-height-420 position-relative">
-                <transition name="fade">
-                    <div v-if="selectedGate === TOOL_GATE_UNKNOWN" class="overlay-text">
+        <div class="mmu-gm">
+            <p class="mmu-dlg__hint">{{ $t('Panels.MmuPanel.GateMapDialog.SelectGate') }}</p>
+            <div class="mmu-gm__units">
+                <mmu-unit
+                    v-for="i in mmuNumUnits"
+                    :key="i"
+                    :selected-gate="selectedGate"
+                    :unit-index="i - 1"
+                    :hide-bypass="true"
+                    :show-context-menu="false"
+                    :unhighlight-spools="true"
+                    @select-gate="selectGate" />
+            </div>
+            <div class="mmu-gm__details">
+                <transition name="mmu-fade" mode="out-in">
+                    <p v-if="selectedGate === TOOL_GATE_UNKNOWN" key="none" class="mmu-gm__empty">
                         {{ $t('Panels.MmuPanel.GateMapDialog.SelectGate') }}
-                    </div>
-                    <mmu-edit-gate-map-dialog-gate-details v-else :selected-gate="selectedGate" />
+                    </p>
+                    <mmu-edit-gate-map-dialog-gate-details v-else key="details" :selected-gate="selectedGate" />
                 </transition>
-            </v-card-text>
-        </panel>
+            </div>
+        </div>
 
-        <!-- CONFIRMATION FOR RESET ACTION -->
-        <confirmation-dialog
+        <ss-confirm-dialog
             v-model="showResetConfirmationDialog"
             :title="$t('Panels.MmuPanel.Dialog.AreYouSure')"
             :text="$t('Panels.MmuPanel.GateMapDialog.ResetConfirmation')"
-            :action-button-text="$t('Panels.MmuPanel.GateMapDialog.Reset')"
+            :action-label="$t('Panels.MmuPanel.GateMapDialog.Reset')"
+            danger
             @action="executeResetGateMap" />
-    </v-dialog>
+    </ss-dialog>
 </template>
 
 <script lang="ts">
+/**
+ * Edit the gate map (Mainsail MmuEditGateMapDialog): pick a gate on the unit
+ * drawing, edit its filament below; Escape clears the selection, Reset sends
+ * `MMU_GATE_MAP RESET=1` after a confirmation.
+ */
 import Component from 'vue-class-component'
 import { Mixins, VModel, Prop, Watch } from 'vue-property-decorator'
+import { SquarePen } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
 import MmuMixin, { TOOL_GATE_UNKNOWN } from '@/components/mixins/mmu'
-import ConfirmationDialog from '@/components/dialogs/ConfirmationDialog.vue'
-import { mdiCloseThick, mdiDatabaseEdit } from '@mdi/js'
+import SsButton from '@/components/ss/SsButton.vue'
+import SsConfirmDialog from '@/components/ss/SsConfirmDialog.vue'
+import SsDialog from '@/components/ss/SsDialog.vue'
+import SsIcon from '@/components/ss/SsIcon.vue'
+import MmuUnit from '@/components/panels/Mmu/MmuUnit.vue'
+import MmuEditGateMapDialogGateDetails from '@/components/dialogs/MmuEditGateMapDialogGateDetails.vue'
 
 @Component({
-    components: { ConfirmationDialog },
+    components: { SsButton, SsConfirmDialog, SsDialog, SsIcon, MmuUnit, MmuEditGateMapDialogGateDetails },
 })
 export default class MmuEditGateMapDialog extends Mixins(BaseMixin, MmuMixin) {
     TOOL_GATE_UNKNOWN = TOOL_GATE_UNKNOWN
 
-    mdiCloseThick = mdiCloseThick
-    mdiDatabaseEdit = mdiDatabaseEdit
+    icons = { SquarePen }
 
     @VModel({ type: Boolean }) showDialog!: boolean
 
@@ -95,45 +95,71 @@ export default class MmuEditGateMapDialog extends Mixins(BaseMixin, MmuMixin) {
         this.selectedGate = gate
     }
 
+    /** Escape clears the selected gate; a capture listener, since the dialog keeps Escape to itself. */
     handleEscapePress(event: KeyboardEvent) {
+        if (!this.showDialog || this.showResetConfirmationDialog) return
         if (event.key === 'Escape' || event.code === 'Escape') {
             this.selectedGate = TOOL_GATE_UNKNOWN
         }
     }
 
     mounted() {
-        document.addEventListener('keydown', this.handleEscapePress)
+        document.addEventListener('keydown', this.handleEscapePress, true)
     }
 
     beforeDestroy() {
-        document.removeEventListener('keydown', this.handleEscapePress)
+        document.removeEventListener('keydown', this.handleEscapePress, true)
     }
 
     executeResetGateMap() {
         this.doSend('MMU_GATE_MAP RESET=1')
     }
-
-    close() {
-        this.$emit('close')
-        this.showDialog = false
-    }
 }
 </script>
 
 <style scoped>
-.min-height-420 {
-    min-height: 420px;
+.mmu-dlg__icon {
+    color: var(--ss-icon);
 }
-
-.overlay-text {
-    position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    left: 0;
+.mmu-gm {
+    display: grid;
+    gap: 14px;
+    font-family: var(--ss-font);
+}
+.mmu-dlg__hint {
+    margin: 0;
+    color: var(--ss-text);
+    font-size: 12.5px;
+}
+.mmu-gm__units {
+    /* on the raised dialog card the housing steps up one surface */
+    --mmu-house: var(--ss-raised-2);
+    --mmu-strip: var(--ss-fill);
     display: flex;
-    align-items: center;
+    flex-wrap: wrap;
     justify-content: center;
-    z-index: 100;
+    gap: 8px;
+}
+.mmu-gm__details {
+    position: relative;
+    display: grid;
+    min-height: 420px;
+    padding-top: 14px;
+    border-top: 1px solid var(--ss-line-faint);
+}
+.mmu-gm__empty {
+    align-self: center;
+    margin: 0;
+    color: var(--ss-text-faint);
+    font-size: 13px;
+    text-align: center;
+}
+.mmu-fade-enter-active,
+.mmu-fade-leave-active {
+    transition: opacity 0.18s ease;
+}
+.mmu-fade-enter,
+.mmu-fade-leave-to {
+    opacity: 0;
 }
 </style>

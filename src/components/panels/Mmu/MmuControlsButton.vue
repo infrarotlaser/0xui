@@ -1,85 +1,74 @@
 <template>
-    <v-tooltip top :disabled="!showTooltip">
-        <template #activator="{ on, attrs }">
-            <v-btn
-                ref="button"
-                block
-                :small="btnSizeSmall"
-                :large="btnSizeLarge"
-                color="secondary"
-                :disabled="disabled"
-                :loading="btnLoading"
-                v-bind="attrs"
-                v-on="on"
-                @click="sendCommand">
-                <v-icon :left="!showTooltip">{{ icon }}</v-icon>
-                <template v-if="!showTooltip">{{ text }}</template>
-            </v-btn>
-        </template>
-        <span>{{ text }}</span>
-    </v-tooltip>
+    <div ref="wrap" class="mmu-ctl-btn">
+        <ss-button
+            block
+            :size="size === 'large' ? 'md' : 'sm'"
+            :class="{ 'mmu-ctl-btn--large': size === 'large' }"
+            :icon="icon"
+            :icon-only="iconOnly"
+            :label="text"
+            :disabled="disabled"
+            :loading="btnLoading"
+            @click="sendCommand" />
+    </div>
 </template>
 
 <script lang="ts">
-import { Component, Mixins, Prop, Ref, Watch } from 'vue-property-decorator'
+/**
+ * One MMU control (Mainsail MmuControlsButton): sends its command with a
+ * loading state; too narrow for its label, it shows the icon with the label
+ * as tooltip.
+ */
+import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import MmuMixin from '@/components/mixins/mmu'
-import Vue from 'vue'
+import SsButton from '@/components/ss/SsButton.vue'
+import type { SsIconSource } from '@/components/ss/SsIcon.vue'
 
-@Component
+/** Below this width (px) a button shows only its icon. */
+const LABEL_MIN_WIDTH = 104
+
+@Component({ components: { SsButton } })
 export default class MmuControlsButton extends Mixins(BaseMixin, MmuMixin) {
     @Prop({ required: true }) readonly disabled!: boolean
-    @Prop({ required: true }) readonly icon!: string
+    @Prop({ required: true }) readonly icon!: SsIconSource
     @Prop({ required: true }) readonly text!: string
     @Prop({ required: true }) readonly command!: string
     @Prop({ default: 'small' }) readonly size!: 'small' | 'large'
-    @Ref() readonly button!: Vue
 
-    showTooltip = false
-
-    get largeFilamentStatus(): boolean {
-        return this.$store.state.gui.view.mmu.largeFilamentStatus ?? false
-    }
-
-    get btnSizeSmall() {
-        return this.size === 'small'
-    }
-
-    get btnSizeLarge() {
-        return this.size === 'large'
-    }
+    iconOnly = false
+    resizeObserver: ResizeObserver | null = null
 
     get btnLoading() {
         return this.loadings.includes(this.command.toLowerCase())
     }
 
-    calcBtnSize() {
-        const width = this.button.$el.clientWidth ?? undefined
-
-        if (width === undefined || width > 130) {
-            this.showTooltip = false
-            return
-        }
-
-        this.showTooltip = true
-    }
-
     mounted() {
-        this.calcBtnSize()
-        window.addEventListener('resize', this.calcBtnSize)
+        const el = this.$refs.wrap as HTMLElement
+        this.resizeObserver = new ResizeObserver(() => {
+            this.iconOnly = el.clientWidth > 0 && el.clientWidth <= LABEL_MIN_WIDTH
+        })
+        this.resizeObserver.observe(el)
     }
 
     beforeDestroy() {
-        window.removeEventListener('resize', this.calcBtnSize)
+        this.resizeObserver?.disconnect()
     }
 
     sendCommand() {
         this.doSend(this.command, this.command.toLowerCase())
     }
-
-    @Watch('largeFilamentStatus')
-    onFilamentStatusSizeChange() {
-        this.calcBtnSize()
-    }
 }
 </script>
+
+<style scoped>
+.mmu-ctl-btn {
+    min-width: 0;
+}
+.mmu-ctl-btn :deep(.ss-btn--icon) {
+    width: 100%;
+}
+.mmu-ctl-btn--large {
+    height: 40px;
+}
+</style>

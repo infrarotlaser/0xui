@@ -4,22 +4,22 @@
             xlink:href="#sync-feedback-buffer-piston"
             :style="{
                 transform: `translate(232px, ${syncFeedbackPistonPos}px)`,
-                transition: 'transform 250ms ease',
+                transition: 'transform var(--ss-d-snappy) var(--ss-e-snappy)',
             }" />
         <use xlink:href="#sync-feedback-buffer-box" transform="translate(232, 212)" />
         <g v-if="syncFeedbackActive">
             <transition name="fade">
                 <g v-if="syncFeedbackState === 'neutral'" key="neutral">
-                    <text x="298" y="240">Neutral</text>
+                    <text x="298" y="240">{{ $t('Ss.Mmu.Neutral') }}</text>
                     <use xlink:href="#sync-feedback" transform="translate(296, 247.5) scale(1.0,-1.0) rotate(90)" />
                 </g>
                 <g v-else-if="syncFeedbackState === 'tension'" key="tension">
-                    <text x="298" y="240">Tension</text>
+                    <text x="298" y="240">{{ $t('Ss.Mmu.Tension') }}</text>
                     <use xlink:href="#sync-feedback" transform="translate(272, 199) scale(1.2)" />
                     <use xlink:href="#sync-feedback" transform="translate(272, 271) scale(1.2,-1.2)" />
                 </g>
                 <g v-else-if="syncFeedbackState === 'compressed'" key="compression">
-                    <text x="298" y="240">Compression</text>
+                    <text x="298" y="240">{{ $t('Ss.Mmu.Compression') }}</text>
                     <use xlink:href="#sync-feedback" transform="translate(272, 235) scale(1.2)" />
                     <use xlink:href="#sync-feedback" transform="translate(272, 235) scale(1.2,-1.2)" />
                 </g>
@@ -29,6 +29,7 @@
 </template>
 
 <script lang="ts">
+/** The sync-feedback buffer: the piston follows the modelled bias, arrows show neutral, tension or compression. */
 import { Component, Mixins } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import MmuMixin, { FILAMENT_POS_END_BOWDEN } from '@/components/mixins/mmu'

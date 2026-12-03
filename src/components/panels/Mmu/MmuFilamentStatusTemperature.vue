@@ -5,6 +5,7 @@
 </template>
 
 <script lang="ts">
+/** The extruder temperature at the nozzle, faint while it is too cold to extrude. */
 import { Component, Mixins } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import MmuMixin from '@/components/mixins/mmu'
@@ -26,3 +27,12 @@ export default class MmuFilamentStatusTemperature extends Mixins(BaseMixin, MmuM
     }
 }
 </script>
+
+<style scoped>
+text {
+    fill: currentColor;
+}
+.text-disabled {
+    opacity: 0.5;
+}
+</style>

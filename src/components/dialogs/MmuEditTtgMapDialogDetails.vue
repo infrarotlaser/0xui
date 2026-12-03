@@ -1,75 +1,64 @@
 <template>
-    <v-row>
-        <v-col cols="4" class="d-flex align-center pr-0">
-            <v-list v-if="fileNeedsTool" class="max-width-100">
-                <v-list-item class="pr-0">
-                    <v-list-item-content>
-                        <div class="text-overline">{{ $t('Panels.MmuPanel.TtgMapDialog.SlicerExpects') }}</div>
-                        <v-divider />
-                        <div class="mb-2 mt-2">
-                            <span class="tool-swatch mr-1" :style="'background-color: ' + fileFilamentColor" />
-                            {{ toolName }}
-                        </div>
-                        <v-list-item-title class="wrap-tool-name">{{ fileFilamentName }}</v-list-item-title>
-                        <v-list-item-subtitle>{{ fileFilamentDetails }}</v-list-item-subtitle>
-                        <v-alert
-                            v-if="selectedGateWarnings.length > 0"
-                            color="warning"
-                            dense
-                            text
-                            class="mt-2 max-width-100">
-                            <p class="mb-2">{{ $t('Panels.MmuPanel.TtgMapDialog.Mismatch') }}</p>
-                            <ul class="mb-0">
-                                <li v-for="(warning, index) in selectedGateWarnings" :key="index">{{ warning }}</li>
-                            </ul>
-                        </v-alert>
-                    </v-list-item-content>
-                </v-list-item>
-            </v-list>
-            <div v-else class="body-2 text--secondary">{{ toolRowText }}</div>
-        </v-col>
-        <v-col cols="1" class="d-flex justify-center align-center">
-            <span class="triangle" />
-        </v-col>
-        <v-col cols="7" class="pa-0 minwidth-0">
-            <v-data-table
+    <div class="ttgd">
+        <div class="ttgd__info">
+            <div v-if="fileNeedsTool" class="ttgd__expects">
+                <div class="ttgd__over">{{ $t('Panels.MmuPanel.TtgMapDialog.SlicerExpects') }}</div>
+                <div class="ttgd__tool">
+                    <span class="ttgd__swatch" :style="{ '--c': fileFilamentColor }" />
+                    {{ toolName }}
+                </div>
+                <div class="ttgd__name">{{ fileFilamentName }}</div>
+                <div class="ttgd__sub">{{ fileFilamentDetails }}</div>
+                <div v-if="selectedGateWarnings.length > 0" class="ttgd__warn" role="status">
+                    <p>{{ $t('Panels.MmuPanel.TtgMapDialog.Mismatch') }}</p>
+                    <ul>
+                        <li v-for="(warning, index) in selectedGateWarnings" :key="index">{{ warning }}</li>
+                    </ul>
+                </div>
+            </div>
+            <p v-else class="ttgd__text">{{ toolRowText }}</p>
+        </div>
+        <span class="ttgd__arrow" aria-hidden="true" />
+        <div ref="scroll" class="ttgd__table">
+            <ss-data-table
                 :headers="gateTableHeaders"
                 :items="gateItems"
                 item-key="index"
-                sort-by="index"
-                class="drop-down-table"
                 :items-per-page="-1"
-                hide-default-footer>
-                <template #no-data>
-                    <div class="text-center">
-                        {{ $t('Panels.MmuPanel.TtgMapDialog.NoGateData') }}
-                    </div>
-                </template>
-
+                hide-default-footer
+                :no-data-text="$t('Panels.MmuPanel.TtgMapDialog.NoGateData')">
                 <template #item="{ item }">
                     <mmu-edit-ttg-map-dialog-details-row
-                        :key="item"
-                        :ref="`ttg-map-row-${item}`"
-                        :gate="item"
+                        :key="item.index"
+                        :ref="`ttg-map-row-${item.index}`"
+                        :gate="item.index"
                         :selected-gate="selectedGate"
-                        @select-gate="selectGate(item)"
-                        @select-endless-spool-group="selectEndlessSpoolGroup(item)" />
+                        @select-gate="selectGate(item.index)"
+                        @select-endless-spool-group="selectEndlessSpoolGroup(item.index)" />
                 </template>
-            </v-data-table>
-        </v-col>
-    </v-row>
+            </ss-data-table>
+        </div>
+    </div>
 </template>
 
 <script lang="ts">
+/**
+ * The selected tool in the TTG dialog (Mainsail MmuEditTtgMapDialogDetails):
+ * what the slicer expects for it (and mismatches with its gate), and the gates
+ * to map it to: a row sends `MMU_REMAP_TTG`, the ES box toggles the gate in the
+ * tool's endless spool group (`MMU_ENDLESS_SPOOL GROUPS=...`).
+ */
 import Component from 'vue-class-component'
 import { Mixins, Prop, Watch } from 'vue-property-decorator'
+import Vue from 'vue'
 import BaseMixin from '@/components/mixins/base'
 import MmuMixin, { GATE_UNKNOWN, TOOL_GATE_BYPASS } from '@/components/mixins/mmu'
 import { FileStateGcodefile } from '@/store/files/types'
-import Vue from 'vue'
 import { colorsMatch, convertStringToArray, getFileFilamentColors } from '@/plugins/helpers'
+import SsDataTable, { SsDataTableHeader } from '@/components/ss/SsDataTable.vue'
+import MmuEditTtgMapDialogDetailsRow from '@/components/dialogs/MmuEditTtgMapDialogDetailsRow.vue'
 
-@Component
+@Component({ components: { SsDataTable, MmuEditTtgMapDialogDetailsRow } })
 export default class MmuEditTtgMapDialogDetails extends Mixins(BaseMixin, MmuMixin) {
     @Prop({ required: true }) readonly tool!: number
     @Prop({ default: null }) readonly file!: FileStateGcodefile | null
@@ -101,7 +90,7 @@ export default class MmuEditTtgMapDialogDetails extends Mixins(BaseMixin, MmuMix
     get fileFilamentName() {
         const names = convertStringToArray(this.file?.filament_name ?? '')
 
-        return names[this.tool]?.trim() ?? 'Unknown'
+        return names[this.tool]?.trim() ?? this.$t('Panels.MmuPanel.Unknown')
     }
 
     get fileFilamentTemp() {
@@ -134,36 +123,36 @@ export default class MmuEditTtgMapDialogDetails extends Mixins(BaseMixin, MmuMix
     get gateItems() {
         const gates = []
         for (let i = 0; i < (this.mmu?.num_gates ?? 0); i++) {
-            gates.push(i)
+            gates.push({ index: i })
         }
 
         return gates
     }
 
-    get gateTableHeaders() {
+    get gateTableHeaders(): SsDataTableHeader[] {
         if (this.tool < 0) return []
 
         return [
             {
-                text: this.$t('Panels.MmuPanel.TtgMapDialog.Gate'),
+                text: this.$t('Panels.MmuPanel.TtgMapDialog.Gate').toString(),
                 align: 'center',
                 value: 'index',
                 sortable: false,
+                width: 56,
             },
+            { text: '', align: 'center', value: 'spool', sortable: false, width: 44 },
             {
-                text: '',
-                align: 'center',
-                sortable: false,
-            },
-            {
-                text: this.$t('Panels.MmuPanel.TtgMapDialog.FilamentInfo'),
+                text: this.$t('Panels.MmuPanel.TtgMapDialog.FilamentInfo').toString(),
                 align: 'start',
+                value: 'info',
                 sortable: false,
             },
             {
-                text: this.$t('Panels.MmuPanel.TtgMapDialog.EndlessSpool'),
-                align: 'right',
+                text: this.$t('Panels.MmuPanel.TtgMapDialog.EndlessSpool').toString(),
+                align: 'end',
+                value: 'es',
                 sortable: false,
+                width: 64,
             },
         ]
     }
@@ -229,53 +218,124 @@ export default class MmuEditTtgMapDialogDetails extends Mixins(BaseMixin, MmuMix
         this.scrollToSelectedGate()
     }
 
+    /** Brings the mapped gate's row into view, inside the list only (the dialog stays put). */
     scrollToSelectedGate() {
         this.$nextTick(() => {
-            const element = (this.$refs[`ttg-map-row-${this.selectedGate}`] as Vue)?.$el as HTMLTableRowElement
-            element?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+            const row = (this.$refs[`ttg-map-row-${this.selectedGate}`] as Vue)?.$el as HTMLElement | undefined
+            const scroll = this.$refs.scroll as HTMLElement | undefined
+            if (!row || !scroll) return
+            const top = row.offsetTop - scroll.clientHeight / 2 + row.offsetHeight / 2
+            scroll.scrollTo({ top: Math.max(0, top), behavior: 'smooth' })
         })
     }
 }
 </script>
 
 <style scoped>
-.max-width-100 {
-    max-width: 100%;
+.ttgd {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) 24px minmax(0, 7fr);
+    gap: 12px;
+    align-items: center;
+    font-family: var(--ss-font);
 }
-
-.tool-swatch {
-    display: inline-block;
-    width: 15px;
-    height: 15px;
+.ttgd__info {
+    min-width: 0;
+}
+.ttgd__expects {
+    display: grid;
+    gap: 4px;
+}
+.ttgd__over {
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--ss-line-faint);
+    color: var(--ss-text-faint);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+.ttgd__tool {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    color: var(--ss-text-strong);
+    font-size: 13px;
+    font-weight: 600;
+}
+.ttgd__swatch {
+    width: 14px;
+    height: 14px;
     border-radius: 50%;
-    border: 1px solid lightgray;
-    vertical-align: middle;
+    background: var(--c);
+    box-shadow: inset 0 0 0 1px var(--ss-line);
 }
-
-.triangle {
+.ttgd__name {
+    color: var(--ss-text-strong);
+    font-size: 15px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+.ttgd__sub {
+    color: var(--ss-text);
+    font-size: 12px;
+}
+.ttgd__warn {
+    margin-top: 8px;
+    padding: 8px 10px;
+    border-radius: var(--ss-r-md);
+    background: var(--ss-warning-soft);
+    color: var(--ss-warning-text);
+    font-size: 12px;
+}
+.ttgd__warn p {
+    margin: 0 0 4px;
+    font-weight: 600;
+}
+.ttgd__warn ul {
+    margin: 0;
+    padding-left: 18px;
+}
+.ttgd__text {
+    margin: 0;
+    color: var(--ss-text);
+    font-size: 13px;
+    line-height: 1.45;
+}
+.ttgd__arrow {
+    justify-self: center;
     width: 0;
     height: 0;
     border-style: solid;
-    border-width: 40px 0 40px 15px;
-    border-color: transparent transparent transparent #595959;
+    border-width: 32px 0 32px 12px;
+    border-color: transparent transparent transparent var(--ss-fill);
 }
-
-::v-deep .drop-down-table .v-data-table__wrapper {
+.ttgd__table {
+    min-width: 0;
     height: 300px;
     overflow-y: auto;
+    border-radius: var(--ss-r-md);
+    box-shadow: inset 0 0 0 1px var(--ss-line-faint);
 }
-
-::v-deep .drop-down-table .v-data-table__wrapper table {
+.ttgd__table :deep(.ss-dt__scroll) {
+    overflow: visible;
+}
+.ttgd__table :deep(table) {
     table-layout: fixed;
-    width: 100%;
 }
-
-::v-deep .drop-down-table table th:nth-child(1),
-::v-deep .drop-down-table table th:nth-child(4) {
-    width: 64px;
+.ttgd__table :deep(thead th) {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--ss-raised);
 }
-
-::v-deep .drop-down-table table th:nth-child(2) {
-    width: 36px;
+@media (max-width: 767px) {
+    .ttgd {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .ttgd__arrow {
+        transform: rotate(90deg);
+    }
 }
 </style>

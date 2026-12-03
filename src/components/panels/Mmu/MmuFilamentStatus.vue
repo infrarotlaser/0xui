@@ -1,12 +1,13 @@
 <template>
-    <svg ref="filStatusSvg" viewBox="140 0 285 441" preserveAspectRatio="xMidYMid meet" class="svg-colors">
+    <svg
+        ref="filStatusSvg"
+        viewBox="140 0 285 441"
+        preserveAspectRatio="xMidYMid meet"
+        class="mmu-fil"
+        role="img"
+        :aria-label="statusText">
         <defs>
-            <g
-                id="sync-feedback"
-                fill="none"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                style="stroke: var(--color-outline)">
+            <g id="sync-feedback" fill="none" stroke-linecap="round" stroke-linejoin="round" class="mmu-fil__outline">
                 <path d="M18,9,13.78,3.39a1,1,0,0,0-1.56,0L8,9" stroke-width="1" stroke-opacity="0.8" />
                 <path d="M13,8.24,18,15H15H8Z" stroke-width="2" />
             </g>
@@ -15,7 +16,7 @@
                 fill="none"
                 stroke-linecap="round"
                 stroke-linejoin="round"
-                style="stroke: var(--color-outline); fill: var(--color-outline)">
+                class="mmu-fil__feedback">
                 <rect x="3" y="0" width="30" height="40" rx="3" ry="3" fill="none" stroke-width="1.5" />
                 <path d="M-15 -4 L-6 0 L-15 4 Z" stroke-width="1" fill-opacity="0.6" />
                 <path d="M8 40 L 28 40" stroke-width="4" />
@@ -25,7 +26,7 @@
                     y="4"
                     font-size="11px"
                     text-anchor="end"
-                    style="fill: var(--color-outline)">
+                    class="mmu-fil__piston-text">
                     {{ syncFeedbackPistonText }}
                 </text>
             </g>
@@ -34,7 +35,7 @@
                 fill="none"
                 stroke-linecap="round"
                 stroke-linejoin="round"
-                style="stroke: var(--color-outline)">
+                class="mmu-fil__outline">
                 <rect
                     x="0"
                     y="0"
@@ -48,12 +49,7 @@
                 <path d="M-3 10 0 10 M-3 22 0.5 22 M-3 34.5 0 34.5" stroke-width="2" stroke-opacity="0.6" />
                 <path d="M8 0 L 28 0" stroke-width="4" />
             </g>
-            <g
-                id="sissors"
-                fill="none"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                style="stroke: var(--color-outline)">
+            <g id="sissors" fill="none" stroke-linecap="round" stroke-linejoin="round" class="mmu-fil__outline">
                 <path
                     d="M8.8,7.72c-.6,1.21-2.34,1.64-3.89,1S2.6,6.48,3.2,5.28s2.34-1.64,3.89-1S9.4,6.52,8.8,7.72Zm-3.89,1L21,16M7.09,19.68c-1.55.68-3.29.25-3.89-1s.17-2.73,1.71-3.4,3.29-.25,3.89,1S8.63,19,7.09,19.68ZM21,8,4.91,15.32"
                     fill="none"
@@ -74,13 +70,13 @@
             </g>
         </defs>
 
-        <text x="282" y="18" font-size="16px" text-anchor="middle">
+        <text x="282" y="18" font-size="16px" text-anchor="middle" class="mmu-fil__status">
             {{ statusText }}
         </text>
 
         <rect x="150" y="30" width="265" height="130" class="zone-background" rx="10" ry="10" />
         <rect x="150" y="333" width="265" height="66" class="zone-background" rx="10" ry="10" />
-        <g style="stroke: var(--color-outline)">
+        <g class="mmu-fil__outline">
             <path
                 fill="none"
                 d="M242 25 L242 405 L249 411 L251 411 L258 405 L258 25"
@@ -104,10 +100,7 @@
             points="257,396 243,396 243,405 249,412 249,413 251,413 251,412 257,405"
             :fill="lowerNozzleColor" />
 
-        <g
-            style="stroke: var(--color-outline); font-family: 'Roboto', sans-serif; font-size: 16px"
-            stroke-linejoin="round"
-            stroke-width="0">
+        <g class="mmu-fil__labels" stroke-linejoin="round" stroke-width="0">
             <mmu-filament-status-sensor
                 sensor-name="mmu_pre_gate"
                 :sensor-text="$t('Panels.MmuPanel.PreGate')"
@@ -127,7 +120,9 @@
                 :outside-zone="true" />
 
             <transition name="fade">
-                <text v-if="homedToExtruderEntrance" x="219.5" y="339" font-weight="bold">H</text>
+                <text v-if="homedToExtruderEntrance" x="219.5" y="339" font-weight="bold" class="mmu-fil__homed">
+                    H
+                </text>
             </transition>
 
             <mmu-filament-status-sensor
@@ -207,6 +202,11 @@
 </template>
 
 <script lang="ts">
+/**
+ * The filament path (Mainsail MmuFilamentStatus): gate, encoder and buffer zone,
+ * bowden, extruder and toolhead zone, with sensors, homing marks, the filament
+ * in its color up to where it is, grip, sync, cutting, tip forming and purging.
+ */
 import { Component, Mixins } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import { capitalize } from '@/plugins/helpers'
@@ -374,7 +374,7 @@ export default class MmuFilamentStatus extends Mixins(BaseMixin, MmuMixin) {
         const unit = this.getMmuMachineUnit(this.mmuUnit)
         const multiGate = unit?.multi_gear ?? false
 
-        return multiGate ? 'Hub (Gate)' : 'Gate'
+        return multiGate ? this.$t('Ss.Mmu.HubGate') : this.$t('Panels.MmuPanel.Gate')
     }
 
     get toolClass() {
@@ -384,7 +384,7 @@ export default class MmuFilamentStatus extends Mixins(BaseMixin, MmuMixin) {
     get toolText() {
         if (this.mmuTool === TOOL_GATE_UNKNOWN) return 'T?'
 
-        return this.mmuTool === TOOL_GATE_BYPASS ? 'Bypass' : `T${this.mmuTool}`
+        return this.mmuTool === TOOL_GATE_BYPASS ? this.$t('Panels.MmuPanel.Bypass') : `T${this.mmuTool}`
     }
 
     get homedToExtruderEntrance(): boolean {
@@ -463,15 +463,16 @@ export default class MmuFilamentStatus extends Mixins(BaseMixin, MmuMixin) {
         if (this.mmuAction !== ACTION_IDLE) return this.mmuAction
 
         if (this.mmuPrintState === 'printing') {
-            let str = `Printing (${this.numToolchanges}`
-            if (this.totalToolchanges > 0) str += `/${this.totalToolchanges}`
-            str += ' swaps)'
-            return str
+            let swaps = `${this.numToolchanges}`
+            if (this.totalToolchanges > 0) swaps += `/${this.totalToolchanges}`
+            return this.$t('Ss.Mmu.PrintingSwaps', { swaps }).toString()
         }
 
         const filament = this.mmu?.filament ?? 'Unknown'
 
-        return filament !== 'Unloaded' ? `Filament: ${this.filamentPosition}mm` : 'Filament: Unloaded'
+        return filament !== 'Unloaded'
+            ? this.$t('Ss.Mmu.FilamentAt', { position: this.filamentPosition }).toString()
+            : this.$t('Ss.Mmu.FilamentUnloaded').toString()
     }
 
     get filamentPosition() {
@@ -481,43 +482,56 @@ export default class MmuFilamentStatus extends Mixins(BaseMixin, MmuMixin) {
 </script>
 
 <style scoped>
-.svg-colors {
-    --background-light-theme: #ffffff;
-    --zone-background-light-theme: #f0f0f0;
-    --background-dark-theme: #1e1e1e;
-    --zone-background-dark-theme: #2c2c2c;
-    --disabled-stroke: #808080;
-    --color-outline: #2ca9bc;
+/* Colors of the drawing and its parts (sensor, encoder, sync feedback read them too) */
+.mmu-fil {
+    --mmu-outline: var(--ss-text-faint);
+    --mmu-zone: var(--ss-raised);
+    --mmu-bg: var(--ss-surface);
+    --mmu-disabled-stroke: var(--ss-icon-faint);
+    --mmu-triggered: var(--ss-success);
+    display: block;
+    width: 100%;
+    height: auto;
+    color: var(--ss-text-strong);
+    font-family: var(--ss-font);
 }
-
-svg text {
+.mmu-fil text {
     fill: currentColor;
 }
-
+.mmu-fil__outline,
+.mmu-fil__labels {
+    stroke: var(--mmu-outline);
+}
+.mmu-fil__labels {
+    font-size: 16px;
+}
+.mmu-fil__feedback {
+    stroke: var(--mmu-outline);
+    fill: var(--mmu-outline);
+}
+.mmu-fil .mmu-fil__piston-text {
+    fill: var(--ss-text);
+}
+.mmu-fil .mmu-fil__status {
+    fill: var(--ss-text);
+    font-weight: 500;
+}
+.mmu-fil .mmu-fil__homed {
+    fill: var(--ss-accent-text);
+}
 .zone-background {
-    fill: var(--zone-background-dark-theme);
+    fill: var(--mmu-zone);
 }
-
-html.theme--light .zone-background {
-    fill: var(--zone-background-light-theme);
-}
-
 .fil-background {
-    fill: var(--background-dark-theme);
+    fill: var(--mmu-bg);
 }
-
-html.theme--light .fil-background {
-    fill: var(--background-light-theme);
-}
-
 .tool-text {
     font-size: 28px;
-    font-weight: bold;
+    font-weight: 700;
 }
-
 .tool-bypass {
     font-size: 18px;
-    font-weight: bold;
+    font-weight: 700;
 }
 
 @keyframes fadeInOut {
@@ -577,10 +591,19 @@ html.theme--light .fil-background {
     }
 }
 .filament-animation {
-    transition: height 0.5s ease-in;
+    transition: height 0.5s var(--ss-e-smooth);
 }
 
 .form-tip-effect {
     animation: form-tip 1s infinite;
+}
+
+.fade-enter-active,
+.fade-leave-active {
+    transition: opacity 0.3s ease;
+}
+.fade-enter,
+.fade-leave-to {
+    opacity: 0;
 }
 </style>

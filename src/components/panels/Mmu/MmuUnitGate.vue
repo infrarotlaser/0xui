@@ -1,27 +1,29 @@
 <template>
-    <div class="d-flex flex-column align-center" :class="cursorType" @click="handleClickGate" @contextmenu.prevent>
-        <div class="d-flex flex-wrap mb-n5 pt-1 position-relative">
-            <mmu-unit-gate-spool
-                class="position-relative zindex-1"
-                :gate-index="gateIndex"
-                :show-details="showDetails"
-                :is-selected="isSelected"
-                :unhighlight-spools="unhighlightSpools" />
-        </div>
-
-        <div class="mmu-unit-box d-flex zindex-3 pb-1 pt-2 position-relative" :class="gateClass">
-            <div class="d-flex w-100 gate-contents">
-                <span class="gate-number rounded" :class="gateNumberClass">
-                    {{ gateName }}
-                </span>
-            </div>
-        </div>
+    <div
+        class="mmu-gate"
+        :class="{ 'mmu-gate--menu': showContextMenu }"
+        role="button"
+        tabindex="0"
+        :aria-label="ariaLabel"
+        :aria-haspopup="showContextMenu ? 'menu' : null"
+        :aria-pressed="showContextMenu ? null : String(isSelected)"
+        @click="handleClickGate"
+        @keydown.enter.prevent="handleClickGate"
+        @keydown.space.prevent="handleClickGate"
+        @contextmenu.prevent>
+        <mmu-unit-gate-spool
+            class="mmu-gate__spool"
+            :gate-index="gateIndex"
+            :show-details="showDetails"
+            :is-selected="isSelected"
+            :unhighlight-spools="unhighlightSpools" />
+        <span class="mmu-gate__number" :class="gateNumberClass">{{ gateName }}</span>
         <mmu-unit-gate-menu
-            v-model="contextMenu"
+            v-if="showContextMenu"
+            ref="menu"
             :gate-index="gateIndex"
             :mmu-machine-unit="mmuMachineUnit"
-            :menu-x="menuX"
-            :menu-y="menuY"
+            :position="menuPosition"
             :selected-gate="selectedGate"
             @select-gate="selectGate"
             @edit-filament="$emit('edit-filament', $event)" />
@@ -29,15 +31,19 @@
 </template>
 
 <script lang="ts">
+/**
+ * One gate of a unit (Mainsail MmuUnitGate): its spool on the gate strip and
+ * the gate number, ringed by availability (green available, amber unknown)
+ * and filled with the accent when selected. A press opens the gate menu where
+ * the panel shows one, otherwise it selects the gate (dialogs).
+ */
 import { Component, Mixins, Prop } from 'vue-property-decorator'
-import type { LongpressEvent } from '@/directives/longpress'
 import BaseMixin from '@/components/mixins/base'
 import MmuMixin, { MmuMachineUnit, TOOL_GATE_BYPASS } from '@/components/mixins/mmu'
 import MmuUnitGateMenu from '@/components/panels/Mmu/MmuUnitGateMenu.vue'
+import MmuUnitGateSpool from '@/components/panels/Mmu/MmuUnitGateSpool.vue'
 
-@Component({
-    components: { MmuUnitGateMenu },
-})
+@Component({ components: { MmuUnitGateMenu, MmuUnitGateSpool } })
 export default class MmuUnitGate extends Mixins(BaseMixin, MmuMixin) {
     @Prop({ required: true }) readonly gateIndex!: number
     @Prop({ required: false }) readonly mmuMachineUnit!: MmuMachineUnit
@@ -47,17 +53,16 @@ export default class MmuUnitGate extends Mixins(BaseMixin, MmuMixin) {
     @Prop({ default: false }) readonly unhighlightSpools!: boolean
     @Prop({ default: false }) readonly hasBypass!: boolean
 
-    closeTimeout: number | null = null
-    contextMenu = false
-    menuX = 0
-    menuY = 0
-
-    get cursorType() {
-        return this.showContextMenu ? 'gate-menu' : 'gate-selection'
-    }
+    menuPosition: { x: number; y: number } | null = null
 
     get gateName() {
-        return this.gateIndex === TOOL_GATE_BYPASS ? 'Bypass' : this.gateIndex.toString()
+        return this.gateIndex === TOOL_GATE_BYPASS ? this.$t('Panels.MmuPanel.Bypass') : this.gateIndex.toString()
+    }
+
+    get ariaLabel() {
+        if (this.gateIndex === TOOL_GATE_BYPASS) return this.$t('Panels.MmuPanel.Bypass').toString()
+
+        return `${this.$t('Panels.MmuPanel.Gate')} ${this.gateIndex}`
     }
 
     get gateStatus() {
@@ -66,10 +71,10 @@ export default class MmuUnitGate extends Mixins(BaseMixin, MmuMixin) {
 
     get gateNumberClass() {
         return {
-            active: this.isSelected,
-            'border-unknown': this.gateStatus < 0,
-            'border-active': this.gateStatus > 0,
-            bypass: this.gateIndex === TOOL_GATE_BYPASS,
+            'is-selected': this.isSelected,
+            'is-unknown': this.gateStatus < 0,
+            'is-available': this.gateStatus > 0,
+            'is-bypass': this.gateIndex === TOOL_GATE_BYPASS,
         }
     }
 
@@ -77,29 +82,7 @@ export default class MmuUnitGate extends Mixins(BaseMixin, MmuMixin) {
         return this.selectedGate === this.gateIndex
     }
 
-    get gatePosition() {
-        const firstGateNumber = this.mmuMachineUnit?.first_gate ?? 0
-        return this.gateIndex + 1 - firstGateNumber
-    }
-
-    get firstGate() {
-        return !this.mmuMachineUnit || this.gatePosition === 1
-    }
-
-    get lastGate() {
-        if (!this.mmuMachineUnit || this.gateIndex === TOOL_GATE_BYPASS) return true
-
-        return this.gatePosition === this.mmuMachineUnit?.num_gates && !this.hasBypass
-    }
-
-    get gateClass() {
-        return {
-            'left-gate': this.firstGate,
-            'right-gate': this.lastGate,
-        }
-    }
-
-    handleClickGate(e: MouseEvent) {
+    handleClickGate(e: MouseEvent | KeyboardEvent) {
         if (this.showContextMenu) return this.openContextMenu(e)
 
         this.selectGate()
@@ -109,126 +92,81 @@ export default class MmuUnitGate extends Mixins(BaseMixin, MmuMixin) {
         this.$emit('select-gate', this.gateIndex)
     }
 
-    openContextMenu(e: MouseEvent | LongpressEvent) {
+    /** Opens the menu where the pointer is (the gate's center for the keyboard). */
+    openContextMenu(e: MouseEvent | KeyboardEvent) {
         e.preventDefault()
-
-        this.menuX = (e.clientX ?? 0) - 20
-        this.menuY = (e.clientY ?? 0) - 20
-
-        this.closeContextMenu()
-
-        this.contextMenu = true
-        this.closeTimeout = window.setTimeout(() => {
-            this.closeContextMenu()
-        }, 8000)
-    }
-
-    closeContextMenu() {
-        this.clearCloseTimeout()
-        this.contextMenu = false
-    }
-
-    clearCloseTimeout() {
-        if (this.closeTimeout === null) return
-        clearTimeout(this.closeTimeout)
-        this.closeTimeout = null
-    }
-
-    beforeDestroy() {
-        this.clearCloseTimeout()
+        const rect = (this.$el as HTMLElement).getBoundingClientRect()
+        const pointer = e instanceof MouseEvent && e.detail > 0
+        this.menuPosition = {
+            x: pointer ? e.clientX : rect.left + rect.width / 2,
+            y: pointer ? e.clientY : rect.top + rect.height / 2,
+        }
+        this.$nextTick(() => (this.$refs.menu as MmuUnitGateMenu | undefined)?.open())
     }
 }
 </script>
 
 <style scoped>
-.zindex-1 {
-    z-index: 1;
-}
-
-.zindex-3 {
-    z-index: 3;
-}
-
-.gate-number {
-    margin-left: 2px;
-    border: 2px solid #808080;
-    width: 80%;
-    position: relative;
-    z-index: 4;
-    text-align: center;
-    color: #c0c0c0;
-    font-weight: bold;
-    line-height: 16px;
-    font-size: 14px;
-}
-
-html.theme--light .gate-number {
-    color: #5d5d5d;
-}
-
-.gate-number.active {
-    color: #000000;
-    background-color: limegreen;
-}
-
-.gate-number.bypass {
-    font-size: 10px;
-    text-transform: uppercase;
-    width: 90%;
-    border-color: transparent !important;
-}
-
-.gate-number.border-active {
-    border-color: green;
-}
-
-.gate-number.border-unknown {
-    border-color: orange;
-}
-
-.mmu-unit-box {
-    box-shadow: inset 0 4px 4px -4px #ffffff80;
-    background-image: linear-gradient(to bottom, #3c3c3c 0%, #2c2c2c 100%);
-    justify-content: center;
-    width: 100%;
-}
-
-html.theme--light .mmu-unit-box {
-    box-shadow: inset 0 4px 4px -4px #ffffff80;
-    background-image: linear-gradient(to bottom, #c0c0c0 0%, #f0f0f0 100%);
-}
-
-.left-gate {
-    border-radius: 8px 0 0 0;
-    margin-left: -16px;
-    width: calc(100% + 16px);
-}
-
-.left-gate .gate-contents {
-    margin-left: 16px;
-}
-
-.right-gate {
-    border-radius: 0 8px 0 0;
-    margin-right: -16px;
-    width: calc(100% + 16px);
-}
-
-.right-gate .gate-contents {
-    margin-right: 16px;
-}
-
-.left-gate.right-gate {
-    border-radius: 8px 8px 0 0;
-    width: calc(100% + 32px);
-    margin-right: -16px;
-}
-
-.gate-selection {
+.mmu-gate {
+    display: flex;
+    flex: 0 1 var(--mmu-spool-w, 56px);
+    flex-direction: column;
+    align-items: center;
+    min-width: 0;
     cursor: pointer;
+    outline: none;
+    -webkit-tap-highlight-color: transparent;
 }
-
-.gate-menu {
+.mmu-gate--menu {
     cursor: context-menu;
+}
+.mmu-gate__spool {
+    position: relative;
+    z-index: 1;
+    margin-bottom: -22px;
+}
+.mmu-gate__number {
+    position: relative;
+    z-index: 3;
+    width: 80%;
+    margin: 6px 0 4px;
+    border-radius: var(--ss-r-sm);
+    box-shadow: inset 0 0 0 1.5px var(--ss-ink-4);
+    color: var(--ss-text-faint);
+    font: 600 13px/18px var(--ss-font);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    transition:
+        background-color 0.2s ease,
+        box-shadow 0.2s ease,
+        color 0.2s ease;
+}
+.mmu-gate__number.is-available {
+    box-shadow: inset 0 0 0 1.5px var(--ss-success);
+    color: var(--ss-text-strong);
+}
+.mmu-gate__number.is-unknown {
+    box-shadow: inset 0 0 0 1.5px var(--ss-warning);
+    color: var(--ss-warning-text);
+}
+.mmu-gate__number.is-bypass {
+    width: 100%;
+    overflow: hidden;
+    box-shadow: none;
+    color: var(--ss-text);
+    font-size: 8.5px;
+    letter-spacing: 0.02em;
+    text-overflow: clip;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+.mmu-gate__number.is-selected {
+    background: var(--ss-accent);
+    box-shadow: none;
+    color: var(--ss-on-accent);
+}
+.mmu-gate:focus-visible .mmu-gate__number {
+    outline: 2px solid var(--ss-accent);
+    outline-offset: 2px;
 }
 </style>

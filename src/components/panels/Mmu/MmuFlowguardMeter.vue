@@ -5,7 +5,7 @@
                 cx="70"
                 cy="70"
                 r="50"
-                class="v-progress-circular__underlay"
+                class="underlay"
                 fill="transparent"
                 stroke-width="18"
                 :stroke-dasharray="CIRCUMFERENCE"
@@ -90,7 +90,7 @@
             :y1="Y1_ZERO"
             x2="70"
             y2="70"
-            stroke="white"
+            class="zero-line"
             stroke-width="2"
             stroke-dashoffset="0"
             stroke-dasharray="18,63" />
@@ -124,6 +124,7 @@
 </template>
 
 <script lang="ts">
+/** The flowguard meter (Mainsail MmuFlowguardMeter): tangle left, clog right, the trigger when it fires. */
 import { Component, Mixins, Ref, Watch } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import MmuMixin from '@/components/mixins/mmu'
@@ -269,20 +270,30 @@ export default class MmuFlowguardMeter extends Mixins(BaseMixin, MmuMixin) {
 </script>
 
 <style scoped>
+svg {
+    display: block;
+    font-family: var(--ss-font);
+}
+.underlay {
+    stroke: var(--ss-ink-3);
+}
+.zero-line {
+    stroke: var(--ss-text-strong);
+}
+.primary-color {
+    stroke: var(--ss-accent);
+}
+.warning-color {
+    stroke: var(--ss-danger);
+}
+.small-text-color {
+    fill: var(--ss-accent-text);
+}
+.small-text-warning {
+    fill: var(--ss-danger-text);
+}
 .disabled-flowguard {
     opacity: 0.5;
     cursor: not-allowed;
-}
-.primary-color {
-    stroke: var(--v-primary-lighten1, #2ca9bc);
-}
-.warning-color {
-    stroke: var(--v-error-base, #ff0000);
-}
-.small-text-color {
-    fill: var(--v-primary-lighten1, #2ca9bc);
-}
-.small-text-warning {
-    fill: var(--v-error-base, #ff0000);
 }
 </style>

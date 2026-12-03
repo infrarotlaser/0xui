@@ -1,99 +1,76 @@
 <template>
     <div>
-        <settings-row :title="$t('Panels.MmuPanel.MmuMaintenanceDialog.MotorSync')" dense>
-            <v-row dense>
-                <v-col class="col-6">
-                    <v-btn
-                        block
-                        small
-                        :disabled="!canSend || mmuSyncDrive"
-                        color="secondary"
-                        @click="doSend('MMU_SYNC_GEAR_MOTOR SYNC=1')">
-                        <v-icon left>{{ mdiSync }}</v-icon>
-                        {{ $t('Panels.MmuPanel.MmuMaintenanceDialog.Sync') }}
-                    </v-btn>
-                </v-col>
-                <v-col class="col-6">
-                    <v-btn
-                        block
-                        small
-                        :disabled="!canSend || !mmuSyncDrive"
-                        color="secondary"
-                        @click="doSend('MMU_SYNC_GEAR_MOTOR SYNC=0')">
-                        <v-icon left>{{ mdiSyncOff }}</v-icon>
-                        {{ $t('Panels.MmuPanel.MmuMaintenanceDialog.Unsync') }}
-                    </v-btn>
-                </v-col>
-            </v-row>
-        </settings-row>
-        <settings-row :title="$t('Panels.MmuPanel.MmuMaintenanceDialog.ExtruderOnly')" dense>
-            <v-row dense>
-                <v-col class="col-6">
-                    <v-btn
-                        block
-                        small
-                        :disabled="!canSend"
-                        color="secondary"
-                        @click="doSend('MMU_LOAD EXTRUDER_ONLY=1')">
-                        <v-icon left>{{ mdiDownloadOutline }}</v-icon>
-                        {{ $t('Panels.MmuPanel.MmuMaintenanceDialog.Load') }}
-                    </v-btn>
-                </v-col>
-                <v-col class="col-6">
-                    <v-btn
-                        block
-                        small
-                        :disabled="!canSend"
-                        color="secondary"
-                        @click="doSend('MMU_UNLOAD EXTRUDER_ONLY=1')">
-                        <v-icon left>{{ mdiUploadOutline }}</v-icon>
-                        {{ $t('Panels.MmuPanel.MmuMaintenanceDialog.Unload') }}
-                    </v-btn>
-                </v-col>
-            </v-row>
-        </settings-row>
-        <settings-row :title="$t('Panels.MmuPanel.MmuMaintenanceDialog.MmuMotors')" dense>
-            <v-row dense>
-                <v-col class="col-6">
-                    <v-btn block small :disabled="!canSend" color="secondary" @click="doSend('MMU_MOTORS_ON')">
-                        <v-icon left>{{ mdiEngineOutline }}</v-icon>
-                        {{ $t('Panels.MmuPanel.MmuMaintenanceDialog.On') }}
-                    </v-btn>
-                </v-col>
-                <v-col class="col-6">
-                    <v-btn block small :disabled="!canSend" color="secondary" @click="doSend('MMU_MOTORS_OFF')">
-                        <v-icon left>{{ mdiEngineOffOutline }}</v-icon>
-                        {{ $t('Panels.MmuPanel.MmuMaintenanceDialog.Off') }}
-                    </v-btn>
-                </v-col>
-            </v-row>
-        </settings-row>
-
-        <v-divider class="my-6" />
+        <div class="mrow">
+            <div class="mrow__text">
+                <span class="mrow__title">{{ $t('Panels.MmuPanel.MmuMaintenanceDialog.MotorSync') }}</span>
+            </div>
+            <div class="mrow__ctl mrow__ctl--wide">
+                <ss-button
+                    size="sm"
+                    :icon="icons.Link"
+                    :disabled="!canSend || mmuSyncDrive"
+                    @click="doSend('MMU_SYNC_GEAR_MOTOR SYNC=1')">
+                    {{ $t('Panels.MmuPanel.MmuMaintenanceDialog.Sync') }}
+                </ss-button>
+                <ss-button
+                    size="sm"
+                    :icon="icons.Unlink"
+                    :disabled="!canSend || !mmuSyncDrive"
+                    @click="doSend('MMU_SYNC_GEAR_MOTOR SYNC=0')">
+                    {{ $t('Panels.MmuPanel.MmuMaintenanceDialog.Unsync') }}
+                </ss-button>
+            </div>
+        </div>
+        <div class="mrow">
+            <div class="mrow__text">
+                <span class="mrow__title">{{ $t('Panels.MmuPanel.MmuMaintenanceDialog.ExtruderOnly') }}</span>
+            </div>
+            <div class="mrow__ctl mrow__ctl--wide">
+                <ss-button
+                    size="sm"
+                    :icon="icons.ArrowDownToLine"
+                    :disabled="!canSend"
+                    @click="doSend('MMU_LOAD EXTRUDER_ONLY=1')">
+                    {{ $t('Panels.MmuPanel.MmuMaintenanceDialog.Load') }}
+                </ss-button>
+                <ss-button
+                    size="sm"
+                    :icon="icons.ArrowUpFromLine"
+                    :disabled="!canSend"
+                    @click="doSend('MMU_UNLOAD EXTRUDER_ONLY=1')">
+                    {{ $t('Panels.MmuPanel.MmuMaintenanceDialog.Unload') }}
+                </ss-button>
+            </div>
+        </div>
+        <div class="mrow">
+            <div class="mrow__text">
+                <span class="mrow__title">{{ $t('Panels.MmuPanel.MmuMaintenanceDialog.MmuMotors') }}</span>
+            </div>
+            <div class="mrow__ctl mrow__ctl--wide">
+                <ss-button size="sm" :icon="icons.Power" :disabled="!canSend" @click="doSend('MMU_MOTORS_ON')">
+                    {{ $t('Panels.MmuPanel.MmuMaintenanceDialog.On') }}
+                </ss-button>
+                <ss-button size="sm" :icon="icons.PowerOff" :disabled="!canSend" @click="doSend('MMU_MOTORS_OFF')">
+                    {{ $t('Panels.MmuPanel.MmuMaintenanceDialog.Off') }}
+                </ss-button>
+            </div>
+        </div>
     </div>
 </template>
 
 <script lang="ts">
+/** Maintenance actions (Mainsail MmuMaintenanceDialogActions): gear sync, extruder-only load/unload, motors on/off. */
 import Component from 'vue-class-component'
 import { Mixins } from 'vue-property-decorator'
+import { ArrowDownToLine, ArrowUpFromLine, Link, Power, PowerOff, Unlink } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
 import MmuMixin from '@/components/mixins/mmu'
-import {
-    mdiSync,
-    mdiSyncOff,
-    mdiDownloadOutline,
-    mdiUploadOutline,
-    mdiEngineOutline,
-    mdiEngineOffOutline,
-} from '@mdi/js'
+import SsButton from '@/components/ss/SsButton.vue'
 
-@Component
+@Component({ components: { SsButton } })
 export default class MmuMaintenanceStateDialogActions extends Mixins(BaseMixin, MmuMixin) {
-    mdiSync = mdiSync
-    mdiSyncOff = mdiSyncOff
-    mdiDownloadOutline = mdiDownloadOutline
-    mdiUploadOutline = mdiUploadOutline
-    mdiEngineOutline = mdiEngineOutline
-    mdiEngineOffOutline = mdiEngineOffOutline
+    icons = { ArrowDownToLine, ArrowUpFromLine, Link, Power, PowerOff, Unlink }
 }
 </script>
+
+<style scoped src="@/components/dialogs/mmuDialog.css"></style>

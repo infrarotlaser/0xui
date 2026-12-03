@@ -5,12 +5,13 @@
         <text x="278" y="145" :class="textClass">{{ $t('Panels.MmuPanel.Encoder') }}</text>
         <text x="345" y="145" :class="textClass" font-size="11px">{{ encoderPosText }}</text>
         <transition name="fade">
-            <text v-if="homedToEncoder" x="219.5" y="145" font-weight="bold">H</text>
+            <text v-if="homedToEncoder" x="219.5" y="145" font-weight="bold" class="homed">H</text>
         </transition>
     </g>
 </template>
 
 <script lang="ts">
+/** The encoder on the filament path, with its position and the "H" when homed to it. */
 import { Component, Mixins } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import MmuMixin, { DIRECTION_UNKNOWN, FILAMENT_POS_START_BOWDEN } from '@/components/mixins/mmu'
@@ -49,26 +50,18 @@ export default class MmuFilamentStatusEncoder extends Mixins(BaseMixin, MmuMixin
 text {
     fill: currentColor;
 }
-
+.homed {
+    fill: var(--ss-accent-text);
+}
 .text-disabled {
     opacity: 0.5;
 }
-
 .sensor-disabled {
-    stroke: var(--disabled-stroke);
+    stroke: var(--mmu-disabled-stroke);
     stroke-dasharray: 2, 1;
-    fill: var(--zone-background-dark-theme);
+    fill: var(--mmu-zone);
 }
-
-html.theme--light .sensor-disabled {
-    fill: var(--zone-background-light-theme);
-}
-
 .sensor-normal {
-    fill: var(--zone-background-dark-theme);
-}
-
-html.theme--light .sensor-normal {
-    fill: var(--zone-background-light-theme);
+    fill: var(--mmu-zone);
 }
 </style>

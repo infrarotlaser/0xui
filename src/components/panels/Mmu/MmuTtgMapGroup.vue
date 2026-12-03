@@ -64,13 +64,13 @@ export default class MmuTtgMapLine extends Mixins(BaseMixin, MmuMixin) {
 
 <style scoped>
 .regular {
-    stroke: var(--v-secondary-lighten2, #808080);
-    fill: var(--v-secondary-lighten2, #808080);
-    font-weight: normal;
+    stroke: var(--ss-text-faint);
+    fill: var(--ss-text-faint);
+    font-weight: 500;
 }
 .selected {
-    stroke: var(--v-primary-lighten1, #2ca9bc);
-    fill: var(--v-primary-lighten1, #2ca9bc);
-    font-weight: bold;
+    stroke: var(--ss-accent);
+    fill: var(--ss-accent-text);
+    font-weight: 700;
 }
 </style>

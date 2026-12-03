@@ -1,24 +1,32 @@
 <template>
-    <div>
-        <h3 class="text-h5 mb-3 mt-5">{{ $t('Panels.MmuPanel.MmuMaintenanceDialog.Config') }}</h3>
-
-        <settings-row
-            :title="$t('Panels.MmuPanel.MmuMaintenanceDialog.TxMacroColor')"
-            :sub-title="$t('Panels.MmuPanel.MmuMaintenanceDialog.TxMacroColorDescription')"
-            dense>
-            <v-select v-model="configTMacroColor" :items="tMacroColorOptions" hide-details outlined dense />
-        </settings-row>
-    </div>
+    <section class="msec">
+        <h3 class="msec__title">{{ $t('Panels.MmuPanel.MmuMaintenanceDialog.Config') }}</h3>
+        <div class="mrow">
+            <div class="mrow__text">
+                <span class="mrow__title">{{ $t('Panels.MmuPanel.MmuMaintenanceDialog.TxMacroColor') }}</span>
+                <span class="mrow__sub">{{ $t('Panels.MmuPanel.MmuMaintenanceDialog.TxMacroColorDescription') }}</span>
+            </div>
+            <div class="mrow__ctl mrow__ctl--wide">
+                <ss-select
+                    :value="configTMacroColor"
+                    :items="tMacroColorOptions"
+                    :menu-width="200"
+                    @input="configTMacroColor = $event" />
+            </div>
+        </div>
+    </section>
 </template>
 
 <script lang="ts">
+/** Maintenance config (Mainsail MmuMaintenanceDialogConfig): the Tx macro color, `MMU_TEST_CONFIG t_macro_color=`. */
 import Component from 'vue-class-component'
 import { Mixins } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import MmuMixin from '@/components/mixins/mmu'
+import SsSelect from '@/components/ss/SsSelect.vue'
 
-@Component
-export default class MmuMaintenanceStateDialogLeds extends Mixins(BaseMixin, MmuMixin) {
+@Component({ components: { SsSelect } })
+export default class MmuMaintenanceStateDialogConfig extends Mixins(BaseMixin, MmuMixin) {
     get configTMacroColor() {
         return this.mmuSettings?.t_macro_color ?? 'slicer'
     }
@@ -37,3 +45,5 @@ export default class MmuMaintenanceStateDialogLeds extends Mixins(BaseMixin, Mmu
     }
 }
 </script>
+
+<style scoped src="@/components/dialogs/mmuDialog.css"></style>

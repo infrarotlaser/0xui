@@ -1,36 +1,31 @@
 <template>
-    <v-card class="mmuEditTtgMapDialogTool" :class="cardClasses" @click="selectTool">
-        <v-card-title class="justify-center py-0">{{ title }}</v-card-title>
-        <v-card-text class="px-2 py-0">
-            <v-row>
-                <v-col cols="5" class="pr-0">
-                    <mmu-unit-gate-spool svg-class="w-100" :gate-index="gate" />
-                </v-col>
-                <v-col cols="7" class="d-flex flex-column justify-space-between pl-1">
-                    <div class="body-2 text-center">
-                        <div>{{ $t('Panels.MmuPanel.TtgMapDialog.Gate') }}</div>
-                        <div class="body-1 font-weight-bold">#{{ gate }}</div>
-                    </div>
-                    <div class="body-2 text-center">
-                        <v-divider />
-                        <div class="font-smaller text-truncate">
-                            <span class="infinity">&infin;</span>
-                            {{ endlessSpoolText }}
-                        </div>
-                    </div>
-                </v-col>
-            </v-row>
-        </v-card-text>
-    </v-card>
+    <button type="button" class="ttg-tool" :class="cardClasses" :aria-pressed="String(isSelected)" @click="selectTool">
+        <span class="ttg-tool__title">{{ title }}</span>
+        <span class="ttg-tool__body">
+            <mmu-unit-gate-spool class="ttg-tool__spool" svg-class="ttg-tool__svg" :gate-index="gate" />
+            <span class="ttg-tool__info">
+                <span class="ttg-tool__gate">
+                    <span>{{ $t('Panels.MmuPanel.TtgMapDialog.Gate') }}</span>
+                    <strong>#{{ gate }}</strong>
+                </span>
+                <span class="ttg-tool__es">
+                    <span class="ttg-tool__inf">&infin;</span>
+                    {{ endlessSpoolText }}
+                </span>
+            </span>
+        </span>
+    </button>
 </template>
 
 <script lang="ts">
+/** A tool card of the TTG dialog (Mainsail MmuEditTtgMapDialogTool): its gate's spool, the gate and its endless spool gates. */
 import Component from 'vue-class-component'
 import { Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import MmuMixin, { TOOL_GATE_BYPASS, TOOL_GATE_UNKNOWN } from '@/components/mixins/mmu'
+import MmuUnitGateSpool from '@/components/panels/Mmu/MmuUnitGateSpool.vue'
 
-@Component
+@Component({ components: { MmuUnitGateSpool } })
 export default class MmuEditTtgMapDialogTool extends Mixins(BaseMixin, MmuMixin) {
     @Prop({ required: true }) readonly gate!: number
     @Prop({ required: true }) readonly tool!: number
@@ -68,30 +63,81 @@ export default class MmuEditTtgMapDialogTool extends Mixins(BaseMixin, MmuMixin)
 </script>
 
 <style scoped>
-.mmuEditTtgMapDialogTool {
-    min-width: 105px;
-    flex-basis: 0;
-    background: #2c2c2c;
+.ttg-tool {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+    padding: 6px 8px 8px;
+    border: 0;
+    border-radius: var(--ss-r-lg);
+    background: var(--ss-raised-2);
+    box-shadow: inset 0 0 0 1px var(--ss-line-faint);
+    color: var(--ss-text-strong);
+    font-family: var(--ss-font);
+    text-align: center;
     cursor: pointer;
+    transition:
+        background-color 0.15s ease,
+        box-shadow 0.15s ease,
+        opacity 0.2s ease,
+        transform var(--ss-d-snappy) var(--ss-e-snappy);
 }
-
-html.theme--light .mmuEditTtgMapDialogTool {
-    background: #f0f0f0;
+@media (hover: hover) {
+    .ttg-tool:hover {
+        background: var(--ss-fill);
+    }
 }
-
-.mmuEditTtgMapDialogTool.is-selected {
-    background: #595959 !important;
+.ttg-tool:active {
+    transform: scale(0.97);
 }
-
-.mmuEditTtgMapDialogTool.is-disabled {
+.ttg-tool:focus-visible {
+    outline: 2px solid var(--ss-accent);
+    outline-offset: 2px;
+}
+.ttg-tool.is-selected {
+    background: var(--ss-accent-soft);
+    box-shadow: inset 0 0 0 1.5px var(--ss-accent);
+}
+.ttg-tool.is-disabled {
     opacity: 0.5;
 }
-
-.font-smaller {
-    font-size: 0.75rem;
+.ttg-tool__title {
+    font-size: 16px;
+    font-weight: 700;
 }
-
-.infinity {
+.ttg-tool__body {
+    display: grid;
+    grid-template-columns: 40% minmax(0, 1fr);
+    align-items: center;
+    gap: 4px;
+}
+.ttg-tool__spool :deep(.ttg-tool__svg) {
+    width: 100%;
+}
+.ttg-tool__info {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+}
+.ttg-tool__gate {
+    display: grid;
+    color: var(--ss-text);
+    font-size: 12px;
+}
+.ttg-tool__gate strong {
+    color: var(--ss-text-strong);
+    font-size: 14px;
+}
+.ttg-tool__es {
+    overflow: hidden;
+    padding-top: 4px;
+    border-top: 1px solid var(--ss-line-faint);
+    color: var(--ss-text-faint);
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.ttg-tool__inf {
     position: relative;
     top: 1px;
 }

@@ -3,12 +3,13 @@
         <circle cx="258" :cy="yPosition" r="8" stroke-width="1" :class="circleClass" />
         <text x="278" :y="yPosition + 5" :class="textClass">{{ sensorText }}</text>
         <transition name="fade">
-            <text v-if="homedTo" x="219.5" :y="yPosition + 5" font-weight="bold">H</text>
+            <text v-if="homedTo" x="219.5" :y="yPosition + 5" font-weight="bold" class="homed">H</text>
         </transition>
     </g>
 </template>
 
 <script lang="ts">
+/** A sensor on the filament path: green when triggered, dashed when disabled, "H" when homed to it. */
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import MmuMixin, {
@@ -63,46 +64,26 @@ export default class MmuFilamentStatusSensor extends Mixins(BaseMixin, MmuMixin)
 text {
     fill: currentColor;
 }
-
+.homed {
+    fill: var(--ss-accent-text);
+}
 .text-disabled {
     opacity: 0.5;
 }
-
 .sensor-triggered {
-    fill: limegreen;
+    fill: var(--mmu-triggered);
+    stroke: var(--mmu-triggered);
 }
-
 .sensor-disabled {
-    stroke: var(--disabled-stroke);
+    stroke: var(--mmu-disabled-stroke);
     stroke-dasharray: 2, 1;
-    fill: var(--zone-background-dark-theme);
+    fill: var(--mmu-zone);
 }
-
-html.theme--light .sensor-disabled {
-    fill: var(--zone-background-light-theme);
-}
-
 .sensor-open {
-    fill: var(--zone-background-dark-theme);
+    fill: var(--mmu-zone);
 }
-
-html.theme--light .sensor-open {
-    fill: var(--zone-background-light-theme);
-}
-
-.sensor-disabled.outside-zone {
-    fill: var(--background-dark-theme);
-}
-
-html.theme--light .sensor-disabled.outside-zone {
-    fill: var(--background-light-theme);
-}
-
+.sensor-disabled.outside-zone,
 .sensor-open.outside-zone {
-    fill: var(--background-dark-theme);
-}
-
-html.theme--light .sensor-open.outside-zone {
-    fill: var(--background-light-theme);
+    fill: var(--mmu-bg);
 }
 </style>

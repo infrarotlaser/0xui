@@ -5,7 +5,7 @@
                 cx="70"
                 cy="70"
                 r="50"
-                class="v-progress-circular__underlay"
+                class="underlay"
                 fill="transparent"
                 stroke-width="18"
                 :stroke-dasharray="CIRCUMFERENCE"
@@ -49,7 +49,7 @@
             :y1="Y1_START"
             x2="70"
             y2="70"
-            stroke="white"
+            class="zero-line"
             stroke-width="2"
             stroke-dashoffset="0"
             stroke-dasharray="22,63" />
@@ -74,7 +74,7 @@
             text-anchor="middle"
             class="small-text-color"
             font-size="12px">
-            Auto
+            {{ $t('Ss.Mmu.Auto') }}
         </text>
         <text x="32" y="139" text-anchor="end" class="small-text-color" font-size="12px">
             {{ encoderDetectionLength }}
@@ -84,6 +84,7 @@
 </template>
 
 <script lang="ts">
+/** The encoder clog meter (Mainsail MmuClogMeter): headroom on a 300° dial, flow rate in the middle. */
 import { Component, Mixins, Ref, Watch } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import MmuMixin, { DIRECTION_UNKNOWN } from '@/components/mixins/mmu'
@@ -205,17 +206,27 @@ export default class MmuClogMeter extends Mixins(BaseMixin, MmuMixin) {
 </script>
 
 <style scoped>
+svg {
+    display: block;
+    font-family: var(--ss-font);
+}
+.underlay {
+    stroke: var(--ss-ink-3);
+}
+.zero-line {
+    stroke: var(--ss-text-strong);
+}
+.primary-color {
+    stroke: var(--ss-accent);
+}
+.warning-color {
+    stroke: var(--ss-danger);
+}
+.small-text-color {
+    fill: var(--ss-accent-text);
+}
 .disabled-clog {
     opacity: 0.5;
     cursor: not-allowed;
-}
-.primary-color {
-    stroke: var(--v-primary-lighten1, #2ca9bc);
-}
-.warning-color {
-    stroke: var(--v-error-base, #ff0000);
-}
-.small-text-color {
-    fill: var(--v-primary-lighten1, #2ca9bc);
 }
 </style>

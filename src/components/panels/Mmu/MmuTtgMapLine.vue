@@ -65,10 +65,13 @@ export default class MmuTtgMapLine extends Mixins(BaseMixin, MmuMixin) {
 </script>
 
 <style scoped>
+path {
+    transition: stroke 0.2s ease;
+}
 .stroke-regular-color {
-    stroke: var(--v-secondary-lighten2, #808080);
+    stroke: var(--ss-text-faint);
 }
 .stroke-selected-color {
-    stroke: var(--v-primary-lighten1, #2ca9bc);
+    stroke: var(--ss-accent);
 }
 </style>

@@ -1,25 +1,19 @@
 <template>
-    <v-list-item :lines="lines" :class="listItemClass">
-        <v-list-item-content class="my-0">
-            <div class="text-overline reduced-line-height" :class="toplineClass">{{ title }}</div>
-            <v-list-item-title :class="titleClass">
-                {{ name }}
-            </v-list-item-title>
-            <v-list-item-subtitle class="d-flex justify-space-between w-100" :class="subtitleClass">
-                {{ subtitle }}
-            </v-list-item-subtitle>
-            <v-list-item-subtitle class="d-flex justify-space-between w-100 smaller-font">
-                {{ extra }}
-            </v-list-item-subtitle>
-        </v-list-item-content>
-    </v-list-item>
+    <div class="mmu-sum" :class="{ 'mmu-sum--compact': compact, 'mmu-sum--off': !gateStatus }">
+        <div class="mmu-sum__over">{{ title }}</div>
+        <div class="mmu-sum__name">{{ name }}</div>
+        <div class="mmu-sum__sub">{{ subtitle }}</div>
+        <div class="mmu-sum__extra">{{ extra }}</div>
+    </div>
 </template>
 
 <script lang="ts">
+/** A gate's filament (Mainsail MmuGateSummary): vendor, name, material and temperature, speed, spool. */
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import MmuMixin, { TOOL_GATE_BYPASS } from '@/components/mixins/mmu'
 import { ServerSpoolmanStateSpool } from '@/store/server/spoolman/types'
+import { mmuWeightText } from '@/components/panels/Mmu/mmuHelpers'
 
 @Component({})
 export default class MmuGateSummary extends Mixins(BaseMixin, MmuMixin) {
@@ -32,14 +26,10 @@ export default class MmuGateSummary extends Mixins(BaseMixin, MmuMixin) {
         return status[this.gateIndex] ?? 0
     }
 
-    get lines() {
-        return this.compact ? 'three' : 'two'
-    }
-
     get title() {
         const output = []
 
-        if (!this.compact && this.gateIndex === TOOL_GATE_BYPASS) output.push('Bypass')
+        if (!this.compact && this.gateIndex === TOOL_GATE_BYPASS) output.push(this.$t('Panels.MmuPanel.Bypass'))
         else if (!this.compact) output.push(`@${this.gateIndex}`)
 
         if (this.vendorText) output.push(this.vendorText)
@@ -56,15 +46,16 @@ export default class MmuGateSummary extends Mixins(BaseMixin, MmuMixin) {
     get subtitle() {
         const output = [this.gateMaterial]
         if (this.gateTemperature > 0) output.push(`${this.gateTemperature}°C`)
-        if (this.gateSpeedOverride !== 100) output.push(`Speed: ${this.gateSpeedOverride.toFixed(0)}%`)
+        if (this.gateSpeedOverride !== 100)
+            output.push(this.$t('Ss.Mmu.Speed', { speed: this.gateSpeedOverride.toFixed(0) }).toString())
 
         return output.join(' | ')
     }
 
     get extra() {
-        if (!this.spoolmanSpool) return 'No spool ID'
+        if (!this.spoolmanSpool) return this.$t('Ss.Mmu.NoSpoolId').toString()
 
-        const output = [`Spool ID: #${this.gateSpoolId}`]
+        const output = [this.$t('Ss.Mmu.SpoolIdValue', { id: this.gateSpoolId }).toString()]
         if (this.weightText) output.push(this.weightText)
         if (this.lengthText) output.push(this.lengthText)
 
@@ -110,18 +101,8 @@ export default class MmuGateSummary extends Mixins(BaseMixin, MmuMixin) {
     get weightText() {
         const remaining = this.spoolmanSpool?.remaining_weight ?? null
         const total = this.spoolmanSpool?.initial_weight ?? this.spoolmanSpool?.filament?.weight ?? null
-        if (remaining === null || total === null) return null
 
-        if (total >= 1000) {
-            let totalRound = Math.floor(total / 1000)
-            if (totalRound !== total / 1000) {
-                totalRound = Math.round(total / 100) / 10
-            }
-
-            return `${Math.round(remaining)}g / ${totalRound}kg`
-        }
-
-        return `${Math.round(remaining)} / ${Math.round(total)}g`
+        return mmuWeightText(remaining, total)
     }
 
     get lengthText() {
@@ -130,53 +111,65 @@ export default class MmuGateSummary extends Mixins(BaseMixin, MmuMixin) {
 
         return `${Math.round(remaining / 1000)}m`
     }
-
-    get listItemClass() {
-        return {
-            'disabled-panel': !this.gateStatus,
-            'px-0': this.compact,
-        }
-    }
-
-    get toplineClass() {
-        return {
-            'mb-2': !this.compact,
-            'mb-1': this.compact,
-            'small-overline-font': this.compact,
-        }
-    }
-
-    get titleClass() {
-        return {
-            'text-h7': this.compact,
-            'text-h6': !this.compact,
-            'mb-1': true,
-        }
-    }
-
-    get subtitleClass() {
-        return {
-            'smaller-font': this.compact,
-        }
-    }
 }
 </script>
 
 <style scoped>
-.reduced-line-height {
-    line-height: 1em;
+.mmu-sum {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+    padding: 4px 0 12px;
+    font-family: var(--ss-font);
+    transition: opacity 0.2s ease;
 }
-
-.smaller-font {
-    font-size: 0.8em;
-}
-
-.small-overline-font {
-    line-height: 0.7em;
-    font-size: 0.7em !important;
-}
-
-.disabled-panel {
+.mmu-sum--off {
     opacity: 0.5;
+}
+.mmu-sum--compact {
+    padding: 4px 0;
+}
+.mmu-sum__over {
+    margin-bottom: 4px;
+    overflow: hidden;
+    color: var(--ss-text-faint);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-overflow: ellipsis;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+.mmu-sum--compact .mmu-sum__over {
+    margin-bottom: 1px;
+    font-size: 9.5px;
+}
+.mmu-sum__name {
+    overflow: hidden;
+    color: var(--ss-text-strong);
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.mmu-sum--compact .mmu-sum__name {
+    font-size: 13px;
+}
+.mmu-sum__sub,
+.mmu-sum__extra {
+    overflow: hidden;
+    color: var(--ss-text);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.mmu-sum__extra {
+    color: var(--ss-text-faint);
+    font-size: 11px;
+}
+.mmu-sum--compact .mmu-sum__sub {
+    font-size: 11px;
 }
 </style>

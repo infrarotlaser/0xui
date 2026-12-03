@@ -32,11 +32,11 @@ export default class MmuTtgMapTool extends Mixins(BaseMixin, MmuMixin) {
     }
 
     get fill() {
-        return this.tool === this.selectedTool ? 'var(--v-primary-lighten1, #2CA9BC)' : 'currentColor'
+        return this.tool === this.selectedTool ? 'var(--ss-accent-text)' : 'currentColor'
     }
 
     get fontWeight() {
-        return this.tool === this.selectedTool ? 'bold' : 'inherit'
+        return this.tool === this.selectedTool ? '700' : '500'
     }
 }
 </script>
