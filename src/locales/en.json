@@ -1591,6 +1591,9 @@
         }
     },
     "Ss": {
+        "Afc": {
+            "Unknown": "Unknown"
+        },
         "Collapse": "Collapse {title}",
         "ConfigHistory": {
             "Added": "added",
@@ -1907,6 +1910,9 @@
             "SwitchPrinter": "Switch printer"
         },
         "Show": "Show",
+        "Spoolman": {
+            "Unknown": "Unknown"
+        },
         "Status": {
             "ClearMessage": "Clear message",
             "CurrentObject": "Printing now",
