@@ -21,3 +21,6 @@ cypress/screenshots/
 cypress/videos/
 components.d.ts
 i18n-extract
+
+# dev server caches outside node_modules (VITE_CACHE_DIR)
+.vite-cache

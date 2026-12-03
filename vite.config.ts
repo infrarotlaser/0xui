@@ -75,6 +75,8 @@ const PWAConfig: Partial<VitePWAOptions> = {
 
 // https://vitejs.dev/config/
 export default defineConfig({
+    // VITE_CACHE_DIR: several dev servers sharing one node_modules need caches of their own
+    cacheDir: process.env.VITE_CACHE_DIR || 'node_modules/.vite',
     plugins: [
         VitePWA(PWAConfig),
         buildVersion(),
