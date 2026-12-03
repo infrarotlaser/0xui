@@ -14,6 +14,7 @@
             <div v-if="boolTempchart" class="tp__chart">
                 <temp-chart />
             </div>
+            <temperature-panel-pid-dialog />
         </div>
     </ss-panel>
 </template>
@@ -22,7 +23,8 @@
 /**
  * Temperatures (Mainsail TemperaturePanel): heaters, temperature fans,
  * nevermores, sensors and monitors with their targets, the presets and
- * cooldown menu, the panel settings, and the temperature chart.
+ * cooldown menu, the panel settings, the temperature chart, and the PID
+ * calibration dialog the heater rows open.
  */
 import { Component, Mixins } from 'vue-property-decorator'
 import { Thermometer } from 'lucide'
@@ -30,11 +32,12 @@ import BaseMixin from '@/components/mixins/base'
 import TempChart from '@/components/charts/TempChart.vue'
 import TemperaturePanelList from '@/components/panels/Temperature/TemperaturePanelList.vue'
 import TemperaturePanelPresets from '@/components/panels/Temperature/TemperaturePanelPresets.vue'
+import TemperaturePanelPidDialog from '@/components/panels/Temperature/TemperaturePanelPidDialog.vue'
 import { SsMenuItem } from '@/components/ss/SsMenu.vue'
 import SsPanel from '@/components/ss/SsPanel.vue'
 
 @Component({
-    components: { SsPanel, TempChart, TemperaturePanelList, TemperaturePanelPresets },
+    components: { SsPanel, TempChart, TemperaturePanelList, TemperaturePanelPidDialog, TemperaturePanelPresets },
 })
 export default class TemperaturePanel extends Mixins(BaseMixin) {
     icons = { Thermometer }

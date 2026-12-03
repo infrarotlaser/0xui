@@ -43,4 +43,13 @@ export interface PrinterRPC {
         /** Current status of all queried objects */
         status: Record<string, unknown>
     }>
+
+    /**
+     * Run a G-code script. Answers once Klipper finished it, so a blocking command
+     * (M109, PID_CALIBRATE) answers late; rejects with Klipper's error.
+     */
+    'printer.gcode.script': (params: {
+        /** One or more G-code lines, separated by newlines */
+        script: string
+    }) => Promise<string>
 }

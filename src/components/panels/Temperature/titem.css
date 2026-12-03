@@ -31,7 +31,14 @@
     gap: 1px;
     min-width: 0;
 }
+.ti__line {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
 .ti__namebtn {
+    min-width: 0;
     overflow: hidden;
     padding: 0;
     border: 0;

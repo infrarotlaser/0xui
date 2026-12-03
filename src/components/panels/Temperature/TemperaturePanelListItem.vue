@@ -8,7 +8,10 @@
             <span class="ti__dot" :style="{ background: color, opacity: iconActive ? 1 : 0.45 }" />
         </button>
         <span class="ti__name" role="cell">
-            <button type="button" class="ti__namebtn" @click="openEditDialog">{{ formatName }}</button>
+            <span class="ti__line">
+                <button type="button" class="ti__namebtn" @click="openEditDialog">{{ formatName }}</button>
+                <temperature-panel-heater-health v-if="isHeater" :object-name="objectName" :format-name="formatName" />
+            </span>
             <small v-if="rpm !== null" class="ti__sub" :data-alert="rpmAlert ? '' : null">{{ rpm }} RPM</small>
             <temperature-panel-list-item-additional-sensor
                 v-if="additionalSensorName"
@@ -68,10 +71,11 @@
  * is off, spinning for running fans), name with RPM and additional sensor
  * lines, power/speed with the 1-minute average, current temperature with
  * measured min/max, and the target field. Click the icon or name for the
- * chart settings; right-click or long-press for turn off / settings.
+ * chart settings; right-click or long-press for turn off / PID calibration /
+ * settings. Heaters show a health badge when they do not hold their target.
  */
 import { Component, Mixins, Prop } from 'vue-property-decorator'
-import { Settings, Snowflake } from 'lucide'
+import { Settings, SlidersHorizontal, Snowflake } from 'lucide'
 import type { LongpressEvent } from '@/directives/longpress'
 import BaseMixin from '@/components/mixins/base'
 import { convertName } from '@/plugins/helpers'
@@ -81,6 +85,8 @@ import { GuiPresetsHeaterPreset } from '@/store/gui/presets/types'
 import TemperatureInput from '@/components/inputs/TemperatureInput.vue'
 import TemperaturePanelListItemAdditionalSensor from '@/components/panels/Temperature/TemperaturePanelListItemAdditionalSensor.vue'
 import TemperaturePanelListItemEdit from '@/components/panels/Temperature/TemperaturePanelListItemEdit.vue'
+import TemperaturePanelHeaterHealth from '@/components/panels/Temperature/TemperaturePanelHeaterHealth.vue'
+import { openPidCalibration } from '@/components/panels/Temperature/pidCalibration'
 import SsIcon, { SsIconSource } from '@/components/ss/SsIcon.vue'
 import SsMenu, { SsMenuItem } from '@/components/ss/SsMenu.vue'
 import SsRoll from '@/components/ss/SsRoll.vue'
@@ -110,6 +116,7 @@ interface HeaterSettings {
         SsRoll,
         SsTooltip,
         TemperatureInput,
+        TemperaturePanelHeaterHealth,
         TemperaturePanelListItemAdditionalSensor,
         TemperaturePanelListItemEdit,
     },
@@ -260,6 +267,12 @@ export default class TemperaturePanelListItem extends Mixins(BaseMixin) {
                 disabled: !((this.target ?? 0) > 0),
                 action: this.turnOffHeater,
             })
+        if (this.isHeater)
+            items.push({
+                label: this.$t('Ss.HeaterHealth.CalibratePid').toString(),
+                icon: SlidersHorizontal,
+                action: this.openPidCalibration,
+            })
         items.push({
             label: this.$t('Panels.TemperaturePanel.Settings').toString(),
             icon: Settings,
@@ -297,6 +310,11 @@ export default class TemperaturePanelListItem extends Mixins(BaseMixin) {
     openEditDialog(): void {
         this.closeContextMenu()
         this.showEditDialog = true
+    }
+
+    openPidCalibration(): void {
+        this.closeContextMenu()
+        openPidCalibration(this.objectName)
     }
 
     turnOffHeater(): void {
