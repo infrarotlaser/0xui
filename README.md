@@ -84,7 +84,8 @@ with what came along, what is new and how to switch back.
 **Firmware updates for every board**<br>
 With the [aldis](https://github.com/mjonuschat/aldis) agent installed, the Machine page lists each MCU (mainboard,
 toolboard, probe), shows which ones run older firmware than Klipper, and builds and flashes them with one click while
-you watch the log. Klipper is stopped for the update and started again afterwards.
+you watch the log. Klipper is stopped for the update and started again afterwards. Without aldis, the panel shows the
+one command that installs it.
 
 </td>
 </tr>
@@ -224,8 +225,10 @@ Then remove `[update_manager 0xui]`, uncomment `[update_manager mainsail]` and r
 
 0xUI runs every day on a Voron 2.4 (Klipper on a BTT CB1, Cartographer probe), and every page is tested against a
 simulated printer in all print states at phone, tablet and desktop sizes. The AFC (Box Turtle), MMU (Happy Hare),
-Spoolman and firmware update (aldis) panels are tested against an emulation in the simulated printer, not real
-hardware, and the webcam panels are still mostly Mainsail's inside. If you run any of those, [reports](https://github.com/infrarotlaser/0xui/issues)
+Spoolman panels are tested against an emulation in the simulated printer, not real hardware, and the webcam panels
+are still mostly Mainsail's inside. Firmware updates (aldis) are tested against an emulation and on that Voron, where a
+Cartographer V3 was updated from the panel; Klipper mainboards and toolboards have only been updated in the emulation
+so far. If you run any of those, [reports](https://github.com/infrarotlaser/0xui/issues)
 are very welcome.
 
 ## Development

@@ -7,8 +7,13 @@
   Beacon or Cartographer probe), shows which run older firmware than the Klipper host, and builds and flashes them one
   at a time or all together, with the agent's log in a progress dialog. Klipper is stopped for the update and started
   again afterwards, nothing can start while printing, and the bell tells you when new firmware is available. Without
-  aldis nothing changes. This is a port of the pull request aldis' author wrote for Mainsail, so far tested against an
-  emulation of the agent, not real boards.
+  aldis the panel shows how to install it: the one command to run over SSH, and what the boards need (Hide puts it
+  away, the interface settings bring it back). This is a port of the pull request aldis' author wrote for Mainsail. It
+  is tested against an emulation of the agent and on a Voron 2.4, where a Cartographer V3 went from 5.1.0 to 6.1.0
+  from the panel. Klipper boards have only been updated in the emulation so far.
+- **Boards running older firmware:** aldis can only update boards that run Klipper v0.13.0-753 or newer (Kalico
+  v2026.09.00-3 or newer). Boards flashed before that show as too old with the agent's reason, and need one update
+  by hand first.
 
 ### Fixes
 
