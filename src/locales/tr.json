@@ -1687,6 +1687,18 @@
             "Refresh": "Yenile",
             "RequestFailed": "Firmware aracısına yapılan istek başarısız oldu.",
             "RestartPendingHint": "Klipper'ı üst çubuktaki güç menüsünden yeniden başlatın.",
+            "Setup": {
+                "About": "aldis hakkında",
+                "Command": "Komut",
+                "Hide": "Gizle",
+                "Intro": "Anakartınızın, kafa kartınızın ve probunuzun firmware'ini doğrudan buradan güncelleyin. Bunun için yazıcıda firmware'i sizin için derleyip yazan küçük bir hizmet olan aldis gerekir.",
+                "Requirements": "aldis Linux üzerinde çalışır ve zaten Klipper v0.13.0-753 veya daha yenisini (Kalico v2026.09.00-3 veya daha yenisini) çalıştıran kartları günceller. Daha eski kartların önce bir kez elle güncellenmesi gerekir.",
+                "SettingDescription": "aldis firmware aracısı kurulu olmadığı sürece Makine sayfası nasıl kurulacağını gösterir.",
+                "SettingTitle": "Firmware güncellemeleri kurulumu",
+                "StepDone": "Yükleyici baskı sırasında çalışmaz. Bittiğinde Moonraker'ı yeniden başlatır ve bu panel kartlarınızı listeler.",
+                "StepRun": "Yükleyiciyi çalıştırın ve sorulduğunda parolanızı girin:",
+                "StepSsh": "Yazıcıya ({host}) SSH üzerinden, Klipper'ın çalıştığı kullanıcıyla giriş yapın."
+            },
             "State": {
                 "Current": "Güncel",
                 "ExternallyManaged": "Harici",

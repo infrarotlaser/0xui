@@ -1445,6 +1445,18 @@
             "Refresh": "Obnovit",
             "RequestFailed": "Požadavek na firmwarového agenta selhal.",
             "RestartPendingHint": "Restartujte Klipper z nabídky napájení v horní liště.",
+            "Setup": {
+                "About": "O aldis",
+                "Command": "Příkaz",
+                "Hide": "Skrýt",
+                "Intro": "Aktualizujte firmware základní desky, desky tiskové hlavy a sondy přímo tady. Potřebujete k tomu aldis, malou službu na tiskárně, která firmware sestaví a nahraje za vás.",
+                "Requirements": "aldis běží na systému Linux a aktualizuje desky, na kterých už běží Klipper v0.13.0-753 nebo novější (Kalico v2026.09.00-3 nebo novější). Starší desky je nejprve potřeba jednou aktualizovat ručně.",
+                "SettingDescription": "Dokud není firmwarový agent aldis nainstalován, stránka Tiskárna ukazuje, jak ho nainstalovat.",
+                "SettingTitle": "Nastavení aktualizací firmwaru",
+                "StepDone": "Instalátor se během tisku nespustí. Po dokončení restartuje Moonraker a tento panel zobrazí vaše desky.",
+                "StepRun": "Spusťte instalátor a na vyzvání zadejte své heslo:",
+                "StepSsh": "Přihlaste se k tiskárně ({host}) přes SSH jako uživatel, pod kterým běží Klipper."
+            },
             "State": {
                 "Current": "Aktuální",
                 "ExternallyManaged": "Externí",

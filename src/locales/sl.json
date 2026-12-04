@@ -1648,6 +1648,18 @@
             "Refresh": "Osveži",
             "RequestFailed": "Zahteva agentu za firmware ni uspela.",
             "RestartPendingHint": "Ponovno zaženite Klipper v meniju napajanja v zgornji vrstici.",
+            "Setup": {
+                "About": "O aldis",
+                "Command": "Ukaz",
+                "Hide": "Skrij",
+                "Intro": "Posodobite firmware matične plošče, plošče na tiskalni glavi in sonde kar tukaj. Za to potrebujete aldis, majhno storitev na tiskalniku, ki firmware zgradi in zapiše namesto vas.",
+                "Requirements": "aldis teče na sistemu Linux in posodablja plošče, na katerih že teče Klipper v0.13.0-753 ali novejši (Kalico v2026.09.00-3 ali novejši). Starejše plošče je treba najprej enkrat posodobiti ročno.",
+                "SettingDescription": "Dokler agent za firmware aldis ni nameščen, stran Sistem (Machine) prikazuje, kako ga namestite.",
+                "SettingTitle": "Nastavitev posodobitev firmwara",
+                "StepDone": "Namestitveni program se med tiskanjem ne zažene. Ko konča, ponovno zažene Moonraker in na tem panelu so navedene vaše plošče.",
+                "StepRun": "Zaženite namestitveni program in vnesite svoje geslo, ko ga zahteva:",
+                "StepSsh": "Prijavite se v tiskalnik ({host}) prek SSH kot uporabnik, pod katerim teče Klipper."
+            },
             "State": {
                 "Current": "Posodobljeno",
                 "ExternallyManaged": "Zunanje",

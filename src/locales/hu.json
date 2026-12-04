@@ -1473,6 +1473,18 @@
             "Refresh": "Újratöltés",
             "RequestFailed": "A firmware-ügynöknek küldött kérés sikertelen.",
             "RestartPendingHint": "Indítsd újra a Klippert a felső sáv tápellátás menüjéből.",
+            "Setup": {
+                "About": "Az aldisról",
+                "Command": "Parancs",
+                "Hide": "Elrejtés",
+                "Intro": "Itt frissítheted az alaplap, a nyomtatófej vezérlőlapja és a szintezőszenzor firmware-ét. Ehhez aldis kell, egy kis szolgáltatás a nyomtatón, amely lefordítja és feltölti helyetted a firmware-t.",
+                "Requirements": "Az aldis Linuxon fut, és azokat a vezérlőlapokat frissíti, amelyeken már Klipper v0.13.0-753 vagy újabb fut (Kalico v2026.09.00-3 vagy újabb). A régebbi vezérlőlapokat előbb egyszer kézzel kell frissíteni.",
+                "SettingDescription": "Amíg az aldis firmware-ügynök nincs telepítve, a Gép oldal megmutatja, hogyan telepítheted.",
+                "SettingTitle": "Firmware-frissítések beállítása",
+                "StepDone": "A telepítő nyomtatás közben nem indul el. Ha végzett, újraindítja a Moonrakert, és ez a panel listázza a vezérlőlapjaidat.",
+                "StepRun": "Futtasd a telepítőt, és ha kéri, írd be a jelszavadat:",
+                "StepSsh": "Jelentkezz be SSH-n a nyomtatóra ({host}) azzal a felhasználóval, amelyként a Klipper fut."
+            },
             "State": {
                 "Current": "Legfrissebb",
                 "ExternallyManaged": "Külső",

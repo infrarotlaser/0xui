@@ -1384,6 +1384,18 @@
             "Refresh": "Recargar",
             "RequestFailed": "La solicitud al agente de firmware falló.",
             "RestartPendingHint": "Reinicie Klipper desde el menú de energía de la barra superior.",
+            "Setup": {
+                "About": "Acerca de aldis",
+                "Command": "Comando",
+                "Hide": "Ocultar",
+                "Intro": "Actualice aquí mismo el firmware de la placa base, la placa del cabezal y la sonda. Necesita aldis, un pequeño servicio en la impresora que compila y graba el firmware por usted.",
+                "Requirements": "aldis funciona en Linux y actualiza placas que ya ejecutan Klipper v0.13.0-753 o posterior (Kalico v2026.09.00-3 o posterior). Las placas más antiguas necesitan antes una actualización manual.",
+                "SettingDescription": "Mientras el agente de firmware aldis no esté instalado, la página Máquina muestra cómo instalarlo.",
+                "SettingTitle": "Configuración de las actualizaciones de firmware",
+                "StepDone": "El instalador no se ejecuta durante una impresión. Al terminar, reinicia Moonraker y este panel muestra sus placas.",
+                "StepRun": "Ejecute el instalador y escriba su contraseña cuando se la pida:",
+                "StepSsh": "Inicie sesión en la impresora ({host}) por SSH, con el usuario con el que se ejecuta Klipper."
+            },
             "State": {
                 "Current": "Al día",
                 "ExternallyManaged": "Externo",

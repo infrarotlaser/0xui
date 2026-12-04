@@ -1689,6 +1689,18 @@
             "Refresh": "Aktualisieren",
             "RequestFailed": "Die Anfrage an den Firmware-Agenten ist fehlgeschlagen.",
             "RestartPendingHint": "Starte Klipper über das Energiemenü in der oberen Leiste neu.",
+            "Setup": {
+                "About": "Über aldis",
+                "Command": "Befehl",
+                "Hide": "Ausblenden",
+                "Intro": "Aktualisiere die Firmware von Mainboard, Toolboard und Probe direkt hier. Dafür brauchst du aldis, einen kleinen Dienst auf dem Drucker, der die Firmware für dich baut und flasht.",
+                "Requirements": "aldis läuft unter Linux und aktualisiert Boards, auf denen bereits Klipper v0.13.0-753 oder neuer läuft (Kalico v2026.09.00-3 oder neuer). Ältere Boards brauchen zuerst einmal ein manuelles Update.",
+                "SettingDescription": "Solange der aldis-Firmware-Agent nicht installiert ist, zeigt die Seite Maschine, wie du ihn installierst.",
+                "SettingTitle": "Einrichtung der Firmware-Updates",
+                "StepDone": "Der Installer startet nicht während eines Drucks. Wenn er fertig ist, startet er Moonraker neu und dieses Panel listet deine Boards auf.",
+                "StepRun": "Führe den Installer aus und gib dein Passwort ein, wenn er danach fragt:",
+                "StepSsh": "Melde dich per SSH am Drucker ({host}) an, als der Benutzer, unter dem Klipper läuft."
+            },
             "State": {
                 "Current": "Aktuell",
                 "ExternallyManaged": "Extern",

@@ -1284,6 +1284,18 @@
             "Refresh": "Actualiser",
             "RequestFailed": "La requête vers l'agent firmware a échoué.",
             "RestartPendingHint": "Redémarrez Klipper depuis le menu d'alimentation de la barre supérieure.",
+            "Setup": {
+                "About": "À propos d'aldis",
+                "Command": "Commande",
+                "Hide": "Masquer",
+                "Intro": "Mettez à jour le firmware de votre carte mère, de votre carte de tête et de votre sonde directement ici. Il faut pour cela aldis, un petit service sur l'imprimante qui compile et flashe le firmware pour vous.",
+                "Requirements": "aldis fonctionne sous Linux et met à jour les cartes qui exécutent déjà Klipper v0.13.0-753 ou plus récent (Kalico v2026.09.00-3 ou plus récent). Les cartes plus anciennes nécessitent d'abord une mise à jour manuelle.",
+                "SettingDescription": "Tant que l'agent firmware aldis n'est pas installé, la page Machine indique comment l'installer.",
+                "SettingTitle": "Configuration des mises à jour du firmware",
+                "StepDone": "L'installateur refuse de s'exécuter pendant une impression. Une fois terminé, il redémarre Moonraker et ce panneau affiche vos cartes.",
+                "StepRun": "Lancez l'installateur et saisissez votre mot de passe lorsqu'il vous le demande :",
+                "StepSsh": "Connectez-vous à l'imprimante ({host}) en SSH, avec l'utilisateur sous lequel Klipper s'exécute."
+            },
             "State": {
                 "Current": "À jour",
                 "ExternallyManaged": "Externe",

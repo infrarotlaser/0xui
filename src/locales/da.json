@@ -1355,6 +1355,18 @@
             "Refresh": "Genindlæs",
             "RequestFailed": "Forespørgslen til firmware-agenten mislykkedes.",
             "RestartPendingHint": "Genstart Klipper fra strømmenuen i topbjælken.",
+            "Setup": {
+                "About": "Om aldis",
+                "Command": "Kommando",
+                "Hide": "Skjul",
+                "Intro": "Opdater firmwaren på dit mainboard, dit toolboard og din probe direkte her. Det kræver aldis, en lille service på printeren, der bygger og flasher firmwaren for dig.",
+                "Requirements": "aldis kører på Linux og opdaterer boards, der allerede kører Klipper v0.13.0-753 eller nyere (Kalico v2026.09.00-3 eller nyere). Ældre boards skal først opdateres én gang manuelt.",
+                "SettingDescription": "Så længe firmware-agenten aldis ikke er installeret, viser siden Printer, hvordan den installeres.",
+                "SettingTitle": "Opsætning af firmwareopdateringer",
+                "StepDone": "Installationsprogrammet kører ikke under et print. Når det er færdigt, genstarter det Moonraker, og dette panel viser dine boards.",
+                "StepRun": "Kør installationsprogrammet, og indtast din adgangskode, når du bliver bedt om det:",
+                "StepSsh": "Log ind på printeren ({host}) via SSH som den bruger, Klipper kører som."
+            },
             "State": {
                 "Current": "Opdateret",
                 "ExternallyManaged": "Ekstern",

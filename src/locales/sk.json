@@ -128,6 +128,18 @@
             "Refresh": "Obnoviť",
             "RequestFailed": "Požiadavka na firmvérového agenta zlyhala.",
             "RestartPendingHint": "Reštartujte Klipper z ponuky napájania v hornej lište.",
+            "Setup": {
+                "About": "O aldis",
+                "Command": "Príkaz",
+                "Hide": "Skryť",
+                "Intro": "Aktualizujte firmvér základnej dosky, dosky tlačovej hlavy a sondy priamo tu. Potrebujete na to aldis, malú službu na tlačiarni, ktorá firmvér zostaví a nahrá za vás.",
+                "Requirements": "aldis beží na systéme Linux a aktualizuje dosky, na ktorých už beží Klipper v0.13.0-753 alebo novší (Kalico v2026.09.00-3 alebo novší). Staršie dosky treba najprv raz aktualizovať ručne.",
+                "SettingDescription": "Kým nie je firmvérový agent aldis nainštalovaný, stránka Tlačiareň ukazuje, ako ho nainštalovať.",
+                "SettingTitle": "Nastavenie aktualizácií firmvéru",
+                "StepDone": "Inštalátor sa počas tlače nespustí. Po dokončení reštartuje Moonraker a tento panel zobrazí vaše dosky.",
+                "StepRun": "Spustite inštalátor a po výzve zadajte svoje heslo:",
+                "StepSsh": "Prihláste sa k tlačiarni ({host}) cez SSH ako používateľ, pod ktorým beží Klipper."
+            },
             "State": {
                 "Current": "Aktuálny",
                 "ExternallyManaged": "Externý",

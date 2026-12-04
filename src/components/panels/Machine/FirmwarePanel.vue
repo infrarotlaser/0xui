@@ -65,24 +65,26 @@
             </template>
         </div>
     </ss-panel>
+    <firmware-setup v-else-if="showSetup" />
 </template>
 
 <script lang="ts">
 /**
  * Firmware updates for the printer's MCUs, from the aldis agent
  * (github.com/mjonuschat/aldis) over Moonraker's agent API. Ported from the
- * firmware updates pull request mjonuschat opened for Mainsail. Shown only when
- * the agent is connected or registered as a Moonraker service, so nothing
- * changes for printers without it. Buttons follow the agent's `actions`; the
+ * firmware updates pull request mjonuschat opened for Mainsail. Shown when the
+ * agent is connected or registered as a Moonraker service; without it, how to
+ * install it (FirmwareSetup) until hidden. Buttons follow the agent's `actions`; the
  * agent's own printing blocker decides, the printer state only covers the gap
  * until its next status.
  */
 import { Component, Mixins } from 'vue-property-decorator'
 import { CircleX, Info, RefreshCw, TriangleAlert } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
-import FirmwarePanelEntry from '@/components/panels/Machine/FirmwarePanel/Entry.vue'
-import FirmwarePanelEntryAll from '@/components/panels/Machine/FirmwarePanel/EntryAll.vue'
-import FirmwarePanelEntryHost from '@/components/panels/Machine/FirmwarePanel/EntryHost.vue'
+import FirmwarePanelEntry from '@/components/panels/Machine/FirmwarePanel/FirmwareEntry.vue'
+import FirmwarePanelEntryAll from '@/components/panels/Machine/FirmwarePanel/FirmwareEntryAll.vue'
+import FirmwarePanelEntryHost from '@/components/panels/Machine/FirmwarePanel/FirmwareEntryHost.vue'
+import FirmwareSetup from '@/components/panels/Machine/FirmwarePanel/FirmwareSetup.vue'
 import { AldisBlocker, AldisHost, AldisMcu } from '@/store/server/firmware/types'
 import SsButton from '@/components/ss/SsButton.vue'
 import SsIcon from '@/components/ss/SsIcon.vue'
@@ -94,6 +96,7 @@ import SsSpinner from '@/components/ss/SsSpinner.vue'
         FirmwarePanelEntry,
         FirmwarePanelEntryAll,
         FirmwarePanelEntryHost,
+        FirmwareSetup,
         SsButton,
         SsIcon,
         SsPanel,
@@ -109,6 +112,11 @@ export default class FirmwarePanel extends Mixins(BaseMixin) {
 
     get isRegistered(): boolean {
         return this.$store.getters['server/firmware/isRegistered']
+    }
+
+    /** Without aldis: how to install it, once Moonraker has said it can talk to agents. */
+    get showSetup(): boolean {
+        return this.$store.state.server.agentsLoaded && !(this.$store.state.gui.uiSettings.hideFirmwareSetup ?? false)
     }
 
     get isLoading(): boolean {

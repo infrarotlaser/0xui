@@ -1269,6 +1269,18 @@
             "Refresh": "Läs in igen",
             "RequestFailed": "Begäran till firmware-agenten misslyckades.",
             "RestartPendingHint": "Starta om Klipper från strömmenyn i den övre listen.",
+            "Setup": {
+                "About": "Om aldis",
+                "Command": "Kommando",
+                "Hide": "Dölj",
+                "Intro": "Uppdatera firmware för moderkortet, verktygskortet och proben direkt här. Det kräver aldis, en liten tjänst på skrivaren som bygger och flashar firmware åt dig.",
+                "Requirements": "aldis körs på Linux och uppdaterar kort som redan kör Klipper v0.13.0-753 eller nyare (Kalico v2026.09.00-3 eller nyare). Äldre kort behöver först uppdateras en gång manuellt.",
+                "SettingDescription": "Så länge firmware-agenten aldis inte är installerad visar sidan Maskin hur du installerar den.",
+                "SettingTitle": "Konfiguration av firmwareuppdateringar",
+                "StepDone": "Installationsprogrammet körs inte under en utskrift. När det är klart startar det om Moonraker och den här panelen listar dina kort.",
+                "StepRun": "Kör installationsprogrammet och ange ditt lösenord när du blir tillfrågad:",
+                "StepSsh": "Logga in på skrivaren ({host}) via SSH som den användare som Klipper körs som."
+            },
             "State": {
                 "Current": "Aktuell",
                 "ExternallyManaged": "Extern",

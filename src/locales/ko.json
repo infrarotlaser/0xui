@@ -1136,6 +1136,18 @@
             "Refresh": "새로 고침",
             "RequestFailed": "펌웨어 에이전트에 대한 요청이 실패했습니다.",
             "RestartPendingHint": "상단 바의 전원 메뉴에서 Klipper를 재시작하세요.",
+            "Setup": {
+                "About": "aldis 정보",
+                "Command": "명령어",
+                "Hide": "숨기기",
+                "Intro": "메인보드, 툴보드, 프로브의 펌웨어를 여기에서 바로 업데이트하세요. 이를 위해서는 프린터에서 펌웨어를 빌드하고 플래시해 주는 작은 서비스인 aldis가 필요합니다.",
+                "Requirements": "aldis는 Linux에서 실행되며, 이미 Klipper v0.13.0-753 이상(Kalico v2026.09.00-3 이상)을 실행 중인 보드를 업데이트합니다. 그보다 오래된 보드는 먼저 한 번 수동으로 업데이트해야 합니다.",
+                "SettingDescription": "aldis 펌웨어 에이전트가 설치되지 않은 동안 프린터 설정 페이지에 설치 방법이 표시됩니다.",
+                "SettingTitle": "펌웨어 업데이트 설정",
+                "StepDone": "설치 프로그램은 출력 중에는 실행되지 않습니다. 완료되면 Moonraker를 재시작하고 이 패널에 보드 목록이 표시됩니다.",
+                "StepRun": "설치 프로그램을 실행하고, 비밀번호를 물으면 입력하세요:",
+                "StepSsh": "Klipper를 실행하는 사용자로 SSH를 통해 프린터({host})에 로그인하세요."
+            },
             "State": {
                 "Current": "최신 상태",
                 "ExternallyManaged": "외부 관리",

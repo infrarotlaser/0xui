@@ -1687,6 +1687,18 @@
             "Refresh": "刷新",
             "RequestFailed": "向固件代理发送请求失败。",
             "RestartPendingHint": "请从顶部栏的电源菜单重启Klipper。",
+            "Setup": {
+                "About": "关于aldis",
+                "Command": "命令",
+                "Hide": "隐藏",
+                "Intro": "直接在这里更新主板、工具板和探针的固件。这需要aldis，它是打印机上的一个小服务，会为你编译并刷写固件。",
+                "Requirements": "aldis运行在Linux上，可更新已运行Klipper v0.13.0-753或更高版本（Kalico v2026.09.00-3或更高版本）的控制板。更旧的控制板需要先手动更新一次。",
+                "SettingDescription": "在aldis固件代理未安装时，机器页面会显示如何安装它。",
+                "SettingTitle": "固件更新设置",
+                "StepDone": "打印期间安装程序不会运行。完成后，它会重启Moonraker，此面板会列出你的控制板。",
+                "StepRun": "运行安装程序，并在提示时输入密码：",
+                "StepSsh": "以运行Klipper的用户身份，通过SSH登录打印机（{host}）。"
+            },
             "State": {
                 "Current": "已是最新",
                 "ExternallyManaged": "外部管理",

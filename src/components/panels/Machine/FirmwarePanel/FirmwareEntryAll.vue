@@ -12,7 +12,7 @@
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import { CircleArrowUp } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
-import FirmwareUpdateHint from '@/components/panels/Machine/FirmwarePanel/UpdateHint.vue'
+import FirmwareUpdateHint from '@/components/panels/Machine/FirmwarePanel/FirmwareUpdateHint.vue'
 import SsButton from '@/components/ss/SsButton.vue'
 
 @Component({ components: { FirmwareUpdateHint, SsButton } })

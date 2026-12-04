@@ -39,7 +39,7 @@
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import { CircleArrowUp, CircleCheck, CircleHelp, CircleMinus, Info, TriangleAlert } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
-import FirmwareUpdateHint from '@/components/panels/Machine/FirmwarePanel/UpdateHint.vue'
+import FirmwareUpdateHint from '@/components/panels/Machine/FirmwarePanel/FirmwareUpdateHint.vue'
 import { AldisMcu } from '@/store/server/firmware/types'
 import { stateLabelKey, transportLabel } from '@/store/server/firmware/helpers'
 import SsButton from '@/components/ss/SsButton.vue'

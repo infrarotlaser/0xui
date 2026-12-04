@@ -1691,6 +1691,18 @@
             "Refresh": "Refresh",
             "RequestFailed": "The request to the firmware agent failed.",
             "RestartPendingHint": "Restart Klipper from the power menu in the top bar.",
+            "Setup": {
+                "About": "About aldis",
+                "Command": "Command",
+                "Hide": "Hide",
+                "Intro": "Update the firmware of your mainboard, toolboard and probe right here. It needs aldis, a small service on the printer that builds and flashes the firmware for you.",
+                "Requirements": "aldis runs on Linux and updates boards that already run Klipper v0.13.0-753 or newer (Kalico v2026.09.00-3 or newer). Older boards need one update by hand first.",
+                "SettingDescription": "While the aldis firmware agent is not installed, the Machine page shows how to install it.",
+                "SettingTitle": "Firmware updates setup",
+                "StepDone": "The installer refuses to run during a print. When it finishes, it restarts Moonraker and this panel lists your boards.",
+                "StepRun": "Run the installer, and type your password when it asks for it:",
+                "StepSsh": "Log in to the printer ({host}) over SSH, as the user Klipper runs as."
+            },
             "State": {
                 "Current": "Up to date",
                 "ExternallyManaged": "External",

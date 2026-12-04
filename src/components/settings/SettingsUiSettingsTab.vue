@@ -237,6 +237,13 @@
                 </settings-row>
                 <div class="set-sep" />
                 <settings-row
+                    :title="$t('Ss.Firmware.Setup.SettingTitle')"
+                    :sub-title="$t('Ss.Firmware.Setup.SettingDescription')"
+                    :dynamic-slot-width="true">
+                    <ss-toggle v-model="showFirmwareSetup" />
+                </settings-row>
+                <div class="set-sep" />
+                <settings-row
                     :title="$t('Settings.UiSettingsTab.DashboardFilesLimit')"
                     :sub-title="$t('Settings.UiSettingsTab.DashboardFilesLimitDescription')">
                     <settings-slider
@@ -610,6 +617,14 @@ export default class SettingsUiSettingsTab extends Mixins(BaseMixin) {
 
     set hideUpdateWarnings(newVal) {
         this.$store.dispatch('gui/saveSetting', { name: 'uiSettings.hideUpdateWarnings', value: newVal })
+    }
+
+    get showFirmwareSetup(): boolean {
+        return !(this.$store.state.gui.uiSettings.hideFirmwareSetup ?? false)
+    }
+
+    set showFirmwareSetup(newVal: boolean) {
+        this.$store.dispatch('gui/saveSetting', { name: 'uiSettings.hideFirmwareSetup', value: !newVal })
     }
 
     get dashboardFilesLimit() {

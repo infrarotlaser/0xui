@@ -13,6 +13,10 @@ import type {
 export const AGENT_NAME = 'aldis'
 export const SUPPORTED_API_VERSION = 1
 
+/** aldis' own installer (its README), run over SSH as the normal user. */
+export const ALDIS_INSTALL_COMMAND =
+    'curl -fsSL https://raw.githubusercontent.com/mjonuschat/aldis/main/install.sh | bash'
+
 const KNOWN_UPDATABLE_STATES: readonly string[] = ['update_available']
 
 const isObject = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object'

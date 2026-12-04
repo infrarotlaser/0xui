@@ -1494,6 +1494,18 @@
             "Refresh": "重新整理",
             "RequestFailed": "向韌體代理程式發出的請求失敗。",
             "RestartPendingHint": "請從頂部列的電源選單重新啟動 Klipper。",
+            "Setup": {
+                "About": "關於 aldis",
+                "Command": "指令",
+                "Hide": "隱藏",
+                "Intro": "直接在這裡更新主機板、工具板和探針的韌體。這需要 aldis，它是印表機上的一個小型服務，會為您編譯並燒錄韌體。",
+                "Requirements": "aldis 在 Linux 上執行，可更新已執行 Klipper v0.13.0-753 或更新版本（Kalico v2026.09.00-3 或更新版本）的控制板。較舊的控制板需要先手動更新一次。",
+                "SettingDescription": "在 aldis 韌體代理程式尚未安裝時，機器設備頁面會顯示如何安裝。",
+                "SettingTitle": "韌體更新設定",
+                "StepDone": "列印期間安裝程式不會執行。完成後，它會重新啟動 Moonraker，此面板會列出您的控制板。",
+                "StepRun": "執行安裝程式，並在提示時輸入密碼：",
+                "StepSsh": "以執行 Klipper 的使用者身分，透過 SSH 登入印表機（{host}）。"
+            },
             "State": {
                 "Current": "已是最新",
                 "ExternallyManaged": "外部管理",
