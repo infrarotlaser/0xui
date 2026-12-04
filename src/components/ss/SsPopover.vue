@@ -23,6 +23,7 @@
                 role="dialog"
                 :aria-modal="sheetMode ? 'true' : null"
                 :aria-label="label"
+                tabindex="-1"
                 :style="panelStyle"
                 @keydown="onKeydown">
                 <div
@@ -151,7 +152,10 @@ export default class SsPopover extends Vue {
             forceReflow(this.$refs.panel as HTMLElement)
             this.visible = true
             this.addListeners()
-            if (this.focusFirst) focusables(this.$refs.panel as HTMLElement)[0]?.focus({ preventScroll: true })
+            // with nothing to focus inside, the panel itself takes focus, so Escape closes this layer
+            // and not the one it was opened from
+            const panel = this.$refs.panel as HTMLElement
+            if (this.focusFirst) (focusables(panel)[0] ?? panel).focus({ preventScroll: true })
         })
     }
 
@@ -261,6 +265,7 @@ export default class SsPopover extends Vue {
 }
 .ss-pop {
     position: fixed;
+    outline: none;
     pointer-events: auto;
     overflow: auto;
     background: var(--ss-raised);

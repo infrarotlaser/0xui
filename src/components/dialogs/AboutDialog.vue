@@ -1,7 +1,13 @@
 <template>
-    <ss-tooltip :max-width="260">
-        <template #activator="{ on, attrs }">
-            <button type="button" class="about__btn" :aria-label="$t('Ss.Dialogs.About')" v-bind="attrs" v-on="on">
+    <ss-popover sheet="never" :width="null" prefer-above :label="$t('Ss.Dialogs.About')">
+        <template #activator="{ on, attrs, open }">
+            <button
+                type="button"
+                class="about__btn"
+                :aria-label="$t('Ss.Dialogs.About')"
+                :data-open="open ? '' : null"
+                v-bind="attrs"
+                v-on="on">
                 <ss-icon :icon="icons.CircleHelp" :size="20" />
             </button>
         </template>
@@ -14,18 +20,22 @@
             <span>{{ klipperVersion }}</span>
             <span class="about__credit">{{ $t('Ss.Dialogs.BasedOnMainsail') }}</span>
         </div>
-    </ss-tooltip>
+    </ss-popover>
 </template>
 
 <script lang="ts">
-/** The versions of 0xUI, Moonraker and Klipper in a tooltip (Mainsail AboutDialog), with the Mainsail credit. */
+/**
+ * The versions of 0xUI, Moonraker and Klipper (Mainsail AboutDialog), with the Mainsail credit.
+ * A popover that opens on a click, not a tooltip: the phone's More sheet moves focus into
+ * itself, and a tooltip opened on focus every time the sheet did.
+ */
 import { Component, Mixins } from 'vue-property-decorator'
 import { CircleHelp, Moon } from 'lucide'
 import BaseMixin from '@/components/mixins/base'
 import SsIcon from '@/components/ss/SsIcon.vue'
-import SsTooltip from '@/components/ss/SsTooltip.vue'
+import SsPopover from '@/components/ss/SsPopover.vue'
 
-@Component({ components: { SsIcon, SsTooltip } })
+@Component({ components: { SsIcon, SsPopover } })
 export default class AboutDialog extends Mixins(BaseMixin) {
     icons = { CircleHelp, Moon }
 
@@ -56,7 +66,8 @@ export default class AboutDialog extends Mixins(BaseMixin) {
     color: var(--ss-icon);
     cursor: pointer;
 }
-.about__btn:hover {
+.about__btn:hover,
+.about__btn[data-open] {
     background: var(--ss-ink-2);
     color: var(--ss-text-strong);
 }
@@ -69,6 +80,7 @@ export default class AboutDialog extends Mixins(BaseMixin) {
     grid-template-columns: 20px auto;
     gap: 4px 6px;
     align-items: center;
+    padding: 10px 12px;
     font: 12px var(--ss-mono);
 }
 .about__klipper {
