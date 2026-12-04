@@ -79,6 +79,16 @@ with what came along, what is new and how to switch back.
 </td>
 </tr>
 <tr>
+<td colspan="2" valign="top">
+
+**Firmware updates for every board**<br>
+With the [aldis](https://github.com/mjonuschat/aldis) agent installed, the Machine page lists each MCU (mainboard,
+toolboard, probe), shows which ones run older firmware than Klipper, and builds and flashes them with one click while
+you watch the log. Klipper is stopped for the update and started again afterwards.
+
+</td>
+</tr>
+<tr>
 <td width="50%" valign="top">
 
 **A print card that has it all**<br>
@@ -213,9 +223,9 @@ Then remove `[update_manager 0xui]`, uncomment `[update_manager mainsail]` and r
 ## Status
 
 0xUI runs every day on a Voron 2.4 (Klipper on a BTT CB1, Cartographer probe), and every page is tested against a
-simulated printer in all print states at phone, tablet and desktop sizes. The AFC (Box Turtle), MMU (Happy Hare) and
-Spoolman panels are tested against an emulation in the simulated printer, not real hardware, and the webcam panels
-are still mostly Mainsail's inside. If you run any of those, [reports](https://github.com/infrarotlaser/0xui/issues)
+simulated printer in all print states at phone, tablet and desktop sizes. The AFC (Box Turtle), MMU (Happy Hare),
+Spoolman and firmware update (aldis) panels are tested against an emulation in the simulated printer, not real
+hardware, and the webcam panels are still mostly Mainsail's inside. If you run any of those, [reports](https://github.com/infrarotlaser/0xui/issues)
 are very welcome.
 
 ## Development
@@ -250,5 +260,7 @@ Thanks also to [Klipper](https://github.com/Klipper3d/klipper) by Kevin O'Connor
 [Moonraker](https://github.com/Arksine/moonraker) by Eric Callahan, [Lucide](https://lucide.dev/) (ISC),
 [Inter](https://rsms.me/inter/) and [Space Grotesk](https://github.com/floriankarsten/space-grotesk) (OFL, the x in
 the logo), and the [Voron Design](https://vorondesign.com/) community.
+
+Firmware updates are a port of the pull request mjonuschat, the author of aldis, wrote for Mainsail.
 
 0xUI is not affiliated with or endorsed by the Mainsail team. Please report problems with 0xUI here, not to Mainsail.

@@ -1336,6 +1336,38 @@
             "Selected": "Вибрано: {count}",
             "Upload": "Завантажити"
         },
+        "Firmware": {
+            "KlipperService": "Служба Klipper",
+            "KlipperServiceHint": "З цією версією порівнюється прошивка MCU",
+            "Loading": "Перевірка прошивки…",
+            "LostRun": "Втрачено стеження за оновленням. Його журнал у logs/aldis.",
+            "MalformedStatus": "Агент прошивки надіслав статус, який 0xUI не зміг прочитати.",
+            "NotificationText": "Доступна нова прошивка для {mcus}.",
+            "NotificationTitle": "Доступні оновлення прошивки",
+            "NotRunning": "Агент прошивки aldis не запущений. Запустіть службу aldis з меню живлення на верхній панелі.",
+            "Refresh": "Оновити",
+            "RequestFailed": "Запит до агента прошивки не вдався.",
+            "RestartPendingHint": "Перезапустіть Klipper з меню живлення на верхній панелі.",
+            "State": {
+                "Current": "Актуальна",
+                "ExternallyManaged": "Зовнішнє керування",
+                "Indeterminate": "Невідомо",
+                "NotIdentified": "Не розпізнано",
+                "NotResponding": "Не відповідає",
+                "UnsupportedLegacy": "Застаріла",
+                "UnsupportedMcu": "Не підтримується",
+                "UpdateAvailable": "Є оновлення"
+            },
+            "StatusError": "Не вдалося прочитати статус прошивки: {message}. Натисніть «Оновити», щоб спробувати ще раз.",
+            "Title": "Оновлення прошивки",
+            "UnknownVersion": "невідома версія",
+            "UnsupportedApi": "Ця версія 0xUI не підтримує API aldis версії {version}.",
+            "Update": "Прошити",
+            "UpdateAll": "Прошити всі",
+            "UpdateHintText": "На {mcus} буде записано нову прошивку. Klipper зупиняється на час оновлення, а потім запускається знову.",
+            "Updating": "Оновлення прошивки…",
+            "UpdatingDone": "Оновлення прошивки завершено"
+        },
         "Glance": {
             "DimAtNight": "Затемнювати вночі",
             "DimFrom": "З",

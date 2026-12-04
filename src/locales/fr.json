@@ -1272,6 +1272,38 @@
             "Selected": "Sélection : {count}",
             "Upload": "Envoyer"
         },
+        "Firmware": {
+            "KlipperService": "Service Klipper",
+            "KlipperServiceHint": "Le firmware des MCU est comparé à cette version",
+            "Loading": "Vérification du firmware…",
+            "LostRun": "Le suivi de la mise à jour a été perdu. Son journal se trouve dans logs/aldis.",
+            "MalformedStatus": "L'agent firmware a envoyé un état que 0xUI n'a pas pu lire.",
+            "NotificationText": "Un nouveau firmware est disponible pour {mcus}.",
+            "NotificationTitle": "Mises à jour du firmware disponibles",
+            "NotRunning": "L'agent firmware aldis ne fonctionne pas. Démarrez le service aldis depuis le menu d'alimentation de la barre supérieure.",
+            "Refresh": "Actualiser",
+            "RequestFailed": "La requête vers l'agent firmware a échoué.",
+            "RestartPendingHint": "Redémarrez Klipper depuis le menu d'alimentation de la barre supérieure.",
+            "State": {
+                "Current": "À jour",
+                "ExternallyManaged": "Externe",
+                "Indeterminate": "Inconnu",
+                "NotIdentified": "Non identifié",
+                "NotResponding": "Ne répond pas",
+                "UnsupportedLegacy": "Trop ancien",
+                "UnsupportedMcu": "Incompatible",
+                "UpdateAvailable": "Mise à jour disponible"
+            },
+            "StatusError": "Impossible de lire l'état du firmware : {message}. Actualisez pour réessayer.",
+            "Title": "Mises à jour du firmware",
+            "UnknownVersion": "version inconnue",
+            "UnsupportedApi": "Cette version de 0xUI ne prend pas en charge la version {version} de l'API aldis.",
+            "Update": "Mettre à jour",
+            "UpdateAll": "Tout mettre à jour",
+            "UpdateHintText": "Cela flashe un nouveau firmware sur {mcus}. Klipper est arrêté pendant la mise à jour puis redémarré.",
+            "Updating": "Mise à jour du firmware…",
+            "UpdatingDone": "Mise à jour du firmware terminée"
+        },
         "Glance": {
             "DimAtNight": "Assombrir la nuit",
             "DimFrom": "De",

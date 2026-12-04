@@ -1186,6 +1186,38 @@
             "Selected": "{count} geselecteerd",
             "Upload": "Uploaden"
         },
+        "Firmware": {
+            "KlipperService": "Klipper-service",
+            "KlipperServiceHint": "De MCU-firmware wordt met deze versie vergeleken",
+            "Loading": "Firmware controleren…",
+            "LostRun": "De update is uit het oog verloren. Het log staat in logs/aldis.",
+            "MalformedStatus": "De firmware-agent stuurde een status die 0xUI niet kon lezen.",
+            "NotificationText": "Er is nieuwe firmware beschikbaar voor {mcus}.",
+            "NotificationTitle": "Firmware-updates beschikbaar",
+            "NotRunning": "De aldis-firmware-agent draait niet. Start de aldis-service via het voedingsmenu in de bovenbalk.",
+            "Refresh": "Vernieuwen",
+            "RequestFailed": "Het verzoek aan de firmware-agent is mislukt.",
+            "RestartPendingHint": "Herstart Klipper via het voedingsmenu in de bovenbalk.",
+            "State": {
+                "Current": "Up-to-date",
+                "ExternallyManaged": "Extern",
+                "Indeterminate": "Onbekend",
+                "NotIdentified": "Niet herkend",
+                "NotResponding": "Reageert niet",
+                "UnsupportedLegacy": "Te oud",
+                "UnsupportedMcu": "Niet ondersteund",
+                "UpdateAvailable": "Update beschikbaar"
+            },
+            "StatusError": "Kon de firmwarestatus niet lezen: {message}. Vernieuw om het opnieuw te proberen.",
+            "Title": "Firmware-updates",
+            "UnknownVersion": "onbekende versie",
+            "UnsupportedApi": "Deze versie van 0xUI ondersteunt aldis API-versie {version} niet.",
+            "Update": "Bijwerken",
+            "UpdateAll": "Alles bijwerken",
+            "UpdateHintText": "Hiermee wordt nieuwe firmware naar {mcus} geflasht. Klipper wordt tijdens de update gestopt en daarna weer gestart.",
+            "Updating": "Firmware bijwerken…",
+            "UpdatingDone": "Firmware-update voltooid"
+        },
         "Glance": {
             "DimAtNight": "'s Nachts dimmen",
             "DimFrom": "Van",

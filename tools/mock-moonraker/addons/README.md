@@ -27,6 +27,8 @@ export default {
 
   // Server side (tools/mock-moonraker/server.mjs)
   components: ['spoolman'], // added to server.info components
+  services: ['aldis'], // added to machine.system_info available_services
+  agents: () => [{ name: 'aldis', version: 'v0.5.3', type: 'agent', url: '' }], // server.extensions.list
   config: () => ({ spoolman: { server: 'http://127.0.0.1:7912' } }), // merged into server.config
   rpc: {
     // JSON-RPC methods, looked up before the built-in ones
@@ -39,8 +41,9 @@ export default {
 ```
 
 `printer.set(objectName, patch)` changes an object and pushes the change to subscribed clients;
-`printer.respond(line)` writes a console line. `api` holds `printer`, `broadcast`, `respond`, `record`, `db`,
-`saveDb`, `now`, `startPrint` and the data folder `DATA`.
+`printer.respond(line)` writes a console line. `api` holds `printer`, `klippy` (its state), `broadcast`, `respond`,
+`record`, `db`, `saveDb`, `now`, `startPrint`, `restartKlippy`, `rpcError(code, message, data)` and the data folder
+`DATA`. A Moonraker agent answers `server.extensions.request` with an `rpc` override.
 
 ## The add-ons here
 
@@ -52,6 +55,7 @@ export default {
 | `afc.mjs` | `afc` | a Box Turtle with 4 lanes, hub, buffer and the AFC macros; `/mock/afc/insert` | `afc-error`, `afc-bypass` |
 | `spoolman.mjs` | `spoolman` | 8 spools from 5 vendors; the active spool loses weight while printing | `spoolman-reset`, `spoolman-none` |
 | `spoolman-tools.mjs` | `spoolman_tools` | T0 and T1 macros with a `spool_id` | |
+| `aldis.mjs` | `aldis` | the aldis firmware agent: four MCUs, two behind the host, updates with progress events | `aldis-fail`, `aldis-running`, `aldis-offline`, `aldis-online`, `aldis-api2`, `aldis-odd`, `aldis-reset` |
 | `mmu.mjs` | `mmu` | a Happy Hare ERCF with 8 gates, a bypass, TTG remaps and a 4-colour job | `mmu-printing`, `mmu-locked`, `mmu-bypass`, `mmu-disabled`, `mmu-rotary`, `mmu-toolchange` |
 
 Derive object shapes from what the UI actually reads (its mixins, components and store types), not from memory.

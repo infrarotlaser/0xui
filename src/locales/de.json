@@ -1677,6 +1677,38 @@
             "Selected": "{count} ausgewählt",
             "Upload": "Hochladen"
         },
+        "Firmware": {
+            "KlipperService": "Klipper-Dienst",
+            "KlipperServiceHint": "Die MCU-Firmware wird mit dieser Version verglichen",
+            "Loading": "Firmware wird geprüft…",
+            "LostRun": "Das Update konnte nicht weiter verfolgt werden. Das Log liegt unter logs/aldis.",
+            "MalformedStatus": "Der Firmware-Agent hat einen Status gesendet, den 0xUI nicht lesen konnte.",
+            "NotificationText": "Neue Firmware für {mcus} verfügbar.",
+            "NotificationTitle": "Firmware-Updates verfügbar",
+            "NotRunning": "Der aldis-Firmware-Agent läuft nicht. Starte den aldis-Dienst über das Energiemenü in der oberen Leiste.",
+            "Refresh": "Aktualisieren",
+            "RequestFailed": "Die Anfrage an den Firmware-Agenten ist fehlgeschlagen.",
+            "RestartPendingHint": "Starte Klipper über das Energiemenü in der oberen Leiste neu.",
+            "State": {
+                "Current": "Aktuell",
+                "ExternallyManaged": "Extern",
+                "Indeterminate": "Unbekannt",
+                "NotIdentified": "Nicht erkannt",
+                "NotResponding": "Reagiert nicht",
+                "UnsupportedLegacy": "Zu alt",
+                "UnsupportedMcu": "Nicht unterstützt",
+                "UpdateAvailable": "Update verfügbar"
+            },
+            "StatusError": "Der Firmware-Status konnte nicht gelesen werden: {message}. Aktualisiere, um es erneut zu versuchen.",
+            "Title": "Firmware-Updates",
+            "UnknownVersion": "unbekannte Version",
+            "UnsupportedApi": "Diese Version von 0xUI unterstützt die aldis-API-Version {version} nicht.",
+            "Update": "Updaten",
+            "UpdateAll": "Alle updaten",
+            "UpdateHintText": "Dabei wird neue Firmware auf {mcus} geflasht. Klipper wird während des Updates gestoppt und danach wieder gestartet.",
+            "Updating": "Firmware wird aktualisiert…",
+            "UpdatingDone": "Firmware-Update abgeschlossen"
+        },
         "Glance": {
             "DimAtNight": "Nachts abdunkeln",
             "DimFrom": "Von",

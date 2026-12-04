@@ -2,6 +2,7 @@ import { ServerPowerState } from '@/store/server/power/types'
 import { ServerUpdateManagerState } from '@/store/server/updateManager/types'
 import { ServerHistoryState } from '@/store/server/history/types'
 import { ServerTimelapseState } from '@/store/server/timelapse/types'
+import { ServerFirmwareState } from '@/store/server/firmware/types'
 
 export interface ServerState {
     klippy_connected: boolean
@@ -56,6 +57,8 @@ export interface ServerState {
     dbNamespaces: string[]
     websocket_count: number
     moonraker_version: string
+    agents: string[]
+    agentsLoaded: boolean
 
     console_cleared_this_session?: boolean
 
@@ -63,6 +66,7 @@ export interface ServerState {
     updateManager?: ServerUpdateManagerState
     history?: ServerHistoryState
     timelapse?: ServerTimelapseState
+    firmware?: ServerFirmwareState
 }
 
 export interface ServerStateEvent {
@@ -157,4 +161,14 @@ export interface ServerStateConfigSection {
 export interface ServerStateConfig {
     config: Record<string, ServerStateConfigSection>
     orig: Record<string, ServerStateConfigSection>
+}
+
+/**
+ * Envelope of Moonraker's `notify_agent_event`. `data` is absent on `disconnected`,
+ * the agent's client data on `connected`, and the agent's payload otherwise.
+ */
+export interface MoonrakerAgentEvent {
+    agent: string
+    event: string
+    data?: unknown
 }

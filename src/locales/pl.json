@@ -1337,6 +1337,38 @@
             "Selected": "Zaznaczono: {count}",
             "Upload": "Wgraj"
         },
+        "Firmware": {
+            "KlipperService": "Usługa Klipper",
+            "KlipperServiceHint": "Firmware MCU jest porównywany z tą wersją",
+            "Loading": "Sprawdzanie firmware…",
+            "LostRun": "Utracono śledzenie aktualizacji. Jej log znajduje się w logs/aldis.",
+            "MalformedStatus": "Agent firmware wysłał status nieczytelny dla 0xUI.",
+            "NotificationText": "Dostępny jest nowy firmware dla {mcus}.",
+            "NotificationTitle": "Dostępne aktualizacje firmware",
+            "NotRunning": "Agent firmware aldis nie działa. Uruchom usługę aldis z menu zasilania na górnym pasku.",
+            "Refresh": "Odśwież",
+            "RequestFailed": "Żądanie do agenta firmware nie powiodło się.",
+            "RestartPendingHint": "Uruchom ponownie Klippera z menu zasilania na górnym pasku.",
+            "State": {
+                "Current": "Aktualny",
+                "ExternallyManaged": "Zewnętrzny",
+                "Indeterminate": "Nieznany",
+                "NotIdentified": "Nie rozpoznano",
+                "NotResponding": "Nie odpowiada",
+                "UnsupportedLegacy": "Zbyt stary",
+                "UnsupportedMcu": "Nieobsługiwany",
+                "UpdateAvailable": "Dostępna aktualizacja"
+            },
+            "StatusError": "Nie można odczytać stanu firmware: {message}. Odśwież, aby spróbować ponownie.",
+            "Title": "Aktualizacje firmware",
+            "UnknownVersion": "nieznana wersja",
+            "UnsupportedApi": "Ta wersja 0xUI nie obsługuje wersji {version} API aldis.",
+            "Update": "Aktualizuj",
+            "UpdateAll": "Aktualizuj wszystko",
+            "UpdateHintText": "Spowoduje to wgranie nowego firmware do {mcus}. Klipper zostanie zatrzymany na czas aktualizacji, a potem uruchomiony ponownie.",
+            "Updating": "Aktualizowanie firmware…",
+            "UpdatingDone": "Aktualizacja firmware zakończona"
+        },
         "Glance": {
             "DimAtNight": "Przyciemniaj w nocy",
             "DimFrom": "Od",

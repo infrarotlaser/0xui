@@ -1461,6 +1461,38 @@
             "Selected": "{count} kijelölve",
             "Upload": "Feltöltés"
         },
+        "Firmware": {
+            "KlipperService": "Klipper szolgáltatás",
+            "KlipperServiceHint": "Az MCU-k firmware-ét ezzel a verzióval vetjük össze",
+            "Loading": "Firmware ellenőrzése…",
+            "LostRun": "A frissítés követése megszakadt. A naplója a logs/aldis mappában van.",
+            "MalformedStatus": "A firmware-ügynök olyan állapotot küldött, amelyet a 0xUI nem tudott beolvasni.",
+            "NotificationText": "Új firmware érhető el a következőhöz: {mcus}.",
+            "NotificationTitle": "Firmware-frissítések érhetők el",
+            "NotRunning": "Az aldis firmware-ügynök nem fut. Indítsd el az aldis szolgáltatást a felső sáv tápellátás menüjéből.",
+            "Refresh": "Újratöltés",
+            "RequestFailed": "A firmware-ügynöknek küldött kérés sikertelen.",
+            "RestartPendingHint": "Indítsd újra a Klippert a felső sáv tápellátás menüjéből.",
+            "State": {
+                "Current": "Legfrissebb",
+                "ExternallyManaged": "Külső",
+                "Indeterminate": "Ismeretlen",
+                "NotIdentified": "Nem azonosított",
+                "NotResponding": "Nem válaszol",
+                "UnsupportedLegacy": "Túl régi",
+                "UnsupportedMcu": "Nem támogatott",
+                "UpdateAvailable": "Frissítés elérhető"
+            },
+            "StatusError": "Nem sikerült beolvasni a firmware állapotát: {message}. Az újrapróbáláshoz töltsd újra.",
+            "Title": "Firmware-frissítések",
+            "UnknownVersion": "ismeretlen verzió",
+            "UnsupportedApi": "A 0xUI ezen verziója nem támogatja az aldis API {version} verzióját.",
+            "Update": "Frissítés",
+            "UpdateAll": "Összes frissítése",
+            "UpdateHintText": "Ez új firmware-t tölt fel ide: {mcus}. A Klipper a frissítés alatt leáll, utána újraindul.",
+            "Updating": "Firmware frissítése…",
+            "UpdatingDone": "A firmware frissítése befejeződött"
+        },
         "Glance": {
             "DimAtNight": "Éjszakai tompítás",
             "DimFrom": "Ettől",

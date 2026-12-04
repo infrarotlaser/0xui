@@ -1679,6 +1679,38 @@
             "Selected": "{count} selected",
             "Upload": "Upload"
         },
+        "Firmware": {
+            "KlipperService": "Klipper service",
+            "KlipperServiceHint": "MCU firmware is compared against this version",
+            "Loading": "Checking firmware…",
+            "LostRun": "Lost track of the update. Its log is under logs/aldis.",
+            "MalformedStatus": "The firmware agent sent a status 0xUI could not read.",
+            "NotificationText": "New firmware is available for {mcus}.",
+            "NotificationTitle": "Firmware updates available",
+            "NotRunning": "The aldis firmware agent is not running. Start the aldis service from the power menu in the top bar.",
+            "Refresh": "Refresh",
+            "RequestFailed": "The request to the firmware agent failed.",
+            "RestartPendingHint": "Restart Klipper from the power menu in the top bar.",
+            "State": {
+                "Current": "Up to date",
+                "ExternallyManaged": "External",
+                "Indeterminate": "Unknown",
+                "NotIdentified": "Not identified",
+                "NotResponding": "Not responding",
+                "UnsupportedLegacy": "Too old",
+                "UnsupportedMcu": "Unsupported",
+                "UpdateAvailable": "Update available"
+            },
+            "StatusError": "Could not read the firmware status: {message}. Refresh to try again.",
+            "Title": "Firmware Updates",
+            "UnknownVersion": "unknown version",
+            "UnsupportedApi": "This version of 0xUI does not support aldis API version {version}.",
+            "Update": "Update",
+            "UpdateAll": "Update all",
+            "UpdateHintText": "This flashes new firmware to {mcus}. Klipper is stopped during the update and started again afterwards.",
+            "Updating": "Updating firmware…",
+            "UpdatingDone": "Firmware update finished"
+        },
         "Glance": {
             "DimAtNight": "Dim at night",
             "DimFrom": "From",

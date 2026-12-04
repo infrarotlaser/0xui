@@ -1,4 +1,5 @@
 import { KlipperRepos } from '@/store/types'
+import type { AgentRegistration } from '@/plugins/agentEvents'
 
 export const defaultMode = 'dark'
 export const defaultTheme = 'mainsail'
@@ -52,6 +53,21 @@ export const initableServerComponents = [
     'announcements',
     'spoolman',
     'sensor',
+]
+
+/*
+ * Moonraker agents 0xUI talks to (server.extensions), and the store actions that serve them.
+ * aldis: MCU firmware updates (ported from Mainsail's unmerged firmware updates pull request)
+ */
+export const moonrakerAgents: readonly AgentRegistration[] = [
+    {
+        name: 'aldis',
+        dispatch: 'server/firmware/init',
+        eventDispatch: 'server/firmware/onAgentEvent',
+        disconnectDispatch: 'server/firmware/onAgentDisconnected',
+        klippyDispatch: 'server/firmware/onKlippyStateChanged',
+        resetDispatch: 'server/firmware/reset',
+    },
 ]
 
 /*

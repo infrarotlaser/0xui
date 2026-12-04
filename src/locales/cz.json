@@ -1433,6 +1433,38 @@
             "Selected": "Vybráno: {count}",
             "Upload": "Nahrát"
         },
+        "Firmware": {
+            "KlipperService": "Služba Klipper",
+            "KlipperServiceHint": "Firmware MCU se porovnává s touto verzí",
+            "Loading": "Kontrola firmwaru…",
+            "LostRun": "Průběh aktualizace se ztratil. Její log je v logs/aldis.",
+            "MalformedStatus": "Firmwarový agent poslal stav, který 0xUI nedokáže přečíst.",
+            "NotificationText": "Pro {mcus} je k dispozici nový firmware.",
+            "NotificationTitle": "Dostupné aktualizace firmwaru",
+            "NotRunning": "Firmwarový agent aldis neběží. Spusťte službu aldis z nabídky napájení v horní liště.",
+            "Refresh": "Obnovit",
+            "RequestFailed": "Požadavek na firmwarového agenta selhal.",
+            "RestartPendingHint": "Restartujte Klipper z nabídky napájení v horní liště.",
+            "State": {
+                "Current": "Aktuální",
+                "ExternallyManaged": "Externí",
+                "Indeterminate": "Neznámý",
+                "NotIdentified": "Neidentifikovaný",
+                "NotResponding": "Neodpovídá",
+                "UnsupportedLegacy": "Příliš starý",
+                "UnsupportedMcu": "Nepodporovaný",
+                "UpdateAvailable": "Dostupná aktualizace"
+            },
+            "StatusError": "Stav firmwaru se nepodařilo načíst: {message}. Zkuste to znovu tlačítkem Obnovit.",
+            "Title": "Aktualizace firmwaru",
+            "UnknownVersion": "neznámá verze",
+            "UnsupportedApi": "Tato verze 0xUI nepodporuje verzi API aldis {version}.",
+            "Update": "Aktualizovat",
+            "UpdateAll": "Aktualizovat vše",
+            "UpdateHintText": "Tímto se do {mcus} nahraje nový firmware. Klipper se během aktualizace zastaví a poté znovu spustí.",
+            "Updating": "Aktualizace firmwaru…",
+            "UpdatingDone": "Aktualizace firmwaru dokončena"
+        },
         "Glance": {
             "DimAtNight": "Ztlumit v noci",
             "DimFrom": "Od",

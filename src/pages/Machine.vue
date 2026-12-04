@@ -7,6 +7,7 @@
             <klippy-state-panel />
             <system-panel />
             <update-panel />
+            <firmware-panel />
             <div class="machine__pair" :class="{ 'machine__pair--single': klipperState !== 'ready' }">
                 <endstop-panel v-if="klipperState === 'ready'" />
                 <logfiles-panel />
@@ -18,20 +19,30 @@
 <script lang="ts">
 /**
  * The Machine page (Mainsail PageMachine): config files on the left; Klipper
- * state, system load, update manager, endstops and log files on the right
+ * state, system load, update manager, firmware updates (with the aldis agent),
+ * endstops and log files on the right
  * (one column below 960 px). Endstops only while Klipper is ready.
  */
 import { Component, Mixins } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import ConfigFilesPanel from '@/components/panels/Machine/ConfigFilesPanel.vue'
 import EndstopPanel from '@/components/panels/Machine/EndstopPanel.vue'
+import FirmwarePanel from '@/components/panels/Machine/FirmwarePanel.vue'
 import KlippyStatePanel from '@/components/panels/KlippyStatePanel.vue'
 import LogfilesPanel from '@/components/panels/Machine/LogfilesPanel.vue'
 import SystemPanel from '@/components/panels/Machine/SystemPanel.vue'
 import UpdatePanel from '@/components/panels/Machine/UpdatePanel.vue'
 
 @Component({
-    components: { ConfigFilesPanel, EndstopPanel, KlippyStatePanel, LogfilesPanel, SystemPanel, UpdatePanel },
+    components: {
+        ConfigFilesPanel,
+        EndstopPanel,
+        FirmwarePanel,
+        KlippyStatePanel,
+        LogfilesPanel,
+        SystemPanel,
+        UpdatePanel,
+    },
 })
 export default class PageMachine extends Mixins(BaseMixin) {}
 </script>

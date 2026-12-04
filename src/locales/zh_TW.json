@@ -1482,6 +1482,38 @@
             "Selected": "已選取 {count} 項",
             "Upload": "上傳"
         },
+        "Firmware": {
+            "KlipperService": "Klipper 服務",
+            "KlipperServiceHint": "MCU 韌體會與此版本比較",
+            "Loading": "正在檢查韌體…",
+            "LostRun": "已無法追蹤此次更新。記錄檔位於 logs/aldis。",
+            "MalformedStatus": "韌體代理程式傳送了 0xUI 無法讀取的狀態。",
+            "NotificationText": "{mcus} 有新韌體可用。",
+            "NotificationTitle": "有可用的韌體更新",
+            "NotRunning": "aldis 韌體代理程式未執行。請從頂部列的電源選單啟動 aldis 服務。",
+            "Refresh": "重新整理",
+            "RequestFailed": "向韌體代理程式發出的請求失敗。",
+            "RestartPendingHint": "請從頂部列的電源選單重新啟動 Klipper。",
+            "State": {
+                "Current": "已是最新",
+                "ExternallyManaged": "外部管理",
+                "Indeterminate": "未知",
+                "NotIdentified": "未識別",
+                "NotResponding": "無回應",
+                "UnsupportedLegacy": "版本過舊",
+                "UnsupportedMcu": "不支援",
+                "UpdateAvailable": "有可用更新"
+            },
+            "StatusError": "無法讀取韌體狀態：{message}。請重新整理後再試。",
+            "Title": "韌體更新",
+            "UnknownVersion": "未知版本",
+            "UnsupportedApi": "此版本的 0xUI 不支援 aldis API 版本 {version}。",
+            "Update": "更新",
+            "UpdateAll": "全部更新",
+            "UpdateHintText": "這會將新韌體燒錄到 {mcus}。更新期間 Klipper 會停止，完成後重新啟動。",
+            "Updating": "正在更新韌體…",
+            "UpdatingDone": "韌體更新完成"
+        },
         "Glance": {
             "DimAtNight": "夜間調暗",
             "DimFrom": "開始",

@@ -1675,6 +1675,38 @@
             "Selected": "{count} seçildi",
             "Upload": "Yükle"
         },
+        "Firmware": {
+            "KlipperService": "Klipper hizmeti",
+            "KlipperServiceHint": "MCU firmware'i bu sürümle karşılaştırılır",
+            "Loading": "Firmware kontrol ediliyor…",
+            "LostRun": "Güncellemenin takibi kaybedildi. Günlüğü logs/aldis altında.",
+            "MalformedStatus": "Firmware aracısı, 0xUI tarafından okunamayan bir durum gönderdi.",
+            "NotificationText": "{mcus} için yeni firmware mevcut.",
+            "NotificationTitle": "Firmware güncellemeleri mevcut",
+            "NotRunning": "aldis firmware aracısı çalışmıyor. aldis hizmetini üst çubuktaki güç menüsünden başlatın.",
+            "Refresh": "Yenile",
+            "RequestFailed": "Firmware aracısına yapılan istek başarısız oldu.",
+            "RestartPendingHint": "Klipper'ı üst çubuktaki güç menüsünden yeniden başlatın.",
+            "State": {
+                "Current": "Güncel",
+                "ExternallyManaged": "Harici",
+                "Indeterminate": "Bilinmiyor",
+                "NotIdentified": "Tanımlanamadı",
+                "NotResponding": "Yanıt vermiyor",
+                "UnsupportedLegacy": "Çok eski",
+                "UnsupportedMcu": "Desteklenmiyor",
+                "UpdateAvailable": "Güncelleme var"
+            },
+            "StatusError": "Firmware durumu okunamadı: {message}. Tekrar denemek için yenileyin.",
+            "Title": "Firmware Güncellemeleri",
+            "UnknownVersion": "bilinmeyen sürüm",
+            "UnsupportedApi": "Bu 0xUI sürümü aldis API sürümü {version} için destek sunmuyor.",
+            "Update": "Güncelle",
+            "UpdateAll": "Tümünü güncelle",
+            "UpdateHintText": "Bu işlem {mcus} üzerine yeni firmware yazar. Klipper güncelleme sırasında durdurulur ve ardından yeniden başlatılır.",
+            "Updating": "Firmware güncelleniyor…",
+            "UpdatingDone": "Firmware güncellemesi tamamlandı"
+        },
         "Glance": {
             "DimAtNight": "Gece karart",
             "DimFrom": "Başlangıç",

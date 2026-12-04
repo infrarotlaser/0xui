@@ -67,7 +67,7 @@ function delPath(obj, key) {
     delete parent[parts.at(-1)]
     return v
 }
-const rpcError = (code, message) => Object.assign(new Error(message), { code })
+const rpcError = (code, message, data) => Object.assign(new Error(message), { code, data })
 
 /* ---------- history and job queue ---------- */
 
@@ -200,7 +200,20 @@ const printer = new Printer({
 printer.timeScale = Number(args.speed ?? 1)
 
 /** What add-ons get to work with. */
-const addonApi = () => ({ printer, broadcast, respond, record, db, saveDb, now, startPrint, DATA })
+const addonApi = () => ({
+    printer,
+    klippy,
+    broadcast,
+    respond,
+    record,
+    db,
+    saveDb,
+    now,
+    startPrint,
+    restartKlippy,
+    rpcError,
+    DATA,
+})
 const liveAddons = () => activeAddons(printer.flags)
 
 function seedTempStore() {
@@ -408,6 +421,11 @@ function splitRootPath(p) {
 const METHODS = {
     'server.connection.identify': () => ({ connection_id: 1001 }),
     'server.info': serverInfo,
+    // Moonraker agents (an add-on lists its own and answers its requests with an rpc override)
+    'server.extensions.list': () => ({ agents: liveAddons().flatMap((a) => a.agents?.() ?? []) }),
+    'server.extensions.request': ({ agent }) => {
+        throw rpcError(404, `Agent '${agent}' not found`)
+    },
     'server.config': () => ({
         config: {
             server: {
@@ -449,7 +467,7 @@ const METHODS = {
                 like: '',
                 codename: 'bookworm',
             },
-            available_services: ['klipper', 'moonraker'],
+            available_services: ['klipper', 'moonraker', ...liveAddons().flatMap((a) => a.services ?? [])],
             instance_ids: { moonraker: 'moonraker', klipper: 'klipper' },
             service_state: {
                 klipper: { active_state: 'active', sub_state: 'running' },
@@ -841,7 +859,9 @@ function handleRequest(req, ctx) {
         const result = fn(params, ctx)
         return { jsonrpc: '2.0', result, id }
     } catch (e) {
-        return { jsonrpc: '2.0', error: { code: e.code ?? 500, message: e.message }, id }
+        const error = { code: e.code ?? 500, message: e.message }
+        if (e.data !== undefined) error.data = e.data
+        return { jsonrpc: '2.0', error, id }
     }
 }
 

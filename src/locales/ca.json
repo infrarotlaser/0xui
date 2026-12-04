@@ -88,6 +88,38 @@
             "Selected": "{count} seleccionats",
             "Upload": "Puja"
         },
+        "Firmware": {
+            "KlipperService": "Servei Klipper",
+            "KlipperServiceHint": "El firmware de les MCU es compara amb aquesta versió",
+            "Loading": "S'està comprovant el firmware…",
+            "LostRun": "S'ha perdut el seguiment de l'actualització. El registre és a logs/aldis.",
+            "MalformedStatus": "L'agent de firmware ha enviat un estat que 0xUI no ha pogut llegir.",
+            "NotificationText": "Hi ha firmware nou disponible per a {mcus}.",
+            "NotificationTitle": "Actualitzacions de firmware disponibles",
+            "NotRunning": "L'agent de firmware aldis no s'està executant. Inicieu el servei aldis des del menú d'energia de la barra superior.",
+            "Refresh": "Refresca",
+            "RequestFailed": "La petició a l'agent de firmware ha fallat.",
+            "RestartPendingHint": "Reinicieu Klipper des del menú d'energia de la barra superior.",
+            "State": {
+                "Current": "Al dia",
+                "ExternallyManaged": "Extern",
+                "Indeterminate": "Desconegut",
+                "NotIdentified": "No identificat",
+                "NotResponding": "No respon",
+                "UnsupportedLegacy": "Massa antic",
+                "UnsupportedMcu": "No compatible",
+                "UpdateAvailable": "Actualització disponible"
+            },
+            "StatusError": "No s'ha pogut llegir l'estat del firmware: {message}. Refresqueu per tornar-ho a provar.",
+            "Title": "Actualitzacions de firmware",
+            "UnknownVersion": "versió desconeguda",
+            "UnsupportedApi": "Aquesta versió de 0xUI no admet la versió {version} de l'API d'aldis.",
+            "Update": "Actualitza",
+            "UpdateAll": "Actualitza-ho tot",
+            "UpdateHintText": "Això grava firmware nou a {mcus}. Klipper s'atura durant l'actualització i es torna a iniciar després.",
+            "Updating": "S'està actualitzant el firmware…",
+            "UpdatingDone": "Actualització del firmware acabada"
+        },
         "Glance": {
             "DimAtNight": "Atenua a la nit",
             "DimFrom": "De",

@@ -9,7 +9,8 @@
                 </v-main>
             </the-stage-shell>
             <the-service-worker />
-            <the-update-dialog />
+            <the-update-manager-dialog />
+            <the-firmware-dialog />
             <the-editor />
             <the-timelapse-rendering-snackbar />
             <the-fullscreen-upload />
@@ -30,7 +31,8 @@ import Component from 'vue-class-component'
 import BaseMixin from '@/components/mixins/base'
 import TheStageShell from '@/components/shell/TheStageShell.vue'
 import { Mixins, Watch } from 'vue-property-decorator'
-import TheUpdateDialog from '@/components/TheUpdateDialog.vue'
+import TheUpdateManagerDialog from '@/components/TheUpdateManagerDialog.vue'
+import TheFirmwareDialog from '@/components/TheFirmwareDialog.vue'
 import TheConnectingDialog from '@/components/TheConnectingDialog.vue'
 import TheSelectPrinterDialog from '@/components/TheSelectPrinterDialog.vue'
 import TheEditor from '@/components/TheEditor.vue'
@@ -59,7 +61,8 @@ import { AppRoute } from '@/routes'
         TheEditor,
         TheSelectPrinterDialog,
         TheConnectingDialog,
-        TheUpdateDialog,
+        TheUpdateManagerDialog,
+        TheFirmwareDialog,
         TheStageShell,
         TheFullscreenUpload,
         TheUploadSnackbar,

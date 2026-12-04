@@ -116,6 +116,38 @@
             "Selected": "Vybrané: {count}",
             "Upload": "Nahrať"
         },
+        "Firmware": {
+            "KlipperService": "Služba Klipper",
+            "KlipperServiceHint": "Firmvér MCU sa porovnáva s touto verziou",
+            "Loading": "Kontroluje sa firmvér…",
+            "LostRun": "Priebeh aktualizácie sa stratil. Jej log je v logs/aldis.",
+            "MalformedStatus": "Firmvérový agent poslal stav, ktorý 0xUI nedokáže prečítať.",
+            "NotificationText": "Pre {mcus} je k dispozícii nový firmvér.",
+            "NotificationTitle": "Dostupné aktualizácie firmvéru",
+            "NotRunning": "Firmvérový agent aldis nebeží. Spustite službu aldis z ponuky napájania v hornej lište.",
+            "Refresh": "Obnoviť",
+            "RequestFailed": "Požiadavka na firmvérového agenta zlyhala.",
+            "RestartPendingHint": "Reštartujte Klipper z ponuky napájania v hornej lište.",
+            "State": {
+                "Current": "Aktuálny",
+                "ExternallyManaged": "Externý",
+                "Indeterminate": "Neznámy",
+                "NotIdentified": "Neidentifikovaný",
+                "NotResponding": "Neodpovedá",
+                "UnsupportedLegacy": "Príliš starý",
+                "UnsupportedMcu": "Nepodporovaný",
+                "UpdateAvailable": "Dostupná aktualizácia"
+            },
+            "StatusError": "Stav firmvéru sa nepodarilo načítať: {message}. Skúste to znova tlačidlom Obnoviť.",
+            "Title": "Aktualizácie firmvéru",
+            "UnknownVersion": "neznáma verzia",
+            "UnsupportedApi": "Táto verzia 0xUI nepodporuje verziu API aldis {version}.",
+            "Update": "Aktualizovať",
+            "UpdateAll": "Aktualizovať všetko",
+            "UpdateHintText": "Týmto sa do {mcus} nahrá nový firmvér. Klipper sa počas aktualizácie zastaví a potom znova spustí.",
+            "Updating": "Aktualizuje sa firmvér…",
+            "UpdatingDone": "Aktualizácia firmvéru dokončená"
+        },
         "Glance": {
             "DimAtNight": "Stlmiť v noci",
             "DimFrom": "Od",

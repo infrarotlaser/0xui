@@ -1636,6 +1636,38 @@
             "Selected": "Izbrano: {count}",
             "Upload": "Naloži"
         },
+        "Firmware": {
+            "KlipperService": "Storitev Klipper",
+            "KlipperServiceHint": "Firmware MCU se primerja s to različico",
+            "Loading": "Preverjanje firmwara…",
+            "LostRun": "Sledenje posodobitvi je bilo izgubljeno. Njen dnevnik je v logs/aldis.",
+            "MalformedStatus": "Agent za firmware je poslal stanje, ki ga 0xUI ne zna prebrati.",
+            "NotificationText": "Za {mcus} je na voljo nov firmware.",
+            "NotificationTitle": "Na voljo so posodobitve firmwara",
+            "NotRunning": "Agent za firmware aldis ne teče. Zaženite storitev aldis v meniju napajanja v zgornji vrstici.",
+            "Refresh": "Osveži",
+            "RequestFailed": "Zahteva agentu za firmware ni uspela.",
+            "RestartPendingHint": "Ponovno zaženite Klipper v meniju napajanja v zgornji vrstici.",
+            "State": {
+                "Current": "Posodobljeno",
+                "ExternallyManaged": "Zunanje",
+                "Indeterminate": "Neznano",
+                "NotIdentified": "Ni prepoznano",
+                "NotResponding": "Se ne odziva",
+                "UnsupportedLegacy": "Prestaro",
+                "UnsupportedMcu": "Ni podprto",
+                "UpdateAvailable": "Na voljo posodobitev"
+            },
+            "StatusError": "Stanja firmwara ni bilo mogoče prebrati: {message}. Osvežite za ponoven poskus.",
+            "Title": "Posodobitve firmwara",
+            "UnknownVersion": "neznana različica",
+            "UnsupportedApi": "Ta različica 0xUI ne podpira aldis API različice {version}.",
+            "Update": "Posodobi",
+            "UpdateAll": "Posodobi vse",
+            "UpdateHintText": "S tem se na {mcus} zapiše nov firmware. Klipper se med posodobitvijo ustavi in nato znova zažene.",
+            "Updating": "Posodabljanje firmwara…",
+            "UpdatingDone": "Posodobitev firmwara končana"
+        },
         "Glance": {
             "DimAtNight": "Zatemni ponoči",
             "DimFrom": "Od",

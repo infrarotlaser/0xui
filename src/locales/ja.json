@@ -1119,6 +1119,38 @@
             "Selected": "{count}件を選択中",
             "Upload": "アップロード"
         },
+        "Firmware": {
+            "KlipperService": "Klipperサービス",
+            "KlipperServiceHint": "MCUのファームウェアはこのバージョンと比較されます",
+            "Loading": "ファームウェアを確認中…",
+            "LostRun": "アップデートの状況を追跡できなくなりました。ログはlogs/aldisにあります。",
+            "MalformedStatus": "ファームウェアエージェントから、0xUIが読み取れないステータスが送信されました。",
+            "NotificationText": "{mcus}の新しいファームウェアがあります。",
+            "NotificationTitle": "ファームウェアのアップデートがあります",
+            "NotRunning": "ファームウェアエージェントaldisが動作していません。上部バーの電源メニューからaldisサービスを起動してください。",
+            "Refresh": "再読み込み",
+            "RequestFailed": "ファームウェアエージェントへのリクエストに失敗しました。",
+            "RestartPendingHint": "上部バーの電源メニューからKlipperを再始動してください。",
+            "State": {
+                "Current": "最新",
+                "ExternallyManaged": "外部管理",
+                "Indeterminate": "不明",
+                "NotIdentified": "未識別",
+                "NotResponding": "応答なし",
+                "UnsupportedLegacy": "旧バージョン",
+                "UnsupportedMcu": "非対応",
+                "UpdateAvailable": "アップデートあり"
+            },
+            "StatusError": "ファームウェアのステータスを読み取れませんでした: {message}。再読み込みしてもう一度お試しください。",
+            "Title": "ファームウェアのアップデート",
+            "UnknownVersion": "不明なバージョン",
+            "UnsupportedApi": "このバージョンの0xUIはaldis APIバージョン{version}に対応していません。",
+            "Update": "更新",
+            "UpdateAll": "すべて更新",
+            "UpdateHintText": "{mcus}に新しいファームウェアを書き込みます。アップデート中はKlipperを停止し、終了後に再び起動します。",
+            "Updating": "ファームウェアを更新中…",
+            "UpdatingDone": "ファームウェアの更新が完了しました"
+        },
         "Glance": {
             "DimAtNight": "夜間に減光",
             "DimFrom": "開始",

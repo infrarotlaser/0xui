@@ -1675,6 +1675,38 @@
             "Selected": "已选择{count}项",
             "Upload": "上传"
         },
+        "Firmware": {
+            "KlipperService": "Klipper服务",
+            "KlipperServiceHint": "MCU固件会与此版本比较",
+            "Loading": "正在检查固件…",
+            "LostRun": "已无法跟踪此次更新。日志位于logs/aldis。",
+            "MalformedStatus": "固件代理发送了0xUI无法读取的状态。",
+            "NotificationText": "{mcus}有新固件可用。",
+            "NotificationTitle": "有可用的固件更新",
+            "NotRunning": "aldis固件代理未运行。请从顶部栏的电源菜单启动aldis服务。",
+            "Refresh": "刷新",
+            "RequestFailed": "向固件代理发送请求失败。",
+            "RestartPendingHint": "请从顶部栏的电源菜单重启Klipper。",
+            "State": {
+                "Current": "已是最新",
+                "ExternallyManaged": "外部管理",
+                "Indeterminate": "未知",
+                "NotIdentified": "未识别",
+                "NotResponding": "无响应",
+                "UnsupportedLegacy": "版本过旧",
+                "UnsupportedMcu": "不支持",
+                "UpdateAvailable": "有可用更新"
+            },
+            "StatusError": "无法读取固件状态：{message}。请刷新重试。",
+            "Title": "固件更新",
+            "UnknownVersion": "未知版本",
+            "UnsupportedApi": "此版本的0xUI不支持aldis API版本{version}。",
+            "Update": "更新",
+            "UpdateAll": "全部更新",
+            "UpdateHintText": "这会将新固件刷写到{mcus}。更新期间Klipper会停止，完成后重新启动。",
+            "Updating": "正在更新固件…",
+            "UpdatingDone": "固件更新完成"
+        },
         "Glance": {
             "DimAtNight": "夜间调暗",
             "DimFrom": "开始",

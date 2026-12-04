@@ -1343,6 +1343,38 @@
             "Selected": "{count} valgt",
             "Upload": "Upload"
         },
+        "Firmware": {
+            "KlipperService": "Klipper-service",
+            "KlipperServiceHint": "MCU-firmwaren sammenlignes med denne version",
+            "Loading": "Tjekker firmware…",
+            "LostRun": "Mistede overblikket over opdateringen. Loggen ligger i logs/aldis.",
+            "MalformedStatus": "Firmware-agenten sendte en status, som 0xUI ikke kunne læse.",
+            "NotificationText": "Ny firmware er tilgængelig for {mcus}.",
+            "NotificationTitle": "Firmwareopdateringer tilgængelige",
+            "NotRunning": "Firmware-agenten aldis kører ikke. Start aldis-servicen fra strømmenuen i topbjælken.",
+            "Refresh": "Genindlæs",
+            "RequestFailed": "Forespørgslen til firmware-agenten mislykkedes.",
+            "RestartPendingHint": "Genstart Klipper fra strømmenuen i topbjælken.",
+            "State": {
+                "Current": "Opdateret",
+                "ExternallyManaged": "Ekstern",
+                "Indeterminate": "Ukendt",
+                "NotIdentified": "Ikke identificeret",
+                "NotResponding": "Svarer ikke",
+                "UnsupportedLegacy": "For gammel",
+                "UnsupportedMcu": "Ikke understøttet",
+                "UpdateAvailable": "Opdatering tilgængelig"
+            },
+            "StatusError": "Kunne ikke læse firmwarestatus: {message}. Genindlæs for at prøve igen.",
+            "Title": "Firmwareopdateringer",
+            "UnknownVersion": "ukendt version",
+            "UnsupportedApi": "Denne version af 0xUI understøtter ikke aldis API version {version}.",
+            "Update": "Opdater",
+            "UpdateAll": "Opdater alle",
+            "UpdateHintText": "Dette flasher ny firmware til {mcus}. Klipper stoppes under opdateringen og startes igen bagefter.",
+            "Updating": "Opdaterer firmware…",
+            "UpdatingDone": "Firmwareopdatering færdig"
+        },
         "Glance": {
             "DimAtNight": "Dæmp om natten",
             "DimFrom": "Fra",
