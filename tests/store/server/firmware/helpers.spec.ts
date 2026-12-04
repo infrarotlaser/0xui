@@ -6,6 +6,7 @@ import {
     applyEvent,
     firmwareDialogVisible,
     formatResponse,
+    isKlipperFirmware,
     isStatusResponse,
     isUpdateResponse,
     isUpdateResult,
@@ -319,5 +320,18 @@ describe('stateLabelKey', () => {
 
     it('is null for a state this version does not know', () => {
         expect(stateLabelKey('future_state')).toBeNull()
+    })
+})
+
+describe('isKlipperFirmware', () => {
+    it('is true for Klipper and Kalico versions', () => {
+        expect(isKlipperFirmware('v0.14.0-7-ge6c3e65fd')).toBe(true)
+        expect(isKlipperFirmware('v2026.09.00-3-g6127720c4')).toBe(true)
+    })
+
+    it('is false for third-party firmware and a missing version', () => {
+        expect(isKlipperFirmware('CARTOGRAPHER 5.1.0')).toBe(false)
+        expect(isKlipperFirmware('Beacon 2.1.0')).toBe(false)
+        expect(isKlipperFirmware(null)).toBe(false)
     })
 })

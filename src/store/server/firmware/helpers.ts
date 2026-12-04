@@ -179,3 +179,11 @@ const STATE_LABELS: Record<string, string> = {
 
 export const stateLabelKey = (state: string): string | null =>
     state in STATE_LABELS ? `Ss.Firmware.State.${STATE_LABELS[state]}` : null
+
+/**
+ * Klipper and Kalico firmware reports a git version (v0.13.0-770-g…, v2026.09.00-3-g…), and its target is
+ * the host. Beacon, Cartographer and FOCI firmware has its own target, which the agent names only in the
+ * MCU's message.
+ */
+export const isKlipperFirmware = (runningVersion: string | null): boolean =>
+    runningVersion !== null && /^v\d+\.\d+/.test(runningVersion)

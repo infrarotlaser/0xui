@@ -21,9 +21,9 @@
                 </ss-button>
             </div>
         </div>
-        <p v-if="showMessage" class="ue__note" :data-tone="stateTone === 'warning' ? 'warning' : 'info'">
-            <ss-icon :icon="stateTone === 'warning' ? icons.TriangleAlert : icons.Info" :size="14" />
-            <span>{{ mcu.message }}</span>
+        <p v-if="showMessage" class="ue__note" :data-tone="messageTone">
+            <ss-icon :icon="messageTone === 'warning' ? icons.TriangleAlert : icons.Info" :size="14" />
+            <span class="fwe__message">{{ mcu.message }}</span>
         </p>
         <firmware-update-hint v-model="boolShowUpdateHint" :mcus="[mcu.name]" @do-update="doUpdate" />
     </div>
@@ -31,7 +31,8 @@
 
 <script lang="ts">
 /**
- * One MCU: its name, running version (with the target when it is behind) and
+ * One MCU: its name, running version (with the host version when Klipper
+ * firmware is behind; other firmware names its image in the message) and
  * connection, and an update button when the agent offers one. Any other state
  * shows its label and the agent's message saying why; states this version
  * doesn't know show as the agent named them, with no action.
@@ -41,7 +42,7 @@ import { CircleArrowUp, CircleCheck, CircleHelp, CircleMinus, Info, TriangleAler
 import BaseMixin from '@/components/mixins/base'
 import FirmwareUpdateHint from '@/components/panels/Machine/FirmwarePanel/FirmwareUpdateHint.vue'
 import { AldisMcu } from '@/store/server/firmware/types'
-import { stateLabelKey, transportLabel } from '@/store/server/firmware/helpers'
+import { isKlipperFirmware, stateLabelKey, transportLabel } from '@/store/server/firmware/helpers'
 import SsButton from '@/components/ss/SsButton.vue'
 import SsIcon, { SsIconSource } from '@/components/ss/SsIcon.vue'
 
@@ -79,15 +80,27 @@ export default class FirmwarePanelEntry extends Mixins(BaseMixin) {
         return CircleMinus
     }
 
-    /** Why there is no update button; an up-to-date MCU needs no explaining. */
-    get showMessage(): boolean {
-        return !this.canUpdate && this.mcu.state !== 'current' && this.mcu.message !== ''
+    get isKlipper(): boolean {
+        return isKlipperFirmware(this.mcu.running_version)
     }
 
-    /** The running version, and the one it would get when it is behind. */
+    /**
+     * Why there is no update button, or for Beacon, Cartographer and FOCI firmware which image the update
+     * flashes; an up-to-date MCU needs no explaining.
+     */
+    get showMessage(): boolean {
+        return (!this.canUpdate || !this.isKlipper) && this.mcu.state !== 'current' && this.mcu.message !== ''
+    }
+
+    get messageTone(): 'warning' | 'info' {
+        return !this.canUpdate && this.stateTone === 'warning' ? 'warning' : 'info'
+    }
+
+    /** The running version, and for Klipper firmware the host version it would get when it is behind. */
     get versionOutput(): string {
         const version = this.mcu.running_version ?? this.$t('Ss.Firmware.UnknownVersion').toString()
-        const target = this.mcu.state === 'update_available' && this.targetVersion ? ` → ${this.targetVersion}` : ''
+        const behind = this.mcu.state === 'update_available' && this.isKlipper && this.targetVersion
+        const target = behind ? ` → ${this.targetVersion}` : ''
 
         return version + target
     }
@@ -121,6 +134,11 @@ export default class FirmwarePanelEntry extends Mixins(BaseMixin) {
 .fwe__transport {
     color: var(--ss-text-faint);
     font: 11px/1.4 var(--ss-mono);
+    overflow-wrap: anywhere;
+}
+/* messages can hold image paths */
+.fwe__message {
+    min-width: 0;
     overflow-wrap: anywhere;
 }
 </style>
