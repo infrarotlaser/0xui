@@ -107,6 +107,8 @@ export default class SsSelect extends Vue {
 <style scoped>
 .ss-sel {
     display: grid;
+    /* the column follows the room it has, so a long value ellipsizes instead of pushing out */
+    grid-template-columns: minmax(0, 1fr);
     gap: 6px;
     min-width: 0;
     font-family: var(--ss-font);

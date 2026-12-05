@@ -59,14 +59,6 @@ body {
     position: relative !important;
 }
 
-.settings-tabs {
-    height: 500px;
-}
-
-.settings-tabs .v-window {
-    overflow-y: auto !important;
-}
-
 .editor-dialog .cm-editor {
     height: calc(100vh - 48px);
 }
