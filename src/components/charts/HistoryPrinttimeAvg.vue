@@ -4,6 +4,7 @@
         v-observe-visibility="visibilityChanged"
         :option="chartOptions"
         :init-options="{ renderer: 'svg' }"
+        :autoresize="true"
         style="height: 175px; width: 100%"></e-chart>
 </template>
 

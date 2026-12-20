@@ -1,12 +1,12 @@
 <template>
     <header class="shell-top" :class="`shell-top--${variant}`">
         <ss-button
-            v-if="variant === 'tablet'"
+            v-if="canToggleNav"
             icon-only
             variant="ghost"
             :icon="icons.PanelLeft"
-            :label="$t(naviDrawer ? 'Ss.Shell.HideNavigation' : 'Ss.Shell.ShowNavigation')"
-            :active="naviDrawer"
+            :label="$t(navOpen ? 'Ss.Shell.HideNavigation' : 'Ss.Shell.ShowNavigation')"
+            :active="variant === 'tablet' && navOpen"
             @click="$emit('toggle-nav')" />
 
         <div v-if="variant === 'mobile'" class="shell-top__brand">
@@ -18,7 +18,9 @@
         </div>
         <div v-else class="shell-top__title">
             <h1>{{ pageTitle }}</h1>
-            <span v-if="variant === 'tablet' && printerName" class="shell-top__sub">{{ printerName }}</span>
+            <span v-if="(variant === 'tablet' || !navOpen) && printerName" class="shell-top__sub">
+                {{ printerName }}
+            </span>
         </div>
 
         <div class="shell-top__actions">
@@ -133,6 +135,8 @@ const WIDE_MIN = 960
 })
 export default class ShellTopBar extends Mixins(BaseMixin) {
     @Prop({ type: String, required: true }) declare readonly variant: 'desktop' | 'tablet' | 'mobile'
+    /** The full sidebar is showing, not the icon rail. */
+    @Prop({ type: Boolean, default: false }) declare readonly navOpen: boolean
     @Ref() readonly fileUploadAndStart!: HTMLInputElement
 
     icons = { Expand, OctagonX, PanelLeft, Save, Settings, Upload }
@@ -144,8 +148,10 @@ export default class ShellTopBar extends Mixins(BaseMixin) {
         return this.$vuetify.breakpoint.width >= WIDE_MIN
     }
 
-    get naviDrawer(): boolean {
-        return this.$store.state.naviDrawer ?? false
+    /** With the iconsOnly navigation style, desktop has no full sidebar to switch to. */
+    get canToggleNav(): boolean {
+        if (this.variant === 'desktop') return this.$store.state.gui.uiSettings.navigationStyle !== 'iconsOnly'
+        return this.variant === 'tablet'
     }
 
     get pageTitle(): string {

@@ -78,6 +78,7 @@ export default class TemperaturePanel extends Mixins(BaseMixin) {
 <style scoped>
 .tp {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 6px;
     padding: 0 18px 14px;
 }

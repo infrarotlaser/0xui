@@ -12,7 +12,11 @@
         </transition>
 
         <div class="shell__main">
-            <shell-top-bar :variant="mode" class="shell__top" @toggle-nav="toggleNav" />
+            <shell-top-bar
+                :variant="mode"
+                :nav-open="navVariant === 'full'"
+                class="shell__top"
+                @toggle-nav="toggleNav" />
             <slot />
         </div>
 
@@ -24,14 +28,15 @@
 /**
  * The stageshow app shell, replacing TheSidebar and TheTopbar.
  *
- * - Desktop and widescreen (>= 1264 px): the full sidebar; with the
- *   navigation drawer closed, or the iconsOnly navigation style, the rail.
- * - Tablet (768-1263 px): the rail; opening the drawer shows the full
- *   sidebar over the content, like Mainsail's temporary drawer.
+ * - Desktop and widescreen (>= 1264 px): the full sidebar; minimized from
+ *   the top bar, or with the iconsOnly navigation style, the rail.
+ * - Tablet (768-1263 px): the rail; the same button shows the full sidebar
+ *   over the content, like Mainsail's temporary drawer.
  * - Mobile (< 768 px): a bottom tab bar.
  *
- * The drawer state (store `naviDrawer`) and its initial value follow
- * defaultNavigationStateSetting exactly as TheTopbar did.
+ * The desktop state (store `naviDrawer`) starts as
+ * defaultNavigationStateSetting says. The tablet overlay has its own, so
+ * narrowing the window or turning a tablet doesn't open it over the page.
  */
 import { Component, Mixins, Watch } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
@@ -44,6 +49,8 @@ const RAIL_WIDTH = 76
 
 @Component({ components: { ShellNav, ShellTopBar, ShellTabBar } })
 export default class TheStageShell extends Mixins(BaseMixin) {
+    overlay = false
+
     get mode(): 'desktop' | 'tablet' | 'mobile' {
         if (this.viewport === 'mobile') return 'mobile'
         if (this.viewport === 'tablet') return 'tablet'
@@ -63,7 +70,7 @@ export default class TheStageShell extends Mixins(BaseMixin) {
     }
 
     get overlayOpen(): boolean {
-        return this.mode === 'tablet' && this.naviDrawer
+        return this.mode === 'tablet' && this.overlay
     }
 
     get navVariant(): 'full' | 'rail' {
@@ -87,9 +94,10 @@ export default class TheStageShell extends Mixins(BaseMixin) {
         return this.$store.state.gui?.uiSettings?.defaultNavigationStateSetting ?? 'alwaysOpen'
     }
 
+    @Watch('mode')
     @Watch('$route.path')
-    onRouteChanged(): void {
-        if (this.overlayOpen) this.closeOverlay()
+    onLayoutOrRouteChanged(): void {
+        this.closeOverlay()
     }
 
     mounted(): void {
@@ -101,7 +109,7 @@ export default class TheStageShell extends Mixins(BaseMixin) {
                 this.naviDrawer = (localStorage.getItem('naviDrawer') ?? 'true') === 'true'
                 break
             default:
-                this.naviDrawer = this.$vuetify.breakpoint.lgAndUp
+                this.naviDrawer = true
         }
         window.addEventListener('keydown', this.onKeydown)
     }
@@ -111,11 +119,12 @@ export default class TheStageShell extends Mixins(BaseMixin) {
     }
 
     toggleNav(): void {
-        this.naviDrawer = !this.naviDrawer
+        if (this.mode === 'tablet') this.overlay = !this.overlay
+        else this.naviDrawer = !this.naviDrawer
     }
 
     closeOverlay(): void {
-        this.naviDrawer = false
+        this.overlay = false
     }
 
     onNavigate(): void {

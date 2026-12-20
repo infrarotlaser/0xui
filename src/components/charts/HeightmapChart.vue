@@ -3,6 +3,7 @@
         ref="heightmap"
         :option="chartOptions"
         :init-options="{ renderer: 'canvas' }"
+        :autoresize="true"
         class="hm-chart"
         :style="{ height: `${height}px` }" />
 </template>
