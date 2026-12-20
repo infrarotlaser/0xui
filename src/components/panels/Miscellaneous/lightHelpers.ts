@@ -111,6 +111,59 @@ export function setLedScript(
     return lines.join('\n')
 }
 
+/**
+ * Which LEDs (1-based) of a light one `leds` option of a [led_effect] covers:
+ * one chain per line, `neopixel:name` or `neopixel:name (1-4,9)`, where a
+ * chain without indices means all of its LEDs.
+ */
+export function ledEffectIndices(leds: string, type: string, name: string, count: number): Set<number> {
+    const light = `${type} ${name}`.toLowerCase()
+    const out = new Set<number>()
+    for (const line of leds.split('\n')) {
+        const [chain, ...rest] = line.trim().split(/\s+/)
+        if (chain.replace(/:/g, ' ').toLowerCase() !== light) continue
+
+        const parts = rest
+            .join('')
+            .replace(/[()]/g, '')
+            .split(',')
+            .filter((part) => part !== '')
+        if (!parts.length) parts.push(`1-${count}`)
+        for (const part of parts) {
+            const [a, b = a] = part.split('-').map(Number)
+            for (let i = Math.min(a, b); i <= Math.max(a, b); i++) out.add(i)
+        }
+    }
+    return out
+}
+
+/**
+ * Whether running klipper-led_effect effects drive every LED of a light, or of
+ * a group in it. They rewrite their LEDs on each frame, so a color set with
+ * SET_LED is gone at once; a stopped effect leaves the LEDs alone.
+ */
+export function isDrivenByLedEffect(
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    printer: Record<string, any>,
+    type: string,
+    name: string,
+    group: { start: number; end: number } | null = null
+): boolean {
+    const count: number = printer[`${type} ${name}`]?.color_data?.length ?? 0
+    const start = group?.start ?? 1
+    const end = Math.min(group?.end ?? count, count)
+    if (end < start) return false
+
+    const driven = new Set<number>()
+    for (const key of Object.keys(printer)) {
+        if (!key.toLowerCase().startsWith('led_effect ') || !printer[key]?.enabled) continue
+        const leds = printer.configfile?.settings?.[key.toLowerCase()]?.leds
+        if (typeof leds === 'string') ledEffectIndices(leds, type, name, count).forEach((i) => driven.add(i))
+    }
+    for (let i = start; i <= end; i++) if (!driven.has(i)) return false
+    return true
+}
+
 /** A preset's swatch color. Presets store 0..255 per channel. */
 export function presetHex(preset: {
     red: number | null

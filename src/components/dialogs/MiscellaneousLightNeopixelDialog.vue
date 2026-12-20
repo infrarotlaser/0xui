@@ -7,7 +7,7 @@
         @input="showDialog = $event">
         <template #icon><ss-icon :icon="icons.Palette" :size="18" class="nd__icon" /></template>
         <div class="nd">
-            <template v-if="presets.length">
+            <template v-if="presets.length && !effectRunning">
                 <span class="nd__label">{{ $t('Ss.Misc.Presets') }}</span>
                 <ss-swatches
                     :colors="presetSwatches"
@@ -110,6 +110,7 @@ export default class MiscellaneousLightNeopixelDialog extends Mixins(BaseMixin) 
     @Prop({ type: String, required: true }) declare readonly name: string
     @Prop({ type: Object, required: false }) declare readonly group: GuiMiscellaneousStateEntry
     @Prop({ type: Number, default: 1 }) declare readonly index: number
+    @Prop({ type: Boolean, default: false }) declare readonly effectRunning: boolean
 
     icons = { Palette }
 

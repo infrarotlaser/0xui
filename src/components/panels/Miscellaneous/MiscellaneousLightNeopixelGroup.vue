@@ -6,6 +6,7 @@
             :channels="channels"
             :color-order="colorOrder"
             :presets="presets"
+            :effect-running="effectRunning"
             @update="sendChannels"
             @open-dialog="showDialog = true" />
         <miscellaneous-light-neopixel-dialog
@@ -13,6 +14,7 @@
             :type="type"
             :name="name"
             :index="group.start"
+            :effect-running="effectRunning"
             @update-color="sendCommand" />
     </div>
 </template>
@@ -28,7 +30,12 @@ import BaseMixin from '@/components/mixins/base'
 import { GuiMiscellaneousStateEntryLightgroup, GuiMiscellaneousStateEntryPreset } from '@/store/gui/miscellaneous/types'
 import MiscellaneousLightNeopixelDialog from '@/components/dialogs/MiscellaneousLightNeopixelDialog.vue'
 import MiscellaneousLightRow from '@/components/panels/Miscellaneous/MiscellaneousLightRow.vue'
-import { channelsFromData, LedChannels, setLedScript } from '@/components/panels/Miscellaneous/lightHelpers'
+import {
+    channelsFromData,
+    isDrivenByLedEffect,
+    LedChannels,
+    setLedScript,
+} from '@/components/panels/Miscellaneous/lightHelpers'
 
 @Component({ components: { MiscellaneousLightNeopixelDialog, MiscellaneousLightRow } })
 export default class MiscellaneousLightNeopixelGroup extends Mixins(BaseMixin) {
@@ -57,6 +64,10 @@ export default class MiscellaneousLightNeopixelGroup extends Mixins(BaseMixin) {
     get channels(): LedChannels {
         const printer = this.$store.state.printer ?? {}
         return channelsFromData(printer[`${this.type} ${this.name}`]?.color_data?.[this.group.start - 1])
+    }
+
+    get effectRunning(): boolean {
+        return isDrivenByLedEffect(this.$store.state.printer ?? {}, this.type, this.name, this.group)
     }
 
     sendChannels(c: LedChannels): void {

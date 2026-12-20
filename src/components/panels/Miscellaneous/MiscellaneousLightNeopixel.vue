@@ -6,6 +6,7 @@
             :channels="channels"
             :color-order="colorOrder"
             :presets="presets"
+            :effect-running="effectRunning"
             @update="sendChannels"
             @open-dialog="showDialog = true" />
         <template v-else>
@@ -22,6 +23,7 @@
             v-model="showDialog"
             :type="type"
             :name="name"
+            :effect-running="effectRunning"
             @update-color="sendCommand" />
     </div>
 </template>
@@ -42,6 +44,7 @@ import MiscellaneousLightNeopixelGroup from '@/components/panels/Miscellaneous/M
 import MiscellaneousLightRow from '@/components/panels/Miscellaneous/MiscellaneousLightRow.vue'
 import {
     channelsFromData,
+    isDrivenByLedEffect,
     LedChannels,
     lightColorOrder,
     setLedScript,
@@ -88,6 +91,10 @@ export default class MiscellaneousLightNeopixel extends Mixins(BaseMixin) {
     get channels(): LedChannels {
         const printer = this.$store.state.printer ?? {}
         return channelsFromData(printer[`${this.type} ${this.name}`]?.color_data?.[0])
+    }
+
+    get effectRunning(): boolean {
+        return isDrivenByLedEffect(this.$store.state.printer ?? {}, this.type, this.name)
     }
 
     sendChannels(c: LedChannels): void {

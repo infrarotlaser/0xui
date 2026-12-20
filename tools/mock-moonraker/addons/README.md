@@ -51,6 +51,7 @@ export default {
 | --- | --- | --- | --- |
 | `print-start.mjs` | `print_start` (on) | a PRINT_START macro that heats, homes, levels and meshes step by step | `starting` |
 | `heater-faults.mjs` | `heater_faults` | an extruder that oscillates around its target | `oscillating` |
+| `led-effects.mjs` | `led_effects` | three klipper-led_effect effects on the two light chains | |
 | `config-history.mjs` | `config_history` (on) | six earlier backups of the config files | |
 | `afc.mjs` | `afc` | a Box Turtle with 4 lanes, hub, buffer and the AFC macros; `/mock/afc/insert` | `afc-error`, `afc-bypass` |
 | `spoolman.mjs` | `spoolman` | 8 spools from 5 vendors; the active spool loses weight while printing | `spoolman-reset`, `spoolman-none` |

@@ -26,7 +26,7 @@
                 @click="$emit('open-dialog')" />
         </span>
 
-        <div v-if="hasRgb" class="frow__ctl">
+        <div v-if="hasRgb && !effectRunning" class="frow__ctl">
             <ss-swatches
                 :colors="swatches"
                 :value="normalizedHex"
@@ -62,7 +62,8 @@
 /**
  * The color row of a light or light group (the redesign's light row): the
  * chip toggles it like Mainsail's bulb icon, the swatches are the light's
- * presets (or a default set) with off and a custom wheel, the slider sets the
+ * presets (or a default set) with off and a custom wheel, left out while a
+ * running LED effect would overwrite them, the slider sets the
  * brightness by scaling all channels. The sliders icon opens the full color
  * dialog. Emits `update` with the new channel values (0..1); the parent
  * builds the SET_LED command.
@@ -105,6 +106,7 @@ export default class MiscellaneousLightRow extends Mixins(BaseMixin, SliderLockM
     @Prop({ type: Array, default: () => [] }) declare readonly presets: (GuiMiscellaneousStateEntryPreset & {
         id: string
     })[]
+    @Prop({ type: Boolean, default: false }) declare readonly effectRunning: boolean
 
     icons = { Lock, LockOpen, SlidersHorizontal }
 
