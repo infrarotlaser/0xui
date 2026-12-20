@@ -258,6 +258,13 @@ export default class SsPanel extends Mixins(BaseMixin) {
     display: flex;
     align-items: center;
     gap: 4px;
+    /* Never wider than the card, or phones widen the whole page and the tab bar
+       slides off screen. The rest is for the title and the menu button. */
+    max-width: calc(100% - 72px);
+}
+.ss-panel__buttons > :deep(.ss-btn:not(.ss-btn--icon)) {
+    flex: 0 1 auto;
+    min-width: 0;
 }
 .ss-panel__more {
     display: grid;

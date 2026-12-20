@@ -44,6 +44,10 @@ export default class SsBadge extends Vue {
 }
 .ss-badge__label {
     display: block;
+    min-width: 0;
+    /* clip, not hidden: the trimmed box would cut descenders */
+    overflow-x: clip;
+    text-overflow: ellipsis;
     text-box: trim-both cap alphabetic;
 }
 .ss-badge__dot {

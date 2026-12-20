@@ -1,8 +1,9 @@
 <template>
     <ss-panel card-class="heightmap-map-panel" :title="$t('Heightmap.Heightmap')" :icon="icons.Grid3x3">
         <template #buttons-title>
-            <ss-badge v-if="is_active" class="hmc__badge">{{ name }}</ss-badge>
-            <ss-badge v-else tone="warning" dot>{{ $t('Ss.Heightmap.NoMesh') }}</ss-badge>
+            <!-- phones have no room for the name beside the buttons; the current mesh card below shows it -->
+            <ss-badge v-if="is_active && !isMobile" class="hmc__badge">{{ name }}</ss-badge>
+            <ss-badge v-else-if="!is_active" tone="warning" dot>{{ $t('Ss.Heightmap.NoMesh') }}</ss-badge>
         </template>
         <template #buttons>
             <ss-button
@@ -20,6 +21,8 @@
                 size="sm"
                 variant="ghost"
                 :icon="icons.Eraser"
+                :icon-only="isMobile"
+                :label="$t('Heightmap.Clear')"
                 :title="$t('Heightmap.TitleClear')"
                 :loading="loadings.includes('bedMeshClear')"
                 @click="clearBedMesh">
@@ -222,9 +225,15 @@ export default class HeightmapChartPanel extends Mixins(BaseMixin, ControlMixin,
         window.removeEventListener('resize', this.updateChartHeight)
     }
 
-    /** Like the prototype: about half the window tall, between 320 and 600 px. */
+    /**
+     * Like the prototype: about half the window tall, between 320 and 600 px.
+     * Phones go by the width: the window's height changes whenever the browser
+     * bar slides away, and a chart taller than wide cuts off its axis labels.
+     */
     updateChartHeight(): void {
-        this.chartHeight = Math.round(Math.min(600, Math.max(320, window.innerHeight * 0.58)))
+        let height = window.innerHeight * 0.58
+        if (this.isMobile) height = Math.min(height, (document.documentElement.clientWidth - 56) * 1.1)
+        this.chartHeight = Math.round(Math.min(600, Math.max(320, height)))
     }
 
     homePrinter(): void {
@@ -243,7 +252,9 @@ export default class HeightmapChartPanel extends Mixins(BaseMixin, ControlMixin,
 
 <style scoped>
 .hmc__badge {
-    max-width: 22ch;
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 26ch;
 }
 .hmc__homed :deep(.ss-icon) {
     color: var(--ss-accent-text);

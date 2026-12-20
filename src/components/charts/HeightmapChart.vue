@@ -175,6 +175,8 @@ export default class HeightmapChart extends Mixins(BaseMixin, BedmeshMixin) {
                 },
             },
             grid3D: {
+                // phones: keep the axis labels out from under the color scale
+                right: this.isMobile ? 44 : 0,
                 axisLabel: { textStyle: { color: t.textFaint, fontFamily: t.font } },
                 axisLine: { lineStyle: { color: t.line } },
                 axisTick: { lineStyle: { color: t.line } },
@@ -187,7 +189,8 @@ export default class HeightmapChart extends Mixins(BaseMixin, BedmeshMixin) {
                 boxDepth: 100 * this.scaleY,
                 viewControl: {
                     // a little further back than upstream (200) so the near axis labels stay inside the chart
-                    distance: 220,
+                    // (phones further still, their chart is about as wide as it is tall)
+                    distance: this.isMobile ? 265 : 220,
                     // ECharts' defaults (1) need several drags to turn the mesh around
                     rotateSensitivity: 2.5,
                     zoomSensitivity: 1.5,

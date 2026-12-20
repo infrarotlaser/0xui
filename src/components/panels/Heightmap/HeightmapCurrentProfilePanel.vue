@@ -139,8 +139,11 @@ export default class HeightmapCurrentProfilePanel extends Mixins(BaseMixin, Bedm
     outline-offset: 1px;
 }
 .hcp__value {
+    min-width: 0;
     color: var(--ss-text-strong);
     font-size: 13px;
+    overflow-wrap: anywhere;
+    text-align: right;
 }
 .hcp__range {
     display: grid;
