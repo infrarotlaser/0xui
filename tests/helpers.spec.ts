@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isRecord, parseNumber } from '@/plugins/helpers'
+import { formatFilamentTypes, isRecord, parseNumber } from '@/plugins/helpers'
 
 describe('helpers', () => {
     describe('parseNumber', () => {
@@ -16,6 +16,20 @@ describe('helpers', () => {
             expect(parseNumber(undefined, 170)).toBe(170)
             expect(parseNumber('abc', 170)).toBe(170)
             expect(parseNumber(Infinity, 170)).toBe(170)
+        })
+    })
+
+    describe('formatFilamentTypes', () => {
+        it('reads both list formats and names each material once', () => {
+            expect(formatFilamentTypes('["ABS","ASA","ASA","ASA"]')).toBe('ABS, ASA')
+            expect(formatFilamentTypes('ABS;ASA;ASA')).toBe('ABS, ASA')
+            expect(formatFilamentTypes('"PLA";"PETG"')).toBe('PLA, PETG')
+        })
+
+        it('keeps a single material and is empty without one', () => {
+            expect(formatFilamentTypes('ASA')).toBe('ASA')
+            expect(formatFilamentTypes('')).toBe('')
+            expect(formatFilamentTypes(undefined)).toBe('')
         })
     })
 

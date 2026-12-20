@@ -263,7 +263,7 @@ import SsTooltip from '@/components/ss/SsTooltip.vue'
 import { PrinterStateMacro } from '@/store/printer/types'
 import { FileStateFileThumbnail } from '@/store/files/types'
 import { defaultBigThumbnailBackground, thumbnailBigMin, thumbnailSmallMax, thumbnailSmallMin } from '@/store/variables'
-import { escapePath } from '@/plugins/helpers'
+import { escapePath, formatFilamentTypes } from '@/plugins/helpers'
 
 /** The metadata fields of printer.current_file this card reads. */
 interface CurrentFileMeta {
@@ -375,7 +375,8 @@ export default class StatusPanel extends Mixins(BaseMixin, AfcMixin) {
     get subParts(): string[] {
         const f = this.current_file
         const parts: string[] = []
-        if (f.filament_type) parts.push(f.filament_type)
+        const material = formatFilamentTypes(f.filament_type)
+        if (material) parts.push(material)
         if (f.layer_height) parts.push(`${Number(f.layer_height).toFixed(2)} mm`)
         if (this.max_layers)
             parts.push(
@@ -742,6 +743,8 @@ export default class StatusPanel extends Mixins(BaseMixin, AfcMixin) {
 .st {
     container-type: inline-size;
     display: grid;
+    /* long file and object names ellipsize instead of widening the card's content */
+    grid-template-columns: minmax(0, 1fr);
     gap: 16px;
     padding: 6px 18px 18px;
 }

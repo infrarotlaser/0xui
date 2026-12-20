@@ -150,6 +150,7 @@ export default class ToolheadControlPanel extends Mixins(BaseMixin, ControlMixin
 .th {
     container-type: inline-size;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 16px;
     padding: 2px 18px 18px;
 }

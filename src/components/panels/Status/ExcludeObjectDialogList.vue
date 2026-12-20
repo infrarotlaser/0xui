@@ -64,6 +64,7 @@ export default class StatusPanelObjectsDialogList extends Mixins(BaseMixin) {
 <style scoped>
 .xol {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 2px;
     max-height: min(60vh, 460px);
     margin: 0;

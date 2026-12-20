@@ -81,7 +81,7 @@ import ControlMixin from '@/components/mixins/control'
 import GcodefilesMixin from '@/components/mixins/gcodefiles'
 import { FileStateGcodefile } from '@/store/files/types'
 import { defaultBigThumbnailBackground, validGcodeExtensions } from '@/store/variables'
-import { escapePath, formatPrintTime } from '@/plugins/helpers'
+import { escapePath, formatFilamentTypes, formatPrintTime } from '@/plugins/helpers'
 import { CLOSE_CONTEXT_MENU, EventBus } from '@/plugins/eventBus'
 import { gcodeThumbnails, printStatusIcon } from '@/components/panels/Status/listHelpers'
 import AddBatchToQueueDialog from '@/components/dialogs/AddBatchToQueueDialog.vue'
@@ -156,8 +156,8 @@ export default class GcodefilesPanelTableRowFile extends Mixins(BaseMixin, Contr
     get subline(): string {
         const visible = this.tableColumns.map((col) => col.value)
         const parts: string[] = []
-        if (!visible.includes('filament_type') && this.item.filament_type)
-            parts.push(this.item.filament_type.replace(/"/g, '').split(';').join(', '))
+        const material = formatFilamentTypes(this.item.filament_type)
+        if (!visible.includes('filament_type') && material) parts.push(material)
         if (!visible.includes('layer_height') && this.item.layer_height)
             parts.push(`${this.item.layer_height.toFixed(2)} mm`)
         if (!visible.includes('estimated_time') && this.item.estimated_time)

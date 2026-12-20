@@ -1,7 +1,7 @@
 <template>
     <div v-if="['printing', 'paused'].includes(printer_state) && printing_objects.length" class="xo">
         <ss-icon :icon="icons.Crosshair" :size="15" class="xo__icon" />
-        <span class="xo__name">{{ current_object !== null ? current_object : '--' }}</span>
+        <span class="xo__name" :title="current_object">{{ current_object !== null ? current_object : '--' }}</span>
         <ss-button
             v-if="current_object !== null"
             variant="ghost"

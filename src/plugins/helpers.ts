@@ -440,6 +440,14 @@ export function convertStringToArray(str: string, separator = ';'): string[] {
 }
 
 /**
+ * The materials of a G-code file's `filament_type`, each named once:
+ * `["ABS","ASA","ASA"]` and `ABS;ASA;ASA` both read "ABS, ASA".
+ */
+export function formatFilamentTypes(filamentType?: string | null): string {
+    return [...new Set(convertStringToArray(filamentType ?? ''))].filter(Boolean).join(', ')
+}
+
+/**
  * Converts a hex color string to an RGB object.
  *
  * Supports multiple hex formats:

@@ -142,6 +142,7 @@ export default class AfcPanel extends Mixins(BaseMixin, AfcMixin) {
 <style scoped>
 .afc {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 14px;
     padding: 2px 18px 18px;
     font-family: var(--ss-font);

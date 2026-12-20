@@ -88,6 +88,7 @@ export default class AfcPanelUnit extends Mixins(BaseMixin, AfcMixin) {
 .afc-unit {
     container-type: inline-size;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 10px;
 }
 .afc-unit__head {

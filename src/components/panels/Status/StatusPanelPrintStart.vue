@@ -310,6 +310,7 @@ export default class StatusPanelPrintStart extends Mixins(BaseMixin) {
 <style scoped>
 .ps {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 12px;
     padding: 4px 0 2px;
 }

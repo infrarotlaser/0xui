@@ -58,6 +58,7 @@ export default class LedEffectButton extends Mixins(BaseMixin) {
 
 <style scoped>
 .fxb {
+    max-width: 100%;
     font-family: var(--ss-mono);
     font-size: 11.5px;
     letter-spacing: 0.02em;

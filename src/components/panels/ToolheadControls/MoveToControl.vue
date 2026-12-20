@@ -186,6 +186,7 @@ export default class MoveToControl extends Mixins(BaseMixin, ControlMixin) {
 <style scoped>
 .mtc {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 10px;
     font-family: var(--ss-font);
 }
