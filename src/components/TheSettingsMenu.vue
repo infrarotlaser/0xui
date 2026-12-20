@@ -270,7 +270,7 @@ export default class TheSettingsMenu extends Mixins(BaseMixin) {
 .set--mobile {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
-    height: calc(var(--app-height, 100vh) - 120px);
+    height: var(--ss-sheet-body, calc(var(--app-height, 100vh) - 140px));
 }
 .set--mobile .set__nav {
     display: flex;

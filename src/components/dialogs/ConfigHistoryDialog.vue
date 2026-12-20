@@ -771,7 +771,7 @@ export default class ConfigHistoryDialog extends Mixins(BaseMixin) {
 @media (max-width: 767px) {
     .ch {
         grid-template-columns: minmax(0, 1fr);
-        height: calc(92vh - 60px);
+        height: var(--ss-sheet-body, calc(var(--app-height, 100vh) - 140px));
     }
     .ch__list {
         border-right: 0;

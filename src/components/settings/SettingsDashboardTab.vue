@@ -72,4 +72,19 @@ export default class SettingsDashboardTab extends Mixins(BaseMixin) {
     justify-content: center;
     margin: 8px 0 14px;
 }
+/* Phones: the four sizes share the width there is */
+@container (max-width: 359px) {
+    .sdt__viewports .ss-seg {
+        width: 100%;
+    }
+    .sdt__viewports :deep(.ss-seg__opt) {
+        padding: 0 1px;
+    }
+    .sdt__viewports :deep(.ss-seg__label) {
+        display: block;
+        overflow: hidden;
+        line-height: 1.3;
+        text-overflow: ellipsis;
+    }
+}
 </style>

@@ -270,12 +270,16 @@ export default class SsDialog extends Vue {
 
 /* Bottom sheet below the mobile breakpoint */
 .ss-dlg--sheet {
+    /* of the height that is visible: 100vh also counts what the browser's address bar covers */
+    --ss-sheet-max: calc(var(--app-height, 100vh) * 0.92);
+    /* what is left for the body under the title, for content that fills the sheet */
+    --ss-sheet-body: calc(var(--ss-sheet-max) - 52px - env(safe-area-inset-bottom, 0px));
     place-items: end stretch;
     padding: 0;
 }
 .ss-dlg--sheet .ss-dlg__card {
     width: 100%;
-    max-height: 92vh;
+    max-height: var(--ss-sheet-max);
     padding-bottom: env(safe-area-inset-bottom, 0px);
     border-radius: 16px 16px 0 0;
     transform: translateY(105%);
