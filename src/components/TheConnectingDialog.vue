@@ -5,6 +5,7 @@
         :width="420"
         persistent
         hide-close
+        centered
         card-class="the-connection-dialog">
         <template #icon><ss-icon :icon="icons.Plug" :size="18" class="tcd__icon" /></template>
         <div v-if="connectingFailed" class="tcd">

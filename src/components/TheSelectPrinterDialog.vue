@@ -5,6 +5,7 @@
         :width="440"
         persistent
         hide-close
+        centered
         card-class="select-printer-dialog">
         <template #icon><ss-icon :icon="icons.Printer" :size="18" class="spd2__icon" /></template>
         <template #header-actions>

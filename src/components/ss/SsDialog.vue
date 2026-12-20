@@ -48,8 +48,8 @@
 <script lang="ts">
 /**
  * A modal dialog: centered card on desktop, bottom sheet below the mobile
- * breakpoint. Traps focus, closes on Escape and on the scrim unless
- * `persistent`, restores focus on close and locks page scrolling while open.
+ * breakpoint unless `centered`. Traps focus, closes on Escape and on the scrim
+ * unless `persistent`, restores focus on close and locks page scrolling while open.
  * v-model: `value` / `input`.
  */
 import Vue from 'vue'
@@ -80,6 +80,8 @@ export default class SsDialog extends Vue {
     @Prop({ type: Boolean, default: false }) declare readonly hideClose: boolean
     /** Body without padding, for lists and maps that run to the edges. */
     @Prop({ type: Boolean, default: false }) declare readonly flush: boolean
+    /** Stays a centered card on phones, for messages on an otherwise empty screen. */
+    @Prop({ type: Boolean, default: false }) declare readonly centered: boolean
     @Prop({ type: String, default: '' }) declare readonly cardClass: string
 
     closeIcon = X
@@ -113,7 +115,7 @@ export default class SsDialog extends Vue {
         if (this.visible) return
         if (this.closeTimer) window.clearTimeout(this.closeTimer)
         this.returnFocus = (document.activeElement as HTMLElement) ?? null
-        this.sheetMode = isSheetViewport()
+        this.sheetMode = !this.centered && isSheetViewport()
         this.zIndex = nextLayerZ()
         this.rendered = true
         this.lockScroll()
