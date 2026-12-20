@@ -130,8 +130,8 @@ import { mmuSpoolPercent } from '@/components/panels/Mmu/mmuHelpers'
 export default class MmuUnitGateSpool extends Mixins(BaseMixin, MmuMixin) {
     GATE_EMPTY = GATE_EMPTY
 
-    /** Spool flanges: a neutral graphite, so the filament's color is what stands out. */
-    @Prop({ default: '#55555c' }) readonly spoolWheelColor!: string
+    /** Spool flanges: cardboard, so dark and grey filaments stand out from the spool and the housing. */
+    @Prop({ default: '#8a7051' }) readonly spoolWheelColor!: string
     @Prop({ required: true }) readonly gateIndex!: number
     @Prop({ default: false }) readonly showDetails!: boolean
     @Prop({ default: false }) readonly isSelected!: boolean
@@ -270,6 +270,7 @@ export default class MmuUnitGateSpool extends Mixins(BaseMixin, MmuMixin) {
 
     get svgClasses() {
         const classes = ['mmu-spool__svg', this.svgClass]
+        if (!this.isNotEmpty) classes.push('is-empty')
         if (this.isSelected) classes.push('is-selected')
         if (!this.isSelected && this.unhighlightSpools) classes.push('is-unhighlighted')
 
@@ -292,6 +293,9 @@ export default class MmuUnitGateSpool extends Mixins(BaseMixin, MmuMixin) {
     transition:
         transform var(--ss-d-snappy) var(--ss-e-snappy),
         opacity 0.2s ease;
+}
+.mmu-spool__svg.is-empty {
+    opacity: 0.45;
 }
 .mmu-spool__svg.is-unhighlighted {
     opacity: 0.4;
