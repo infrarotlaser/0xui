@@ -63,6 +63,8 @@ export default class ShellUploadProgress extends Vue {
 }
 .shell-upload__card {
     display: grid;
+    /* a long file name ellipsizes instead of widening the card */
+    grid-template-columns: minmax(0, 1fr);
     gap: 10px;
     padding: 12px 10px 12px 14px;
     border-radius: var(--ss-r-win);

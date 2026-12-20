@@ -34,6 +34,8 @@ export default class HeightmapProfilesPanel extends Mixins(BaseMixin) {
 <style scoped>
 .hpp {
     display: grid;
+    /* a long profile name ellipsizes instead of pushing the buttons out */
+    grid-template-columns: minmax(0, 1fr);
     padding: 0 12px 10px 16px;
 }
 .hpp__empty {

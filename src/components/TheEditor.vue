@@ -778,6 +778,8 @@ export default class TheEditor extends Mixins(BaseMixin) {
     bottom: calc(16px + env(safe-area-inset-bottom, 0px));
     z-index: 290;
     display: grid;
+    /* a long file name ellipsizes instead of widening the card */
+    grid-template-columns: minmax(0, 1fr);
     gap: 8px;
     width: min(360px, calc(100vw - 32px));
     padding: 12px 12px 12px 14px;
