@@ -1,6 +1,10 @@
 <template>
     <div class="frow light">
+        <span v-if="effect" class="frow__icon">
+            <span class="led-chip" :style="{ '--c': lit ? hex : null, '--b': lit ? level : 0 }" />
+        </span>
         <button
+            v-else
             type="button"
             class="frow__icon frow__icon--btn"
             :aria-label="lit ? $t('Ss.Misc.TurnOff', { name: label }) : $t('Ss.Misc.TurnOn', { name: label })"
@@ -13,7 +17,8 @@
             {{ label }}
             <small v-if="sub">{{ sub }}</small>
         </span>
-        <span class="frow__actions">
+        <span v-if="effect" class="frow__value light__effect" :title="effect">{{ effect }}</span>
+        <span v-else class="frow__actions">
             <span class="frow__value" :class="{ 'frow__value--faint': !lit }">
                 {{ lit ? `${Math.round(level * 100)} %` : $t('Ss.Off') }}
             </span>
@@ -26,7 +31,7 @@
                 @click="$emit('open-dialog')" />
         </span>
 
-        <div v-if="hasRgb && !effectRunning" class="frow__ctl">
+        <div v-if="hasRgb && !effect" class="frow__ctl">
             <ss-swatches
                 :colors="swatches"
                 :value="normalizedHex"
@@ -35,7 +40,7 @@
                 @input="onSwatchInput"
                 @off="$emit('update', { red: 0, green: 0, blue: 0, white: 0 })" />
         </div>
-        <div class="frow__ctl" @pointerdown="resetLockTimer">
+        <div v-if="!effect" class="frow__ctl" @pointerdown="resetLockTimer">
             <ss-button
                 v-if="lockAvailable"
                 variant="ghost"
@@ -62,10 +67,10 @@
 /**
  * The color row of a light or light group (the redesign's light row): the
  * chip toggles it like Mainsail's bulb icon, the swatches are the light's
- * presets (or a default set) with off and a custom wheel, left out while a
- * running LED effect would overwrite them, the slider sets the
+ * presets (or a default set) with off and a custom wheel, the slider sets the
  * brightness by scaling all channels. The sliders icon opens the full color
- * dialog. Emits `update` with the new channel values (0..1); the parent
+ * dialog. While an LED effect drives the light, which would overwrite all of
+ * that, the row only shows the effect's name. Emits `update` with the new channel values (0..1); the parent
  * builds the SET_LED command.
  */
 import { Component, Mixins, Prop, Watch } from 'vue-property-decorator'
@@ -106,7 +111,7 @@ export default class MiscellaneousLightRow extends Mixins(BaseMixin, SliderLockM
     @Prop({ type: Array, default: () => [] }) declare readonly presets: (GuiMiscellaneousStateEntryPreset & {
         id: string
     })[]
-    @Prop({ type: Boolean, default: false }) declare readonly effectRunning: boolean
+    @Prop({ type: String, default: '' }) declare readonly effect: string
 
     icons = { Lock, LockOpen, SlidersHorizontal }
 
@@ -196,5 +201,11 @@ export default class MiscellaneousLightRow extends Mixins(BaseMixin, SliderLockM
 <style scoped>
 .light .frow__ctl {
     min-height: 32px;
+}
+.light__effect {
+    max-width: 180px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 </style>

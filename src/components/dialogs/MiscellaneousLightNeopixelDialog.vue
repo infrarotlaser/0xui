@@ -7,7 +7,7 @@
         @input="showDialog = $event">
         <template #icon><ss-icon :icon="icons.Palette" :size="18" class="nd__icon" /></template>
         <div class="nd">
-            <template v-if="presets.length && !effectRunning">
+            <template v-if="presets.length">
                 <span class="nd__label">{{ $t('Ss.Misc.Presets') }}</span>
                 <ss-swatches
                     :colors="presetSwatches"
@@ -200,6 +200,12 @@ export default class MiscellaneousLightNeopixelDialog extends Mixins(BaseMixin) 
                 .toString(16)
                 .padStart(2, '0')
         return `#${h(this.local.red)}${h(this.local.green)}${h(this.local.blue)}`
+    }
+
+    /** The effect overwrites every color set here. */
+    @Watch('effectRunning')
+    effectRunningChanged(running: boolean): void {
+        if (running) this.showDialog = false
     }
 
     @Watch('target', { immediate: true, deep: true })

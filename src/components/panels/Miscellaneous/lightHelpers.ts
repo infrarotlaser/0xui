@@ -138,30 +138,35 @@ export function ledEffectIndices(leds: string, type: string, name: string, count
 }
 
 /**
- * Whether running klipper-led_effect effects drive every LED of a light, or of
- * a group in it. They rewrite their LEDs on each frame, so a color set with
- * SET_LED is gone at once; a stopped effect leaves the LEDs alone.
+ * The running klipper-led_effect effects of a light, or of a group in it, when
+ * together they drive every LED; else none. They rewrite their LEDs on each
+ * frame, so a color set with SET_LED is gone at once; a stopped effect leaves
+ * the LEDs alone.
  */
-export function isDrivenByLedEffect(
+export function drivingLedEffects(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     printer: Record<string, any>,
     type: string,
     name: string,
     group: { start: number; end: number } | null = null
-): boolean {
+): string[] {
     const count: number = printer[`${type} ${name}`]?.color_data?.length ?? 0
     const start = group?.start ?? 1
     const end = Math.min(group?.end ?? count, count)
-    if (end < start) return false
+    if (end < start) return []
 
+    const effects: string[] = []
     const driven = new Set<number>()
     for (const key of Object.keys(printer)) {
         if (!key.toLowerCase().startsWith('led_effect ') || !printer[key]?.enabled) continue
         const leds = printer.configfile?.settings?.[key.toLowerCase()]?.leds
-        if (typeof leds === 'string') ledEffectIndices(leds, type, name, count).forEach((i) => driven.add(i))
+        if (typeof leds !== 'string') continue
+
+        const own = [...ledEffectIndices(leds, type, name, count)].filter((i) => i >= start && i <= end)
+        if (own.length) effects.push(key.slice('led_effect '.length))
+        own.forEach((i) => driven.add(i))
     }
-    for (let i = start; i <= end; i++) if (!driven.has(i)) return false
-    return true
+    return driven.size === end - start + 1 ? effects : []
 }
 
 /** A preset's swatch color. Presets store 0..255 per channel. */

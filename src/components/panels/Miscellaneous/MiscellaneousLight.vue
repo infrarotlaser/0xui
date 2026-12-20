@@ -1,6 +1,6 @@
 <template>
     <miscellaneous-slider
-        v-if="isSingleChannelLight"
+        v-if="isSingleChannelLight && !effectRunning"
         :name="name"
         type="led"
         :rpm="null"
@@ -14,13 +14,14 @@
 <script lang="ts">
 /**
  * A light (Mainsail MiscellaneousLight): a single-channel `led` is a plain
- * brightness slider, everything else gets the color row.
+ * brightness slider, everything else gets the color row. So does a light an
+ * LED effect drives, where that row shows the effect.
  */
 import { Component, Mixins, Prop } from 'vue-property-decorator'
 import BaseMixin from '@/components/mixins/base'
 import MiscellaneousSlider from '@/components/inputs/MiscellaneousSlider.vue'
 import MiscellaneousLightNeopixel from '@/components/panels/Miscellaneous/MiscellaneousLightNeopixel.vue'
-import { lightColorOrder } from '@/components/panels/Miscellaneous/lightHelpers'
+import { drivingLedEffects, lightColorOrder } from '@/components/panels/Miscellaneous/lightHelpers'
 
 @Component({ components: { MiscellaneousLightNeopixel, MiscellaneousSlider } })
 export default class MiscellaneousLight extends Mixins(BaseMixin) {
@@ -40,6 +41,10 @@ export default class MiscellaneousLight extends Mixins(BaseMixin) {
 
     get isSingleChannelLight(): boolean {
         return this.type === 'led' && this.ledColorOrder.length === 1
+    }
+
+    get effectRunning(): boolean {
+        return drivingLedEffects(this.$store.state.printer ?? {}, this.type, this.name).length > 0
     }
 
     get printerState(): { color_data?: number[][] } {

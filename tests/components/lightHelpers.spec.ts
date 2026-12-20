@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isDrivenByLedEffect, ledEffectIndices } from '@/components/panels/Miscellaneous/lightHelpers'
+import { drivingLedEffects, ledEffectIndices } from '@/components/panels/Miscellaneous/lightHelpers'
 
 const list = (leds: string, name = 'sb_leds', count = 10) => [...ledEffectIndices(leds, 'neopixel', name, count)]
 
@@ -21,7 +21,7 @@ describe('ledEffectIndices', () => {
     })
 })
 
-describe('isDrivenByLedEffect', () => {
+describe('drivingLedEffects', () => {
     const printer = (logo: boolean, nozzle: boolean) => ({
         'neopixel sb_leds': { color_data: Array(10).fill([0, 0, 0, 0]) },
         'neopixel case': { color_data: [[1, 1, 1, 0]] },
@@ -36,21 +36,22 @@ describe('isDrivenByLedEffect', () => {
     })
 
     it('needs a running effect', () => {
-        expect(isDrivenByLedEffect(printer(false, false), 'neopixel', 'sb_leds')).toBe(false)
+        expect(drivingLedEffects(printer(false, false), 'neopixel', 'sb_leds')).toEqual([])
     })
 
     it('needs every LED of the light', () => {
-        expect(isDrivenByLedEffect(printer(true, false), 'neopixel', 'sb_leds')).toBe(false)
-        expect(isDrivenByLedEffect(printer(true, true), 'neopixel', 'sb_leds')).toBe(true)
+        expect(drivingLedEffects(printer(true, false), 'neopixel', 'sb_leds')).toEqual([])
+        expect(drivingLedEffects(printer(true, true), 'neopixel', 'sb_leds')).toEqual(['Logo_Busy', 'nozzle'])
     })
 
     it('looks at a group on its own', () => {
-        expect(isDrivenByLedEffect(printer(true, false), 'neopixel', 'sb_leds', { start: 1, end: 8 })).toBe(true)
-        expect(isDrivenByLedEffect(printer(true, false), 'neopixel', 'sb_leds', { start: 9, end: 10 })).toBe(false)
+        const logo = { start: 1, end: 8 }
+        expect(drivingLedEffects(printer(true, true), 'neopixel', 'sb_leds', logo)).toEqual(['Logo_Busy'])
+        expect(drivingLedEffects(printer(true, false), 'neopixel', 'sb_leds', { start: 9, end: 10 })).toEqual([])
     })
 
     it('leaves lights without effects alone', () => {
-        expect(isDrivenByLedEffect(printer(true, true), 'neopixel', 'case')).toBe(false)
-        expect(isDrivenByLedEffect(printer(true, true), 'neopixel', 'missing')).toBe(false)
+        expect(drivingLedEffects(printer(true, true), 'neopixel', 'case')).toEqual([])
+        expect(drivingLedEffects(printer(true, true), 'neopixel', 'missing')).toEqual([])
     })
 })
